@@ -1,65 +1,127 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState, useEffect } from "react";
+import { AnimatePresence } from "framer-motion";
+
+import AnimatedBackground from "../components/AnimatedBackground";
+import LandingScreen from "../components/LandingScreen";
+import QuizInterface from "../components/QuizInterface";
+import ResultsScreen from "../components/ResultsScreen";
+
+import { Question, QuizAttempt } from "../types";
+import { prepareQuiz } from "../lib/quizLogic";
+import { saveAttempt } from "../lib/firebase";
+
+// Load the placeholder JSON (user will provide the real one later)
+import rawQuestions from "../data/questions.json";
+const masterBank = rawQuestions as Question[];
+
+interface AnswerRecord {
+  question: Question;
+  selectedAnswer: string;
+  isCorrect: boolean;
+}
+
+export default function ExamApp() {
+  const [studentName, setStudentName] = useState("");
+  const [quizActive, setQuizActive] = useState(false);
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [answers, setAnswers] = useState<AnswerRecord[]>([]);
+
+  // Start the exam
+  const handleStart = () => {
+    if (!studentName.trim()) return;
+    
+    // Draw 20 random questions from the master bank (or fallback to max available if bank < 20)
+    const numToDraw = Math.min(20, masterBank.length);
+    const drawnQuestions = prepareQuiz(masterBank, numToDraw);
+    
+    setQuestions(drawnQuestions);
+    setAnswers([]);
+    setCurrentIndex(0);
+    setQuizActive(true);
+  };
+
+  // Handle answering a question
+  const handleAnswerSelected = async (selectedAnswer: string) => {
+    const currentQ = questions[currentIndex];
+    const isCorrect = selectedAnswer === currentQ.correctAnswer;
+    
+    const newAnswers = [
+      ...answers,
+      {
+        question: currentQ,
+        selectedAnswer,
+        isCorrect
+      }
+    ];
+    
+    setAnswers(newAnswers);
+
+    // If it's the last question, auto-grade and save
+    if (currentIndex + 1 >= questions.length) {
+      setQuizActive(false);
+      
+      const score = newAnswers.reduce((acc, curr) => acc + (curr.isCorrect ? 1 : 0), 0);
+      const questionIds = questions.map(q => q.id);
+      
+      // Save to Firebase
+      await saveAttempt(studentName, score, questionIds);
+    } else {
+      setCurrentIndex(currentIndex + 1);
+    }
+  };
+
+  // Restart the exam
+  const handleRestart = () => {
+    setQuizActive(false);
+    setAnswers([]);
+    setQuestions([]);
+    // Optionally clear student name so they can enter a new one:
+    // setStudentName(""); 
+  };
+
+  // Calculate final score
+  const finalScore = answers.reduce((acc, curr) => acc + (curr.isCorrect ? 1 : 0), 0);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+    <main className="min-h-screen bg-transparent text-white font-sans selection:bg-yellow-500/30">
+      <AnimatedBackground />
+      
+      <div className="container mx-auto px-4 py-8 relative z-10 flex flex-col justify-center min-h-screen">
+        <AnimatePresence mode="wait">
+          {!quizActive && answers.length === 0 && (
+            <LandingScreen 
+              key="landing"
+              studentName={studentName} 
+              setStudentName={setStudentName} 
+              onStart={handleStart} 
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+          )}
+
+          {quizActive && questions.length > 0 && (
+            <QuizInterface 
+              key={`question-${currentIndex}`}
+              question={questions[currentIndex]}
+              currentIndex={currentIndex}
+              totalQuestions={questions.length}
+              onAnswerSelected={handleAnswerSelected}
+            />
+          )}
+
+          {!quizActive && answers.length > 0 && (
+            <ResultsScreen 
+              key="results"
+              score={finalScore}
+              total={questions.length}
+              answers={answers}
+              studentName={studentName}
+              onRestart={handleRestart}
+            />
+          )}
+        </AnimatePresence>
+      </div>
+    </main>
   );
 }
