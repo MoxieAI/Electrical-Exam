@@ -1,0 +1,6 @@
+node_modules/
+build/
+*.mp4
+.env
+.env.local
+!.env.example
