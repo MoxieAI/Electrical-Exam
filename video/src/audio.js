@@ -4,7 +4,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { TIMING } from './config.js';
-import { FFMPEG, run, probeDuration } from './ffmpeg.js';
+import { FFMPEG, run, runCapture, probeDuration } from './ffmpeg.js';
 import { pcmToWav } from './tts.js';
 import { overheadSeconds } from './timeline.js';
 import { rng } from './gfx.js';
@@ -25,28 +25,66 @@ export async function writeSilentNarration(scenes, dir) {
   return paths;
 }
 
-// If the narration runs long for the target, tighten it with a pitch-preserving
-// tempo change (capped), so the film can still land on its target length.
-export async function fitNarration(wavs, dir, { natural = false, log = console.log } = {}) {
+const TRIM = 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03';
+
+// Prepare the narration for the timeline:
+//  1. trim the dead air TTS leaves at the head and tail of every clip;
+//  2. if the total still runs long for the target, tighten it with a
+//     pitch-preserving tempo change (capped at TIMING.maxTempo).
+// Returns the processed WAVs with their ffprobe-measured durations.
+export async function fitNarration(wavs, dir, { natural = false, trim = true, log = console.log } = {}) {
+  await fs.mkdir(dir, { recursive: true });
+  const trimmed = [];
   const durations = [];
-  for (const wav of wavs) durations.push(await probeDuration(wav));
+  for (const wav of wavs) {
+    const original = await probeDuration(wav);
+    const out = path.join(dir, path.basename(wav).replace(/\.wav$/, '.trim.wav'));
+    let kept = 0;
+    if (trim) {
+      await run(FFMPEG, ['-y', '-v', 'error', '-i', wav, '-af', `${TRIM},areverse,${TRIM},areverse`, '-c:a', 'pcm_s16le', out]);
+      kept = await probeDuration(out).catch(() => 0);
+    }
+    // A clip that trims away to (almost) nothing was silent; leave it whole.
+    const usable = kept > original * 0.5;
+    trimmed.push(usable ? out : wav);
+    durations.push(usable ? kept : original);
+  }
   const total = durations.reduce((a, b) => a + b, 0);
   const budget = TIMING.targetSeconds - overheadSeconds(wavs.length);
   const wanted = total / budget;
-  if (natural || wanted <= 1.004) return { wavs, durations, tempo: 1 };
+  if (natural || wanted <= 1.004) return { wavs: trimmed, durations, tempo: 1, total, budget };
 
-  const tempo = Math.min(wanted, TIMING.maxTempo);
+  // Aim a hair under the budget: the slack is handed back as hold time, so
+  // the film lands on the target frame count exactly.
+  const tempo = Math.min(total / (budget - 0.12), TIMING.maxTempo);
   log(`  narration is ${total.toFixed(2)}s against a ${budget.toFixed(2)}s budget: tightening tempo x${tempo.toFixed(3)}`);
-  await fs.mkdir(dir, { recursive: true });
   const fitted = [];
   const fittedDurations = [];
-  for (const wav of wavs) {
-    const out = path.join(dir, path.basename(wav));
+  for (const wav of trimmed) {
+    const out = path.join(dir, path.basename(wav).replace(/(\.trim)?\.wav$/, '.fit.wav'));
     await run(FFMPEG, ['-y', '-v', 'error', '-i', wav, '-af', `atempo=${tempo.toFixed(5)}`, '-c:a', 'pcm_s16le', out]);
     fitted.push(out);
     fittedDurations.push(await probeDuration(out));
   }
-  return { wavs: fitted, durations: fittedDurations, tempo };
+  return { wavs: fitted, durations: fittedDurations, tempo, total, budget };
+}
+
+// Pauses inside a narration clip, as [{ start, end }] in seconds. The timeline
+// pins transcript punctuation to these so cues land on the spoken phrase.
+export async function detectPauses(wav) {
+  const report = await runCapture(FFMPEG, ['-hide_banner', '-nostats', '-i', wav, '-af', 'silencedetect=noise=-38dB:d=0.12', '-f', 'null', '-']);
+  const pauses = [];
+  let open = null;
+  for (const line of report.split('\n')) {
+    const start = /silence_start: ([\d.]+)/.exec(line);
+    const end = /silence_end: ([\d.]+)/.exec(line);
+    if (start) open = parseFloat(start[1]);
+    if (end && open !== null) {
+      pauses.push({ start: open, end: parseFloat(end[1]) });
+      open = null;
+    }
+  }
+  return pauses;
 }
 
 // Place every scene's voiceover at its lead-in and pad to the scene's exact

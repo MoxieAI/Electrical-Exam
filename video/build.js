@@ -17,7 +17,7 @@ import { SCENES } from './src/scenes/index.js';
 import { buildTimeline } from './src/timeline.js';
 import { Renderer } from './src/render.js';
 import { synthesizeNarration } from './src/tts.js';
-import { writeSilentNarration, fitNarration, assembleNarration, synthesizeBed } from './src/audio.js';
+import { writeSilentNarration, fitNarration, detectPauses, assembleNarration, synthesizeBed } from './src/audio.js';
 import { FFMPEG, run, assertTools, probeStreams, openEncoder } from './src/ffmpeg.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -118,12 +118,19 @@ async function main() {
 
   // 2 ── measure and lock the timeline to it
   step(2, 'Measuring narration with ffprobe and locking scene lengths');
-  const fit = await fitNarration(rawWavs, path.join(BUILD, 'audio', 'fitted'), { natural: opt.natural || opt['no-tts'], log });
-  const timeline = buildTimeline(SCENES, fit.durations);
+  const fit = await fitNarration(rawWavs, path.join(BUILD, 'audio', 'fitted'), {
+    natural: opt.natural || opt['no-tts'],
+    trim: !opt['no-tts'],
+    log,
+  });
+  // Pauses in the real audio pin each cue to the phrase it belongs to.
+  const pauses = opt['no-tts'] ? [] : await Promise.all(fit.wavs.map(detectPauses));
+  const timeline = buildTimeline(SCENES, fit.durations, pauses);
   for (const e of timeline.scenes) {
     log(
       `  scene ${e.index + 1}  ${clock(e.start)} → ${clock(e.start + e.dur)}  ` +
-        `voice ${e.voiceDur.toFixed(2)}s  ${String(e.frames).padStart(4)} frames  ${e.scene.name}`,
+        `voice ${e.voiceDur.toFixed(2)}s  ${String(e.frames).padStart(4)} frames  ` +
+        `${opt['no-tts'] ? '' : `${e.pinned} pauses pinned  `}${e.scene.name}`,
     );
   }
   log(`  total ${timeline.duration.toFixed(3)}s = ${timeline.totalFrames} frames`);
@@ -184,10 +191,15 @@ async function main() {
     const frames = path.join(BUILD, 'frames');
     await fs.rm(frames, { recursive: true, force: true });
     await fs.mkdir(frames, { recursive: true });
-    step(4, `Rendering ${timeline.totalFrames} PNG frames`);
-    await renderFrames(renderer, 0, timeline.totalFrames, (canvas, frame) =>
-      fs.writeFile(path.join(frames, `frame_${String(frame).padStart(5, '0')}.png`), canvas.encodeSync('png')),
-    );
+    step(4, `Rendering ${timeline.totalFrames} PNG frames to build/frames/`);
+    // FFmpeg writes the PNGs (its encoder is threaded; canvas PNG encoding
+    // would hold up the render loop for most of a second per frame).
+    const writer = openEncoder([
+      '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-r', String(FPS), '-i', 'pipe:0',
+      '-pix_fmt', 'rgb24', '-compression_level', '2', '-start_number', '0', path.join(frames, 'frame_%05d.png'),
+    ]);
+    await renderFrames(renderer, 0, timeline.totalFrames, (canvas) => writer.write(canvas.data()));
+    await writer.finish();
     step(5, 'Stitching PNG frames and audio with FFmpeg');
     await run(FFMPEG, [
       '-y', '-v', 'error', '-framerate', String(FPS), '-i', path.join(frames, 'frame_%05d.png'), ...audioInputs, ...muxArgs,

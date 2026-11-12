@@ -442,7 +442,7 @@ export default {
       // Rework bill versus a clean first walk.
       const billIn = tween(t, c.hit, 0.5, easeOutCubic);
       if (billIn > 0) {
-        const total = BILL.reduce((acc, item) => acc + item.cost * easeInOutCubic(prog(t, c[item.cue], 0.75)), 0);
+        const total = BILL.reduce((acc, item) => acc + item.cost * easeInOutCubic(prog(t, c[item.cue] - 0.15, 0.5)), 0);
         const by = LP.y + 618;
         ctx.save();
         ctx.globalAlpha = billIn;
@@ -452,7 +452,7 @@ export default {
           size: 88, variant: 'red', glowColor: P.red, glowAlpha: 0.8, align: 'left',
         });
         BILL.forEach((item, i) => {
-          const pop = easeOutBack(prog(t, c[item.cue], 0.45));
+          const pop = easeOutBack(prog(t, c[item.cue] - 0.15, 0.4));
           if (pop <= 0) return;
           chip(ctx, chrome, `${item.text}  ${money(-item.cost)}`, LP.x + LP.w - 30, by + 30 + i * 52, {
             size: 19, color: P.red, align: 'right', border: 'red', scale: pop,
@@ -461,7 +461,7 @@ export default {
         label(ctx, 'REWORK BILL', RP.x + 36, by + 22, { family: FONT.mono, weight: 800, size: 18, color: P.green, spacing: 4 });
         chromeText(ctx, chrome, '$0', RP.x + 34, by + 128, { size: 88, variant: 'green', glowColor: P.green, glowAlpha: 0.6, align: 'left' });
         ['PASSED · FIRST WALK', 'ON SCHEDULE', 'PROFIT INTACT'].forEach((text, i) => {
-          const pop = easeOutBack(prog(t, c[BILL[i].cue] + 0.25, 0.45));
+          const pop = easeOutBack(prog(t, c[BILL[i].cue] + 0.1, 0.4));
           if (pop <= 0) return;
           chip(ctx, chrome, text, RP.x + RP.w - 30, by + 30 + i * 52, {
             size: 19, color: P.green, align: 'right', border: 'green', scale: pop,

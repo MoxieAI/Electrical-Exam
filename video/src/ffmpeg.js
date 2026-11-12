@@ -27,6 +27,21 @@ export function run(cmd, args) {
   });
 }
 
+// Like run(), but resolves with what the tool printed on stderr (where FFmpeg
+// filters such as silencedetect report).
+export function runCapture(cmd, args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    let stderr = '';
+    child.stderr.on('data', (d) => (stderr += d));
+    child.on('error', reject);
+    child.on('close', (code) => {
+      if (code === 0) resolve(stderr);
+      else reject(new Error(`${cmd} exited with code ${code}\n${stderr.slice(-2000).trim()}`));
+    });
+  });
+}
+
 export async function assertTools() {
   await run(FFMPEG, ['-version']);
   await run(FFPROBE, ['-version']);

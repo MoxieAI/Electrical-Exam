@@ -41,11 +41,11 @@ function iconReceptacle(ctx, s, t, color) {
   ctx.fill();
   // The third wire: a dedicated path to earth.
   const run = [[8, 80], [92, 80], [92, 30]];
-  neonDraw(ctx, run, on(t, 0.8, 0.5), color, 3);
-  groundSymbol(ctx, 92, -26, 44, color, on(t, 1.2, 0.6), 3.4);
-  neonDraw(ctx, [[92, 30], [92, -4]], on(t, 1.1, 0.3), color, 3);
-  if (t > 1.4) {
-    const u = easeInOutCubic(((t - 1.4) % 1.2) / 1.2);
+  neonDraw(ctx, run, on(t, 0.5, 0.4), color, 3);
+  groundSymbol(ctx, 92, -26, 44, color, on(t, 0.9, 0.5), 3.4);
+  neonDraw(ctx, [[92, 30], [92, -4]], on(t, 0.8, 0.25), color, 3);
+  if (t > 1.1) {
+    const u = easeInOutCubic(((t - 1.1) % 1.2) / 1.2);
     const [fx, fy] = pointAt([...run, [92, -4]], u);
     glow(ctx, fx, fy, 22, color, 0.9);
   }
@@ -56,8 +56,8 @@ function iconGfci(ctx, s, t) {
   neonDraw(ctx, rectPts(-122, -96, 92, 192), p, P.silver, 3.5);
   outlet(ctx, -52, on(t, 0.3, 0.4), P.silver, 0);
   // TEST / RESET buttons.
-  const loop = t > 0.9 ? ((t - 0.9) % 2.6) / 2.6 : 0;
-  const tripped = t > 0.9 && loop > 0.5;
+  const loop = t > 0.45 ? ((t - 0.45) % 1.7) / 1.7 : 0;
+  const tripped = t > 0.45 && loop > 0.36;
   ctx.fillStyle = rgba(P.yellow, clamp(p) * 0.9);
   ctx.fillRect(-106, -10, 24, 14);
   ctx.fillStyle = rgba(tripped ? P.red : '#55204A', clamp(p));
@@ -67,19 +67,19 @@ function iconGfci(ctx, s, t) {
   neonDraw(ctx, [[-59, 44], [-59, 64]], on(t, 0.4, 0.4), P.white, 4.5, { coreAlpha: 0 });
 
   // Current waveform: healthy sine, a leak to ground, then an instant trip.
-  if (t > 0.9) {
+  if (t > 0.45) {
     const x0 = -10;
     const x1 = 128;
     const faultX = lerp(x0, x1, 0.56);
-    const head = lerp(x0, x1, easeInOutCubic(clamp(loop / 0.5)));
+    const head = lerp(x0, x1, easeInOutCubic(clamp(loop / 0.36)));
     const pts = [];
     for (let x = x0; x <= Math.min(head, faultX); x += 3) pts.push([x, -6 - Math.sin(((x - x0) / 26) * TAU * 0.5) * 38]);
     if (pts.length > 1) neon(ctx, pts, P.cyan, 3.2);
     if (tripped) {
-      const flat = easeOutCubic(prog(loop, 0.5, 0.12));
+      const flat = easeOutCubic(prog(loop, 0.36, 0.12));
       neon(ctx, [[faultX, -62], [faultX, 30]], P.red, 3, { alpha: 0.9 });
       neon(ctx, [[faultX, -6], [lerp(faultX, x1, flat), -6]], P.red, 3.2);
-      const ring = prog(loop, 0.5, 0.4);
+      const ring = prog(loop, 0.36, 0.5);
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (let k = 0; k < 3; k++) {
@@ -104,11 +104,11 @@ function iconAfci(ctx, s, t, color) {
   neonDraw(ctx, rectPts(-124, -80, 64, 160), p, P.silver, 3.5);
   neonDraw(ctx, rectPts(-108, -34, 32, 52), on(t, 0.3, 0.4), color, 3);
   label(ctx, 'AFCI', -92, 62, { family: FONT.mono, weight: 800, size: 14, color: P.silver, align: 'center', alpha: clamp(p) });
-  if (t < 0.8) return;
+  if (t < 0.4) return;
   // Arc signature: flattened "shoulders" at each zero crossing, full of hash.
   const x0 = -44;
   const x1 = 130;
-  const drawn = on(t, 0.8, 0.9);
+  const drawn = on(t, 0.4, 0.7);
   const pts = [];
   const hot = [];
   for (let x = x0; x <= lerp(x0, x1, drawn); x += 2) {
@@ -124,8 +124,8 @@ function iconAfci(ctx, s, t, color) {
   ctx.fillStyle = rgba(color, 0.95);
   for (const [hx, hy] of hot) ctx.fillRect(hx - 1.5, hy - 1.5, 3, 3);
   // Detector locks on to a shoulder.
-  if (t > 1.5) {
-    const lock = easeOutBack(prog(t, 1.5, 0.5));
+  if (t > 1.0) {
+    const lock = easeOutBack(prog(t, 1.0, 0.45));
     const bx = lerp(130, x0 + 58, clamp(lock));
     neon(ctx, rectPts(bx - 22, -40, 44, 72), color, 2.4, { alpha: 0.6 + 0.4 * Math.sin(s.T * 9) });
     glow(ctx, bx, -4, 60, color, 0.35);
@@ -296,7 +296,7 @@ function drawNode(ctx, s, node, i, age, ping) {
   ctx.strokeStyle = rgba(node.color, 0.55);
   ctx.lineWidth = 2;
   ctx.stroke();
-  node.icon(ctx, s, age - 0.3, node.color);
+  node.icon(ctx, s, age - 0.15, node.color);
 
   chromeText(ctx, chrome, node.tag, 0, -224, { size: 64, glowColor: node.color, glowAlpha: 0.6 });
   label(ctx, node.title, 0, 262, {
@@ -381,11 +381,11 @@ export default {
 
     // Camera run: one eased leg per node, then a pull-back over the whole line.
     const legs = [
-      [c.n0 - 0.4, 0.8, NODES[0].x, 1],
-      [c.n1 - 0.1, 0.8, NODES[1].x, 1],
-      [c.n2 - 0.1, 0.75, NODES[2].x, 1],
-      [c.n3 - 0.1, 0.95, NODES[4].x, 0.74],
-      [c.evolves - 0.15, 1.3, 1760, 0.43],
+      [c.n0 - 0.45, 0.8, NODES[0].x, 1],
+      [c.n1 - 0.35, 0.7, NODES[1].x, 1],
+      [c.n2 - 0.35, 0.7, NODES[2].x, 1],
+      [c.n3 - 0.3, 0.9, (NODES[2].x + NODES[5].x) / 2, 0.74], // AFCI through to today, together
+      [c.evolves - 0.2, 1.2, 1760, 0.43],
     ];
     let camX = -900;
     let zoom = 0.55;
@@ -499,7 +499,7 @@ export default {
             glow(ctx, lerp(-200, 3720, u), TRACK_Y, 70, P.cyan, 0.8);
           }
         }
-        const appear = [c.n0 + 0.2, c.n1 + 0.25, c.n2 + 0.25, c.n3 + 0.5, c.y2026 + 0.15, c.evs + 0.05];
+        const appear = [c.n0 + 0.1, c.n1 - 0.05, c.n2 - 0.05, c.n3 + 0.3, c.y2026 + 0.1, lerp(c.y2026, c.evs, 0.55)];
         const pings = [1e9, 1e9, 1e9, c.evs, c.solar, c.grids];
         NODES.forEach((node, i) => drawNode(ctx, s, node, i, t - appear[i], t - pings[i]));
       });

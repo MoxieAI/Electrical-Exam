@@ -273,7 +273,7 @@ export default {
 
     // ---- callout 3: Chapter 9 conduit fill
     const C3 = { x: 56, y: 642, w: 610, h: 250 };
-    const a3 = t - (c.feeder + 0.45);
+    const a3 = t - (c.feeder + 0.3);
     if (a3 > 0) leader(ctx, [C3.x + C3.w - 40, C3.y], project([640, 536]), tween(a3, 0.3, 0.5), P.cyan);
     callout(ctx, s, C3, a3, 'cyan', 'CHAPTER 9', 'CONDUIT FILL · TABLES 1, 4 + 5', (age) => {
       // Raceway cross-section filling with conductors.
@@ -302,12 +302,12 @@ export default {
         family: FONT.mono, weight: 800, size: 24, color: P.white, glowColor: P.cyan, glowBlur: 8,
       });
       label(ctx, '≤ 0.213 in²  (40% · ¾" EMT)', 178, 162, {
-        family: FONT.mono, weight: 700, size: 19, color: P.cyan, alpha: tween(age, 0.9, 0.4, easeOutCubic),
+        family: FONT.mono, weight: 700, size: 19, color: P.cyan, alpha: tween(age, 0.7, 0.35, easeOutCubic),
       });
       // Fill gauge against the 40% limit.
       const gx = 178;
       const gw = 300;
-      const fill = tween(age, 0.9, 0.8, easeInOutCubic) * 0.238;
+      const fill = tween(age, 0.6, 0.6, easeInOutCubic) * 0.238;
       ctx.fillStyle = 'rgba(124,132,166,0.25)';
       ctx.fillRect(gx, 184, gw, 12);
       ctx.fillStyle = P.green;
@@ -316,14 +316,14 @@ export default {
       ctx.fillRect(gx + gw * (0.4 / 0.6) - 1.5, 178, 3, 24);
       label(ctx, `${(fill * 100).toFixed(1)}% FILL`, gx, 224, { family: FONT.mono, weight: 800, size: 15, color: P.green, spacing: 1.5 });
       label(ctx, '40% MAX', gx + gw * (0.4 / 0.6), 224, { family: FONT.mono, weight: 700, size: 14, color: P.yellow, align: 'center', spacing: 1 });
-      verdict(ctx, C3.w - 60, 150, 62, age - 1.5, true);
+      verdict(ctx, C3.w - 60, 150, 62, age - 1.1, true);
     });
 
     // ---- balance: conductor ampacity against overcurrent protection
-    const sa = t - (c.guess - 0.5);
+    const sa = t - (c.guess - 0.9);
     if (sa > 0) {
       const rise = easeOutBack(prog(sa, 0, 0.6));
-      const settle = easeOutBack(prog(sa, 0.5, 1.3));
+      const settle = easeOutBack(prog(sa, 0.35, 0.95));
       const tilt = 0.16 * (1 - settle);
       const px = 1290;
       const py = 776;
@@ -350,8 +350,8 @@ export default {
         label(ctx, bottom, ex, ey + 136, { family: FONT.mono, weight: 800, size: 27, align: 'center', color: P.white, spacing: 1, glowColor: color });
       }
       ctx.restore();
-      verdict(ctx, px, py - 62, 60, sa - 1.5, true);
-      const ok = easeOutBack(prog(sa, 1.7, 0.45));
+      verdict(ctx, px, py - 62, 60, sa - 1.15, true);
+      const ok = easeOutBack(prog(sa, 1.3, 0.4));
       if (ok > 0) chip(ctx, chrome, '32 A ≥ 30 A · 240.4(D)', px, py + 78, { size: 19, color: P.green, align: 'center', border: 'green', scale: ok });
     }
 
@@ -380,7 +380,7 @@ export default {
         ctx.stroke();
         ctx.restore();
       }
-      kinetic(ctx, chrome, 'YOU ENGINEER.', 960, 530, engT, { size: 150, glowColor: P.cyan, spacing: 2, stagger: 0.045 });
+      kinetic(ctx, chrome, 'YOU ENGINEER.', 960, 530, engT, { size: 150, glowColor: P.cyan, spacing: 2, stagger: 0.03 });
     }
   },
 };

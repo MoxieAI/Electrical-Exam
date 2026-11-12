@@ -38,16 +38,21 @@ export const FONT = {
 
 export const TIMING = {
   targetSeconds: 90, // the finished film is fitted to this length
-  lead: 0.35, // silence before each scene's voiceover starts
+  lead: 0.2, // beat before each scene's voiceover starts
   tail: 0.55, // minimum hold after the voiceover ends
-  outro: 1.3, // extra hold on the closing shot before it fades
-  transition: 0.45, // liquid-chrome iris, each side of a scene cut
-  maxTempo: 1.2, // most the narration may be sped up to hit the target
+  outro: 1.5, // extra hold on the closing shot before it fades
+  transition: 0.4, // liquid-chrome iris, each side of a scene cut
+  maxTempo: 1.3, // most the narration may be sped up to hit the target
   finalFade: 0.7,
 };
 
 export const TTS = {
   model: 'gemini-3.1-flash-tts-preview',
+  // Preview models are served from the beta endpoint; @google/genai 3.x
+  // defaults to the stable v1 endpoint, so this is set explicitly.
+  get apiVersion() {
+    return process.env.GEMINI_API_VERSION || 'v1beta';
+  },
   // Read lazily so a value from .env (loaded by build.js) is honoured.
   get voice() {
     return process.env.GEMINI_TTS_VOICE || 'Charon';

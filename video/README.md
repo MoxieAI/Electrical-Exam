@@ -9,7 +9,7 @@ optical-illusion layers (moiré rings, a time tunnel, warped grids, an op-art vo
 
 ## Setup
 
-Needs Node.js 20.12+ and FFmpeg (`ffmpeg` and `ffprobe` on `PATH`).
+Needs Node.js 20.12+ and FFmpeg 4.4+ (`ffmpeg` and `ffprobe` on `PATH`).
 
 ```bash
 # FFmpeg, if you don't have it
@@ -39,7 +39,7 @@ Useful flags (`node build.js --help`):
 | `--natural` | Keep the narration at its recorded pace even if the film then runs past 90 s. |
 | `--force-tts` | Re-request voiceover instead of reusing `build/audio/tts/`. |
 | `--no-bed` | Narration only, no ambient bed. |
-| `--png-frames` | Write `build/frames/frame_#####.png` first, then stitch (slower, ~10 GB of disk). |
+| `--png-frames` | Write `build/frames/frame_#####.png` first, then stitch (about 7 GB of disk). |
 | `--scene N` | Render one scene as a silent clip: `npm run scene -- 3`. |
 | `--still T,...` | PNG stills at global seconds or `scene:seconds`: `npm run still -- 12.5,4:17.6`. |
 | `--out FILE` | Write the MP4 somewhere else. |
@@ -47,15 +47,19 @@ Useful flags (`node build.js --help`):
 ## How timing works
 
 1. Each scene's transcript is sent to `gemini-3.1-flash-tts-preview` inside the Director's Note prompt
-   (`buildTtsPrompt` in `src/config.js`) and saved as a WAV. Results are cached by prompt, model and voice.
-2. `ffprobe` measures every WAV. A scene lasts `lead + voiceover + tail`, rounded to whole frames, so the frame
-   count follows the audio rather than the storyboard.
-3. Animation beats are cued to phrases in the transcript (`cues` in each scene file). A phrase's position in the
-   text is mapped to a time in the measured audio, so "By 1897…" or "…Table 310.16" lands on its visual without
-   hand-timing. Edit a transcript and the beats move with it.
-4. The film is fitted to 90 s: spare time becomes extra hold after each scene; narration that runs long is
-   tightened with a pitch-preserving tempo change of at most ×1.2. Past that cap the film is allowed to run long
-   and the build says by how much.
+   (`buildTtsPrompt` in `src/config.js`) and saved as a WAV. Results are cached by prompt, model and voice, so
+   re-renders don't call the API again. The free tier allows about three TTS requests a minute; when the API
+   says to wait, the build waits and carries on.
+2. Dead air at the head and tail of each clip is trimmed, then `ffprobe` measures it. A scene lasts
+   `lead + voiceover + tail`, rounded to whole frames, so the frame count follows the audio, not the storyboard.
+3. Animation beats are cued to phrases in the transcript (`cues` in each scene file). The pauses FFmpeg detects
+   in the audio are matched to the transcript's punctuation, and phrase positions are interpolated between them,
+   so "By 1897…" or "…Table 310.16" lands on its visual without hand-timing. Edit a transcript and the beats
+   move with it.
+4. The film is fitted to 90 s. Spare time becomes extra hold after each scene. Narration that runs long is
+   tightened with a pitch-preserving tempo change of at most ×1.3; past that cap the film is allowed to run long
+   and the build says by how much. The script is about 260 words, so expect the narration to be sped up by
+   roughly a quarter to make 90 s. `--natural` keeps the recorded pace and gives a film of about 1:53 instead.
 
 ## Layout
 

@@ -29,6 +29,23 @@ export function pcmToWav(pcm, sampleRate, channels = 1) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// One-line reason for a failed request, and how long to wait before retrying.
+// Rate-limit responses say when to come back (the free tier allows only a few
+// TTS requests a minute), so that delay is honoured instead of guessed.
+function describeFailure(err, attempt) {
+  const raw = String(err?.message || err);
+  let summary = raw.split('\n')[0];
+  try {
+    const parsed = JSON.parse(raw).error;
+    summary = `${parsed.code} ${parsed.status}: ${parsed.message.split('\n')[0]}`;
+  } catch {
+    // not a JSON API error; keep the first line
+  }
+  const hinted = /retry(?:Delay"?:\s*"| in )([\d.]+)s/i.exec(raw);
+  const waitSeconds = hinted ? parseFloat(hinted[1]) + 1.5 : 2 * 2 ** (attempt - 1);
+  return { summary: summary.slice(0, 220), waitSeconds: Math.min(waitSeconds, 90) };
+}
+
 async function requestSpeech(ai, prompt) {
   const response = await ai.models.generateContent({
     model: TTS.model,
@@ -74,7 +91,7 @@ export async function synthesizeNarration(scenes, { dir, force = false, log = co
         'or run "npm run preview" to render a silent timing preview without calling Gemini.',
     );
   }
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = new GoogleGenAI({ apiKey, apiVersion: TTS.apiVersion });
   await fs.mkdir(dir, { recursive: true });
 
   const paths = [];
@@ -101,7 +118,7 @@ export async function synthesizeNarration(scenes, { dir, force = false, log = co
       continue;
     }
 
-    const attempts = 4;
+    const attempts = 6;
     for (let attempt = 1; ; attempt++) {
       try {
         log(`  ${name}: requesting ${TTS.model} (voice ${TTS.voice})${attempt > 1 ? `, attempt ${attempt}` : ''}`);
@@ -110,9 +127,10 @@ export async function synthesizeNarration(scenes, { dir, force = false, log = co
         await fs.writeFile(metaPath, JSON.stringify({ key, model: TTS.model, voice: TTS.voice, mimeType: speech.mimeType }, null, 2));
         break;
       } catch (err) {
-        if (attempt >= attempts) throw new Error(`Voiceover for ${name} failed after ${attempts} attempts: ${err.message}`);
-        log(`  ${name}: ${err.message.split('\n')[0]} — retrying`);
-        await sleep(2000 * 2 ** (attempt - 1));
+        const { summary, waitSeconds } = describeFailure(err, attempt);
+        if (attempt >= attempts) throw new Error(`Voiceover for ${name} failed after ${attempts} attempts: ${summary}`);
+        log(`  ${name}: ${summary} — retrying in ${Math.ceil(waitSeconds)}s`);
+        await sleep(waitSeconds * 1000);
       }
     }
     paths.push(wavPath);

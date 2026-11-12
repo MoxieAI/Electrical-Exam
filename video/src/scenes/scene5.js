@@ -333,7 +333,7 @@ export default {
 
       kinetic(ctx, chrome, "DON'T JUST INSTALL.", 960, 668, t - c.dont, { size: 72, glowColor: P.magenta, spacing: 4 });
       kinetic(ctx, chrome, 'MASTER THE CODE.', 960, 818, t - c.master, {
-        size: 128, glowColor: P.cyan, glowAlpha: 0.8, spacing: 2, stagger: 0.045, dur: 0.6,
+        size: 128, glowColor: P.cyan, glowAlpha: 0.8, spacing: 2, stagger: 0.032, dur: 0.5,
       });
       const sign = 'NFPA 70 · NATIONAL ELECTRICAL CODE';
       label(ctx, typed(sign, tween(t, c.master + 0.55, 0.7, easeOutCubic)), 960, 888, {
