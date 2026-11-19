@@ -132,15 +132,16 @@ function resolveCues(scene, voiceStart, voiceDur, pauses) {
 export const overheadSeconds = (sceneCount) => sceneCount * (TIMING.lead + TIMING.tail) + TIMING.outro;
 
 // `voiceDurations[i]` is the measured length of scene i's narration (seconds);
-// `pauses[i]` (optional) lists the silences detected inside that clip.
-export function buildTimeline(scenes, voiceDurations, pauses = []) {
+// `pauses[i]` (optional) lists the silences detected inside that clip. With a
+// `targetSeconds`, any time left over is shared out as hold after each scene.
+export function buildTimeline(scenes, voiceDurations, pauses = [], { targetSeconds = null } = {}) {
   const natural = voiceDurations.map(
     (d, i) => TIMING.lead + d + TIMING.tail + (i === voiceDurations.length - 1 ? TIMING.outro : 0),
   );
   const naturalTotal = natural.reduce((a, b) => a + b, 0);
   // Short of the target? Share the spare time out as extra hold after each
   // voiceover, so the film still lands exactly on the target length.
-  const spare = Math.max(0, TIMING.targetSeconds - naturalTotal);
+  const spare = targetSeconds ? Math.max(0, targetSeconds - naturalTotal) : 0;
   const voiceTotal = voiceDurations.reduce((a, b) => a + b, 0);
 
   const entries = [];

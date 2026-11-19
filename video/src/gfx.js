@@ -37,10 +37,11 @@ export function money(v) {
   return `${v < 0 ? '−' : ''}$${n}`;
 }
 
-// Run `fn` inside a camera looking at world point (cam.x, cam.y).
+// Run `fn` inside a camera looking at world point (cam.x, cam.y), which lands
+// on screen at (cam.screenX, cam.screenY) — the frame centre by default.
 export function withCamera(ctx, cam, fn) {
   ctx.save();
-  ctx.translate(W / 2, cam.screenY ?? H / 2);
+  ctx.translate(cam.screenX ?? W / 2, cam.screenY ?? H / 2);
   ctx.scale(cam.zoom ?? 1, cam.zoom ?? 1);
   ctx.translate(-cam.x, -cam.y);
   fn();

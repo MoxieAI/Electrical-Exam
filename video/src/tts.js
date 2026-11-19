@@ -83,20 +83,26 @@ async function saveAsWav({ mimeType, data }, wavPath) {
 }
 
 // Generate (or reuse) the narration for every scene. Returns the WAV paths.
+// An API key is only needed when at least one clip is not already cached.
 export async function synthesizeNarration(scenes, { dir, force = false, log = console.log }) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error(
-      'GEMINI_API_KEY is not set. Put it in video/.env (see .env.example) or export it, ' +
-        'or run "npm run preview" to render a silent timing preview without calling Gemini.',
-    );
-  }
-  const ai = new GoogleGenAI({ apiKey, apiVersion: TTS.apiVersion });
+  let ai = null;
+  const client = () => {
+    if (ai) return ai;
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      throw new Error(
+        'GEMINI_API_KEY is not set and some scenes have no cached voiceover. Put the key in video/.env ' +
+          '(see .env.example) or export it, or run "npm run preview" for a silent timing preview.',
+      );
+    }
+    ai = new GoogleGenAI({ apiKey, apiVersion: TTS.apiVersion });
+    return ai;
+  };
   await fs.mkdir(dir, { recursive: true });
 
   const paths = [];
-  for (const [index, scene] of scenes.entries()) {
-    const name = `scene-${String(index + 1).padStart(2, '0')}`;
+  for (const scene of scenes) {
+    const name = scene.id;
     const wavPath = path.join(dir, `${name}.wav`);
     const metaPath = path.join(dir, `${name}.json`);
     const prompt = buildTtsPrompt(scene.transcript);
@@ -122,11 +128,12 @@ export async function synthesizeNarration(scenes, { dir, force = false, log = co
     for (let attempt = 1; ; attempt++) {
       try {
         log(`  ${name}: requesting ${TTS.model} (voice ${TTS.voice})${attempt > 1 ? `, attempt ${attempt}` : ''}`);
-        const speech = await requestSpeech(ai, prompt);
+        const speech = await requestSpeech(client(), prompt);
         await saveAsWav(speech, wavPath);
         await fs.writeFile(metaPath, JSON.stringify({ key, model: TTS.model, voice: TTS.voice, mimeType: speech.mimeType }, null, 2));
         break;
       } catch (err) {
+        if (!ai) throw err; // no key: nothing to retry
         const { summary, waitSeconds } = describeFailure(err, attempt);
         if (attempt >= attempts) throw new Error(`Voiceover for ${name} failed after ${attempts} attempts: ${summary}`);
         log(`  ${name}: ${summary} — retrying in ${Math.ceil(waitSeconds)}s`);

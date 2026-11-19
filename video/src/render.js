@@ -3,7 +3,7 @@
 
 import { createCanvas } from '@napi-rs/canvas';
 import { W, H, FPS, TIMING, P } from './config.js';
-import { prog, easeInCubic, easeOutCubic, easeInOutCubic } from './easing.js';
+import { lerp, prog, easeInCubic, easeOutCubic, easeInOutCubic } from './easing.js';
 import { LiquidChrome } from './chrome.js';
 import { Cosmos } from './cosmos.js';
 import { drawHud } from './hud.js';
@@ -23,14 +23,65 @@ export class Renderer {
     this.bloomB = createCanvas(W / 4, H / 4);
   }
 
-  // Scene cuts hide inside a mercury iris: it floods the frame as one scene
-  // ends, then opens from the centre onto the next.
+  // Scene cuts hide inside liquid chrome. A scene's `transition` sets how it
+  // is entered: 'iris' (a mercury drop floods the frame and opens from the
+  // centre) or 'sweep' (a chrome wave crosses left to right, for cuts
+  // between chapters that share one set).
   transition(ctx, entry, t, T) {
     const { transition: TR } = TIMING;
-    const last = entry.index === this.timeline.scenes.length - 1;
-    const closing = last ? 0 : easeInCubic(prog(t, entry.dur - TR, TR));
+    const scenes = this.timeline.scenes;
+    const next = scenes[entry.index + 1];
+    const closing = next ? easeInCubic(prog(t, entry.dur - TR, TR)) : 0;
     const opening = entry.index === 0 ? 1 : easeOutCubic(prog(t, 0, TR));
     if (closing <= 0 && opening >= 1) return;
+    const kind = closing > 0 ? next.scene.transition : entry.scene.transition;
+    if (kind === 'sweep') this.sweep(ctx, closing, opening, T);
+    else this.iris(ctx, closing, opening, T);
+  }
+
+  sweep(ctx, closing, opening, T) {
+    const edge = (base, y) => base + Math.sin(y * 0.011 + T * 2.6) * 34 + Math.sin(y * 0.029 - T * 1.7) * 14;
+    const [left, right] = closing > 0
+      ? [-400, lerp(-160, W + 160, closing)]
+      : [lerp(-160, W + 160, opening), W + 400];
+    ctx.save();
+    ctx.beginPath();
+    for (let y = -20; y <= H + 20; y += 20) {
+      const x = edge(left, y);
+      if (y === -20) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    for (let y = H + 20; y >= -20; y -= 20) ctx.lineTo(edge(right, y), y);
+    ctx.closePath();
+    ctx.fillStyle = this.chrome.pattern(ctx, 'chrome', 5.5, Math.sin(T * 0.6) * 300, 0);
+    ctx.fill();
+    const depth = ctx.createLinearGradient(0, 0, 0, H);
+    depth.addColorStop(0, 'rgba(255,255,255,0.22)');
+    depth.addColorStop(0.5, 'rgba(10,8,40,0.2)');
+    depth.addColorStop(1, 'rgba(4,3,16,0.75)');
+    ctx.fillStyle = depth;
+    ctx.fill();
+    // Iridescent meniscus on whichever edge is on screen.
+    for (const base of [left, right]) {
+      if (base < -120 || base > W + 120) continue;
+      ctx.beginPath();
+      for (let y = -20; y <= H + 20; y += 20) {
+        const x = edge(base, y);
+        if (y === -20) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      glow(ctx, base, H / 2, 420, P.cyan, 0.25);
+      ctx.strokeStyle = this.chrome.pattern(ctx, 'holo', 3, 0, 0);
+      ctx.lineWidth = 14;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  iris(ctx, closing, opening, T) {
 
     const cx = W / 2;
     const cy = H / 2 - 40;

@@ -5,10 +5,28 @@ export const W = 1920;
 export const H = 1080;
 export const FPS = 24;
 
-export const OUTPUT_NAME = 'nec_mastery_explainer.mp4';
 export const TITLE =
   'The National Electrical Code (NFPA 70): From 1897 to the Modern Grid — ' +
   'Why Knowing the Code Separates Pros from Installers';
+
+// Two edits of the film. `full` walks one house from the pole to the last
+// receptacle, article by article; `short` is the original 90-second film.
+//  - targetSeconds: fit the narration to this running time (tempo up to maxTempo)
+//  - tempo: with no target, play the narration at this fixed pace
+export const CUTS = {
+  full: {
+    output: 'nec_mastery_explainer.mp4',
+    title: `${TITLE} (Extended: The Residential Wiring Map)`,
+    targetSeconds: null,
+    tempo: 1.15,
+  },
+  short: {
+    output: 'nec_mastery_explainer_90s.mp4',
+    title: TITLE,
+    targetSeconds: 90,
+    maxTempo: 1.3,
+  },
+};
 
 // Liquid chrome / dark cosmic palette. The four signal colours from the brief
 // (yellow, cyan, red, copper) stay as meaning-carrying accents on top of it.
@@ -37,12 +55,10 @@ export const FONT = {
 };
 
 export const TIMING = {
-  targetSeconds: 90, // the finished film is fitted to this length
   lead: 0.2, // beat before each scene's voiceover starts
   tail: 0.55, // minimum hold after the voiceover ends
   outro: 1.5, // extra hold on the closing shot before it fades
-  transition: 0.4, // liquid-chrome iris, each side of a scene cut
-  maxTempo: 1.3, // most the narration may be sped up to hit the target
+  transition: 0.4, // liquid-chrome wipe, each side of a scene cut
   finalFade: 0.7,
 };
 

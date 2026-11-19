@@ -18,7 +18,7 @@ export async function writeSilentNarration(scenes, dir) {
   for (const [index, scene] of scenes.entries()) {
     const last = index === scenes.length - 1;
     const seconds = scene.storyboardSeconds - TIMING.lead - TIMING.tail - (last ? TIMING.outro : 0);
-    const file = path.join(dir, `scene-${String(index + 1).padStart(2, '0')}.wav`);
+    const file = path.join(dir, `${scene.id}.wav`);
     await fs.writeFile(file, pcmToWav(Buffer.alloc(Math.round(seconds * 24000) * 2), 24000, 1));
     paths.push(file);
   }
@@ -29,10 +29,11 @@ const TRIM = 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=
 
 // Prepare the narration for the timeline:
 //  1. trim the dead air TTS leaves at the head and tail of every clip;
-//  2. if the total still runs long for the target, tighten it with a
-//     pitch-preserving tempo change (capped at TIMING.maxTempo).
+//  2. set the pace with a pitch-preserving tempo change: for a cut with a
+//     target length, just enough to fit (capped at cut.maxTempo); otherwise
+//     the cut's fixed tempo.
 // Returns the processed WAVs with their ffprobe-measured durations.
-export async function fitNarration(wavs, dir, { natural = false, trim = true, log = console.log } = {}) {
+export async function fitNarration(wavs, dir, { cut, natural = false, trim = true, log = console.log } = {}) {
   await fs.mkdir(dir, { recursive: true });
   const trimmed = [];
   const durations = [];
@@ -50,14 +51,22 @@ export async function fitNarration(wavs, dir, { natural = false, trim = true, lo
     durations.push(usable ? kept : original);
   }
   const total = durations.reduce((a, b) => a + b, 0);
-  const budget = TIMING.targetSeconds - overheadSeconds(wavs.length);
-  const wanted = total / budget;
-  if (natural || wanted <= 1.004) return { wavs: trimmed, durations, tempo: 1, total, budget };
-
-  // Aim a hair under the budget: the slack is handed back as hold time, so
-  // the film lands on the target frame count exactly.
-  const tempo = Math.min(total / (budget - 0.12), TIMING.maxTempo);
-  log(`  narration is ${total.toFixed(2)}s against a ${budget.toFixed(2)}s budget: tightening tempo x${tempo.toFixed(3)}`);
+  let tempo = 1;
+  let budget = null;
+  if (cut.targetSeconds) {
+    budget = cut.targetSeconds - overheadSeconds(wavs.length);
+    // Aim a hair under the budget: the slack is handed back as hold time, so
+    // the film lands on the target frame count exactly.
+    if (total / budget > 1.004) tempo = Math.min(total / (budget - 0.12), cut.maxTempo);
+  } else {
+    tempo = cut.tempo || 1;
+  }
+  if (natural || Math.abs(tempo - 1) < 0.002) return { wavs: trimmed, durations, tempo: 1, total, budget };
+  log(
+    `  narration is ${total.toFixed(2)}s` +
+      (budget ? ` against a ${budget.toFixed(2)}s budget` : '') +
+      `: tempo x${tempo.toFixed(3)}`,
+  );
   const fitted = [];
   const fittedDurations = [];
   for (const wav of trimmed) {

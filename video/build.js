@@ -4,16 +4,17 @@
 //   voiceover (Gemini TTS)  ->  ffprobe durations  ->  frame-locked timeline
 //   ->  procedural canvas render  ->  FFmpeg (H.264 + AAC)  ->  MP4
 //
-// Usage: node build.js [--no-tts] [--natural] [--force-tts] [--no-bed]
-//                      [--png-frames] [--scene N] [--still T[,T...]] [--out FILE]
+// Usage: node build.js [--cut full|short] [--no-tts] [--natural] [--force-tts]
+//                      [--no-bed] [--png-frames] [--scene N] [--still T[,T...]]
+//                      [--out FILE]
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { W, H, FPS, OUTPUT_NAME, TITLE, TIMING, TTS } from './src/config.js';
+import { W, H, FPS, CUTS, TTS } from './src/config.js';
 import { registerFonts } from './src/fonts.js';
-import { SCENES } from './src/scenes/index.js';
+import { CUT_SCENES } from './src/scenes/index.js';
 import { buildTimeline } from './src/timeline.js';
 import { Renderer } from './src/render.js';
 import { synthesizeNarration } from './src/tts.js';
@@ -25,6 +26,7 @@ const BUILD = path.join(ROOT, 'build');
 
 const { values: opt } = parseArgs({
   options: {
+    cut: { type: 'string', default: 'full' }, // full (residential walk-through) or short (90 s)
     'no-tts': { type: 'boolean', default: false }, // silent preview timed from the storyboard
     natural: { type: 'boolean', default: false }, // never tempo-fit the narration to 90s
     'force-tts': { type: 'boolean', default: false }, // ignore cached voiceover
@@ -63,17 +65,27 @@ async function renderStills(timeline, renderer, specs) {
   const dir = path.join(BUILD, 'stills');
   await fs.mkdir(dir, { recursive: true });
   for (const spec of specs.split(',')) {
+    // "12.5" (film seconds), "7:3.2" (seconds into scene 7) or "7:fault+0.4"
+    // (a cue in scene 7, plus an offset).
     let seconds;
+    let name;
     if (spec.includes(':')) {
-      const [sceneNo, local] = spec.split(':').map(Number);
-      const entry = timeline.scenes[sceneNo - 1];
+      const [sceneNo, where] = spec.split(':');
+      const entry = timeline.scenes[Number(sceneNo) - 1];
       if (!entry) throw new Error(`--still: there is no scene ${sceneNo}`);
-      seconds = entry.start + local;
+      const m = /^([A-Za-z]\w*)([+-][\d.]+)?$/.exec(where);
+      if (m) {
+        if (!(m[1] in entry.cue)) throw new Error(`--still: scene ${sceneNo} has no cue "${m[1]}"`);
+        seconds = entry.start + entry.cue[m[1]] + Number(m[2] || 0);
+      } else {
+        seconds = entry.start + Number(where);
+      }
+      name = `s${String(sceneNo).padStart(2, '0')}_${where.replace(/[^\w.+-]/g, '')}`;
     } else {
       seconds = Number(spec);
     }
     const frame = Math.min(timeline.totalFrames - 1, Math.max(0, Math.round(seconds * FPS)));
-    const file = path.join(dir, `still_${(frame / FPS).toFixed(2).padStart(6, '0')}s.png`);
+    const file = path.join(dir, `${name || 'still'}_${(frame / FPS).toFixed(2).padStart(6, '0')}s.png`);
     await fs.writeFile(file, renderer.render(frame).encodeSync('png'));
     log(`  ${path.relative(ROOT, file)}`);
   }
@@ -100,12 +112,18 @@ async function renderFrames(renderer, from, to, sink) {
 
 async function main() {
   if (opt.help) {
-    log((await fs.readFile(fileURLToPath(import.meta.url), 'utf8')).split('\n').slice(1, 9).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+    log((await fs.readFile(fileURLToPath(import.meta.url), 'utf8')).split('\n').slice(1, 10).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
     return;
   }
   loadEnv();
-  log(TITLE);
-  log(`${W}x${H} @ ${FPS}fps, target ${TIMING.targetSeconds}s`);
+  const cut = CUTS[opt.cut];
+  const SCENES = CUT_SCENES[opt.cut];
+  if (!cut || !SCENES) throw new Error(`--cut must be one of: ${Object.keys(CUTS).join(', ')}`);
+  log(cut.title);
+  log(
+    `${opt.cut} cut · ${SCENES.length} scenes · ${W}x${H} @ ${FPS}fps · ` +
+      (cut.targetSeconds ? `target ${cut.targetSeconds}s` : `narration tempo x${cut.tempo}`),
+  );
   await assertTools();
   registerFonts();
   await fs.mkdir(BUILD, { recursive: true });
@@ -119,13 +137,14 @@ async function main() {
   // 2 ── measure and lock the timeline to it
   step(2, 'Measuring narration with ffprobe and locking scene lengths');
   const fit = await fitNarration(rawWavs, path.join(BUILD, 'audio', 'fitted'), {
+    cut,
     natural: opt.natural || opt['no-tts'],
     trim: !opt['no-tts'],
     log,
   });
   // Pauses in the real audio pin each cue to the phrase it belongs to.
   const pauses = opt['no-tts'] ? [] : await Promise.all(fit.wavs.map(detectPauses));
-  const timeline = buildTimeline(SCENES, fit.durations, pauses);
+  const timeline = buildTimeline(SCENES, fit.durations, pauses, { targetSeconds: opt.natural ? null : cut.targetSeconds });
   for (const e of timeline.scenes) {
     log(
       `  scene ${e.index + 1}  ${clock(e.start)} → ${clock(e.start + e.dur)}  ` +
@@ -133,11 +152,11 @@ async function main() {
         `${opt['no-tts'] ? '' : `${e.pinned} pauses pinned  `}${e.scene.name}`,
     );
   }
-  log(`  total ${timeline.duration.toFixed(3)}s = ${timeline.totalFrames} frames`);
-  if (Math.abs(timeline.duration - TIMING.targetSeconds) > 0.05) {
+  log(`  total ${clock(timeline.duration)} (${timeline.duration.toFixed(3)}s) = ${timeline.totalFrames} frames`);
+  if (cut.targetSeconds && Math.abs(timeline.duration - cut.targetSeconds) > 0.05) {
     log(
-      `  note: running ${(timeline.duration - TIMING.targetSeconds).toFixed(2)}s over the ${TIMING.targetSeconds}s target ` +
-        (opt.natural ? '(--natural keeps the narration at its recorded pace)' : `(narration is already at the x${TIMING.maxTempo} tempo cap)`),
+      `  note: running ${(timeline.duration - cut.targetSeconds).toFixed(2)}s over the ${cut.targetSeconds}s target ` +
+        (opt.natural ? '(--natural keeps the narration at its recorded pace)' : `(narration is already at the x${cut.maxTempo} tempo cap)`),
     );
   }
 
@@ -152,7 +171,7 @@ async function main() {
   if (opt.scene) {
     const entry = timeline.scenes[Number(opt.scene) - 1];
     if (!entry) throw new Error(`--scene must be 1-${timeline.scenes.length}`);
-    const out = path.join(BUILD, `preview-scene-${entry.index + 1}.mp4`);
+    const out = path.join(BUILD, `preview-${opt.cut}-${String(entry.index + 1).padStart(2, '0')}-${entry.scene.id}.mp4`);
     step(3, `Rendering scene ${entry.index + 1} preview (silent)`);
     const enc = openEncoder([
       '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-r', String(FPS), '-i', 'pipe:0',
@@ -176,13 +195,13 @@ async function main() {
   const audioGraph = opt['no-bed']
     ? '[1:a]alimiter=limit=0.95[a]'
     : '[1:a]volume=1.0[n];[2:a]volume=0.55[b];[n][b]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95[a]';
-  const output = path.resolve(opt.out || path.join(ROOT, OUTPUT_NAME));
+  const output = path.resolve(opt.out || path.join(ROOT, cut.output));
   const muxArgs = [
     '-filter_complex', `[0:v]${TO_YUV}[v];${audioGraph}`,
     '-map', '[v]', '-map', '[a]', ...videoArgs(),
     '-c:a', 'aac', '-b:a', '192k', '-ar', '48000',
     '-t', timeline.duration.toFixed(6),
-    '-metadata', `title=${TITLE}`,
+    '-metadata', `title=${cut.title}`,
     output,
   ];
 

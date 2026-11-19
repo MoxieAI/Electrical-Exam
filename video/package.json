@@ -1,7 +1,7 @@
 {
   "name": "nec-mastery-explainer",
   "version": "1.0.0",
-  "description": "Automated pipeline that renders the 90-second NEC (NFPA 70) explainer video: Gemini TTS voiceover, procedural liquid-chrome canvas animation, FFmpeg mux.",
+  "description": "Automated pipeline that renders the NEC (NFPA 70) explainer video in two cuts (a residential walk-through and the original 90-second film): Gemini TTS voiceover, procedural liquid-chrome canvas animation, FFmpeg mux.",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,7 +9,9 @@
   },
   "scripts": {
     "build": "node build.js",
+    "build:short": "node build.js --cut short",
     "preview": "node build.js --no-tts",
+    "preview:short": "node build.js --cut short --no-tts",
     "scene": "node build.js --no-tts --scene",
     "still": "node build.js --no-tts --still"
   },
