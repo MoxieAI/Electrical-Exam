@@ -60,15 +60,16 @@ class AppRepository(private val context: Context) {
         if (packageName == null) cache.clear() else cache.keys.removeAll { it.startsWith("$packageName/") }
     }
 
-    fun startWatching(onChange: (packageName: String?) -> Unit) {
+    /** [change] is 1 for an install, -1 for a removal and 0 for anything else. */
+    fun startWatching(onChange: (packageName: String?, change: Int) -> Unit) {
         val cb = object : LauncherApps.Callback() {
-            override fun onPackageRemoved(packageName: String?, user: UserHandle?) = onChange(packageName)
-            override fun onPackageAdded(packageName: String?, user: UserHandle?) = onChange(packageName)
-            override fun onPackageChanged(packageName: String?, user: UserHandle?) = onChange(packageName)
+            override fun onPackageRemoved(packageName: String?, user: UserHandle?) = onChange(packageName, -1)
+            override fun onPackageAdded(packageName: String?, user: UserHandle?) = onChange(packageName, 1)
+            override fun onPackageChanged(packageName: String?, user: UserHandle?) = onChange(packageName, 0)
             override fun onPackagesAvailable(packageNames: Array<out String>?, user: UserHandle?, replacing: Boolean) =
-                onChange(packageNames?.singleOrNull())
+                onChange(packageNames?.singleOrNull(), 0)
             override fun onPackagesUnavailable(packageNames: Array<out String>?, user: UserHandle?, replacing: Boolean) =
-                onChange(packageNames?.singleOrNull())
+                onChange(packageNames?.singleOrNull(), 0)
         }
         launcherApps.registerCallback(cb, Handler(Looper.getMainLooper()))
         callback = cb

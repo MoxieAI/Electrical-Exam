@@ -3,6 +3,12 @@ package com.aether.launcher.data
 import android.content.Context
 import androidx.core.content.edit
 
+/** Someone whose messages get their own signature: a color (ARGB) and an effect. */
+data class Vip(val name: String, val color: Long, val fx: TouchFx)
+
+/** Launch count and last-opened time for one app. */
+data class AppUsage(val launches: Int, val lastMillis: Long)
+
 /** Small SharedPreferences wrapper for settings and the home/dock layout. */
 class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("aether", Context.MODE_PRIVATE)
@@ -31,6 +37,23 @@ class Prefs(context: Context) {
             drawerLayout = enumOr(sp.getString(KEY_DRAWER_LAYOUT, null), d.drawerLayout),
             layers = sp.getInt(KEY_LAYER_COUNT, d.layers).coerceIn(1, AppRepository.MAX_LAYERS),
             livingIcons = sp.getBoolean(KEY_LIVING, d.livingIcons),
+            iconShape = enumOr(sp.getString(KEY_SHAPE, null), d.iconShape),
+            iconFx = sp.getString(KEY_ICON_FX, null)?.let { raw ->
+                raw.split(',').mapNotNull { n -> IconFx.entries.firstOrNull { it.name == n } }.toSet()
+            } ?: d.iconFx,
+            labelStyle = enumOr(sp.getString(KEY_LABEL_STYLE, null), d.labelStyle),
+            labelSize = sp.getInt(KEY_LABEL_SIZE, d.labelSize).coerceIn(0, 2),
+            mood = sp.getFloat(KEY_MOOD, d.mood).coerceIn(0f, 1f),
+            clickPack = enumOr(sp.getString(KEY_CLICK_PACK, null), d.clickPack),
+            dockStyle = enumOr(sp.getString(KEY_DOCK_STYLE, null), d.dockStyle),
+            useShine = sp.getBoolean(KEY_USE_SHINE, d.useShine),
+            drippingColon = sp.getBoolean(KEY_DRIP_COLON, d.drippingColon),
+            gravity = sp.getBoolean(KEY_GRAVITY, d.gravity),
+            phoneReactions = sp.getBoolean(KEY_PHONE_REACTIONS, d.phoneReactions),
+            messageReactions = sp.getBoolean(KEY_MESSAGE_REACTIONS, d.messageReactions),
+            vibeFromSong = sp.getBoolean(KEY_VIBE_FROM_SONG, d.vibeFromSong),
+            buddySpecies = enumOr(sp.getString(KEY_BUDDY_SPECIES, null), d.buddySpecies),
+            buddyArt = enumOr(sp.getString(KEY_BUDDY_ART, null), d.buddyArt),
         )
     }
 
@@ -56,7 +79,74 @@ class Prefs(context: Context) {
         putString(KEY_DRAWER_LAYOUT, s.drawerLayout.name)
         putInt(KEY_LAYER_COUNT, s.layers)
         putBoolean(KEY_LIVING, s.livingIcons)
+        putString(KEY_SHAPE, s.iconShape.name)
+        putString(KEY_ICON_FX, s.iconFx.joinToString(",") { it.name })
+        putString(KEY_LABEL_STYLE, s.labelStyle.name)
+        putInt(KEY_LABEL_SIZE, s.labelSize)
+        putFloat(KEY_MOOD, s.mood)
+        putString(KEY_CLICK_PACK, s.clickPack.name)
+        putString(KEY_DOCK_STYLE, s.dockStyle.name)
+        putBoolean(KEY_USE_SHINE, s.useShine)
+        putBoolean(KEY_DRIP_COLON, s.drippingColon)
+        putBoolean(KEY_GRAVITY, s.gravity)
+        putBoolean(KEY_PHONE_REACTIONS, s.phoneReactions)
+        putBoolean(KEY_MESSAGE_REACTIONS, s.messageReactions)
+        putBoolean(KEY_VIBE_FROM_SONG, s.vibeFromSong)
+        putString(KEY_BUDDY_SPECIES, s.buddySpecies.name)
+        putString(KEY_BUDDY_ART, s.buddyArt.name)
     }
+
+    /**
+     * Your VIPs: a name as it shows in a notification's title, with their color and effect.
+     * Only these three things are stored.
+     */
+    fun vips(): List<Vip> = readList(KEY_VIPS).orEmpty().mapNotNull { line ->
+        val parts = line.split('|')
+        if (parts.size != 3) return@mapNotNull null
+        val color = parts[1].toLongOrNull() ?: return@mapNotNull null
+        val fx = TouchFx.entries.firstOrNull { it.name == parts[2] } ?: return@mapNotNull null
+        Vip(parts[0], color, fx)
+    }
+
+    fun setVips(list: List<Vip>) = writeList(KEY_VIPS, list.map { "${it.name.replace('|', ' ')}|${it.color}|${it.fx.name}" })
+
+    /** Apps that melt into the focus puddle while focus is on (app keys). */
+    fun focusApps(): Set<String> = readList(KEY_FOCUS_APPS).orEmpty().toSet()
+    fun setFocusApps(keys: Set<String>) = writeList(KEY_FOCUS_APPS, keys.sorted())
+
+    /** When the current focus session ends (wall-clock millis); 0 when focus is off. */
+    var focusUntil: Long
+        get() = sp.getLong(KEY_FOCUS_UNTIL, 0L)
+        set(value) = sp.edit { putLong(KEY_FOCUS_UNTIL, value) }
+
+    /** Per-app material overrides: package name to material. */
+    fun appMaterials(): Map<String, IconMaterial> =
+        readList(KEY_APP_MATERIALS).orEmpty().mapNotNull { line ->
+            val parts = line.split('=')
+            val m = parts.getOrNull(1)?.let { n -> IconMaterial.entries.firstOrNull { it.name == n } }
+            if (parts.size == 2 && m != null) parts[0] to m else null
+        }.toMap()
+
+    fun setAppMaterials(map: Map<String, IconMaterial>) =
+        writeList(KEY_APP_MATERIALS, map.map { (k, v) -> "$k=${v.name}" })
+
+    /** How often and how recently each app was opened, for use-shine. Stays on the phone. */
+    fun usage(): Map<String, AppUsage> =
+        readList(KEY_USAGE).orEmpty().mapNotNull { line ->
+            val parts = line.split('|')
+            if (parts.size != 3) return@mapNotNull null
+            val count = parts[1].toIntOrNull() ?: return@mapNotNull null
+            val last = parts[2].toLongOrNull() ?: return@mapNotNull null
+            parts[0] to AppUsage(count, last)
+        }.toMap()
+
+    fun setUsage(map: Map<String, AppUsage>) =
+        writeList(KEY_USAGE, map.map { (k, u) -> "$k|${u.launches}|${u.lastMillis}" })
+
+    /** When usage tracking started, so apps aren't called "unused" on day one. */
+    var usageSince: Long
+        get() = sp.getLong(KEY_USAGE_SINCE, 0L)
+        set(value) = sp.edit { putLong(KEY_USAGE_SINCE, value) }
 
     /** Null until the first layout has been seeded. */
     fun favorites(): List<String>? = readList(KEY_FAVORITES)
@@ -124,6 +214,27 @@ class Prefs(context: Context) {
         const val KEY_DRAWER_LAYOUT = "drawer_layout"
         const val KEY_LAYER_COUNT = "layer_count"
         const val KEY_LIVING = "living_icons"
+        const val KEY_SHAPE = "icon_shape"
+        const val KEY_ICON_FX = "icon_fx"
+        const val KEY_LABEL_STYLE = "label_style"
+        const val KEY_LABEL_SIZE = "label_size"
+        const val KEY_MOOD = "mood"
+        const val KEY_CLICK_PACK = "click_pack"
+        const val KEY_DOCK_STYLE = "dock_style"
+        const val KEY_USE_SHINE = "use_shine"
+        const val KEY_DRIP_COLON = "dripping_colon"
+        const val KEY_GRAVITY = "gravity"
+        const val KEY_PHONE_REACTIONS = "phone_reactions"
+        const val KEY_MESSAGE_REACTIONS = "message_reactions"
+        const val KEY_VIBE_FROM_SONG = "vibe_from_song"
+        const val KEY_BUDDY_SPECIES = "buddy_species"
+        const val KEY_BUDDY_ART = "buddy_art"
+        const val KEY_VIPS = "vips"
+        const val KEY_FOCUS_APPS = "focus_apps"
+        const val KEY_FOCUS_UNTIL = "focus_until"
+        const val KEY_APP_MATERIALS = "app_materials"
+        const val KEY_USAGE = "usage"
+        const val KEY_USAGE_SINCE = "usage_since"
         const val KEY_LAYERS_SEEDED = "layers_seeded"
         const val KEY_LAYER_PREFIX = "layer_"
         const val KEY_SWIPE_APP = "swipe_app"

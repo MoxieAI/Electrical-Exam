@@ -3,8 +3,11 @@ package com.aether.launcher.ui.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import com.aether.launcher.data.IconFx
+import com.aether.launcher.data.IconLabel
 import com.aether.launcher.data.IconMaterial
 import com.aether.launcher.data.IconMotion
+import com.aether.launcher.data.IconShape
 import com.aether.launcher.data.LauncherSettings
 
 /**
@@ -26,7 +29,28 @@ data class ChromeMaterial(
     val label: Color = Color(0xFFDDE2E9),
     /** Holo: the rim cycles through the rainbow instead of holding one color. */
     val iridescent: Boolean = false,
+    /** How the glyph is filled; most metals pour [ramp] into it. */
+    val fill: MaterialFill = MaterialFill.CHROME,
 )
+
+/** The ways a glyph can be filled. Anything but [CHROME] is animated or textured. */
+enum class MaterialFill {
+    CHROME,
+    /** A nebula with stars twinkling inside the glyph. */
+    GALAXY,
+    /** Gamer RGB: the rainbow scrolls through the glyph. */
+    RGB,
+    /** No fill: the glyph is a glowing laser outline. */
+    LASER,
+    /** Chrome with flecks of glitter that catch the light. */
+    GLITTER,
+    /** Pink, cyan and violet plasma blobs drifting. */
+    PLASMA,
+    /** Glowing lava under a cracked dark crust. */
+    LAVA,
+    /** A carbon-fiber weave on the tile, chrome glyph. */
+    CARBON,
+}
 
 private fun ramp(vararg colors: Long): List<Pair<Float, Color>> {
     val stops = floatArrayOf(0f, 0.18f, 0.38f, 0.48f, 0.55f, 0.72f, 0.86f, 1f)
@@ -104,6 +128,71 @@ object Materials {
         light = Color(0xFFE6FFFF), mid = Color(0xFF52E8FF), dark = Color(0xFF0A5A70),
         label = Color(0xFFC8FAFF),
     )
+    val Galaxy = ChromeMaterial(
+        ramp = ramp(0xFFF2E6FF, 0xFFB98CFF, 0xFF6A3DE8, 0xFF1A0B3D, 0xFF3B1E8C, 0xFFE07BFF, 0xFFFFD6F5, 0xFF7E5BFF),
+        rim = Color(0xFFB57CFF),
+        tileTop = Color(0xFF160E2E), tileBottom = Color(0xFF05030D),
+        light = Color(0xFFF4E8FF), mid = Color(0xFFA77BFF), dark = Color(0xFF2A1466),
+        label = Color(0xFFE2D2FF),
+        fill = MaterialFill.GALAXY,
+    )
+    val Rgb = ChromeMaterial(
+        ramp = ramp(0xFFFFFFFF, 0xFFFF4D6D, 0xFFFFC14D, 0xFF2B2B33, 0xFF4DFF88, 0xFF4DB8FF, 0xFFC44DFF, 0xFFFFFFFF),
+        rim = null,
+        tileTop = Color(0xFF16171C), tileBottom = Color(0xFF050507),
+        light = Color(0xFFFFFFFF), mid = Color(0xFF9AA1FF), dark = Color(0xFF2A2D3A),
+        label = Color(0xFFE6E8FF),
+        iridescent = true,
+        fill = MaterialFill.RGB,
+    )
+    val Laser = ChromeMaterial(
+        ramp = ramp(0xFFFFFFFF, 0xFFFF9CF2, 0xFFFF2BD6, 0xFF3D0033, 0xFF8A0074, 0xFFFF5CE1, 0xFFFFD6F8, 0xFFFF2BD6),
+        rim = Color(0xFFFF2BD6),
+        tileTop = Color(0xFF14060F), tileBottom = Color(0xFF040103),
+        light = Color(0xFFFFE6FA), mid = Color(0xFFFF5CE1), dark = Color(0xFF6A0058),
+        label = Color(0xFFFFB8F2),
+        fill = MaterialFill.LASER,
+    )
+    val Glitter = ChromeMaterial(
+        ramp = ramp(0xFFFFFFFF, 0xFFFFE3F4, 0xFFE8B8FF, 0xFF4A3358, 0xFF9B7AB8, 0xFFF3D2FF, 0xFFFFFFFF, 0xFFC9A3E6),
+        rim = Color(0xFFF0A8FF),
+        tileTop = Color(0xFF241A2C), tileBottom = Color(0xFF0A070D),
+        light = Color(0xFFFFFFFF), mid = Color(0xFFE2B8FF), dark = Color(0xFF5E4370),
+        label = Color(0xFFF6DDFF),
+        fill = MaterialFill.GLITTER,
+    )
+    val Plasma = ChromeMaterial(
+        ramp = ramp(0xFFFFFFFF, 0xFF7DF9FF, 0xFFB04DFF, 0xFF1B0638, 0xFFFF3DA8, 0xFF7DF9FF, 0xFFFFFFFF, 0xFFB04DFF),
+        rim = Color(0xFF7DF9FF),
+        tileTop = Color(0xFF130A26), tileBottom = Color(0xFF04020A),
+        light = Color(0xFFE8FFFF), mid = Color(0xFFB04DFF), dark = Color(0xFF34106B),
+        label = Color(0xFFD9F9FF),
+        fill = MaterialFill.PLASMA,
+    )
+    val Lava = ChromeMaterial(
+        ramp = ramp(0xFFFFF6C8, 0xFFFFD04A, 0xFFFF7A12, 0xFF2A0602, 0xFF8C1C04, 0xFFFF5A12, 0xFFFFC94A, 0xFFE03A08),
+        rim = Color(0xFFFF6A1A),
+        tileTop = Color(0xFF241008), tileBottom = Color(0xFF0A0402),
+        light = Color(0xFFFFE9A8), mid = Color(0xFFFF7A1A), dark = Color(0xFF5A1204),
+        label = Color(0xFFFFC9A0),
+        fill = MaterialFill.LAVA,
+    )
+    val Pearl = ChromeMaterial(
+        ramp = ramp(0xFFFFFFFF, 0xFFFFF4FB, 0xFFE9E4FF, 0xFF8C8AA3, 0xFFC9D6E8, 0xFFFFF0F6, 0xFFFFFFFF, 0xFFDCD3F0),
+        rim = null,
+        tileTop = Color(0xFF2C2A33), tileBottom = Color(0xFF111015),
+        light = Color(0xFFFFFFFF), mid = Color(0xFFE5DDF5), dark = Color(0xFF8A84A0),
+        label = Color(0xFFF5F0FF),
+        iridescent = true,
+    )
+    val Carbon = ChromeMaterial(
+        ramp = ramp(0xFFF2F4F7, 0xFFC4C9D1, 0xFF8A9099, 0xFF1A1C20, 0xFF3A3E45, 0xFFB2B8C0, 0xFFE8EBEF, 0xFF6E747D),
+        rim = Color(0xFFFF2E3A),
+        tileTop = Color(0xFF1B1C1F), tileBottom = Color(0xFF08080A),
+        light = Color(0xFFF2F4F7), mid = Color(0xFF9AA0A8), dark = Color(0xFF2C2F34),
+        label = Color(0xFFE2E5EA),
+        fill = MaterialFill.CARBON,
+    )
 }
 
 fun materialFor(material: IconMaterial): ChromeMaterial? = when (material) {
@@ -118,6 +207,14 @@ fun materialFor(material: IconMaterial): ChromeMaterial? = when (material) {
     IconMaterial.MOLTEN -> Materials.Molten
     IconMaterial.ROSE_GOLD -> Materials.RoseGold
     IconMaterial.VOLT -> Materials.Volt
+    IconMaterial.GALAXY -> Materials.Galaxy
+    IconMaterial.RGB -> Materials.Rgb
+    IconMaterial.LASER -> Materials.Laser
+    IconMaterial.GLITTER -> Materials.Glitter
+    IconMaterial.PLASMA -> Materials.Plasma
+    IconMaterial.LAVA -> Materials.Lava
+    IconMaterial.PEARL -> Materials.Pearl
+    IconMaterial.CARBON -> Materials.Carbon
 }
 
 /** How icons look right now; provided once at the root so every icon reads the same look. */
@@ -129,11 +226,38 @@ data class IconLook(
     val drips: Boolean,
     val sparkles: Boolean,
     val living: Boolean = false,
+    val shape: IconShape = IconShape.SQUIRCLE,
+    val fx: Set<IconFx> = emptySet(),
+    val labelStyle: IconLabel = IconLabel.AUTO,
+    val labelSize: Int = 1,
+    /** 0 calm .. 1 chaos: scales how big and how often things move. */
+    val mood: Float = 0.5f,
+    val useShine: Boolean = true,
+    val gravity: Boolean = false,
 ) {
+    /** Multiplier for motion amplitudes: 0.35 at calm, 1 in the middle, 1.9 at chaos. */
+    val energy: Float get() = 0.35f + mood * 1.3f + (mood - 0.5f).coerceAtLeast(0f) * 0.3f
+
     companion object {
-        fun from(s: LauncherSettings) =
-            IconLook(materialFor(s.material), s.iconMotion, s.glowRings, s.drips, s.sparkles, s.livingIcons)
+        fun from(s: LauncherSettings) = IconLook(
+            materialFor(s.material), s.iconMotion, s.glowRings, s.drips, s.sparkles, s.livingIcons,
+            s.iconShape, s.iconFx, s.labelStyle, s.labelSize, s.mood, s.useShine, s.gravity,
+        )
     }
 }
 
 val LocalIconLook = staticCompositionLocalOf { IconLook.from(LauncherSettings()) }
+
+/** Per-app material overrides (package name to material); apps not in it use the global look. */
+val LocalAppMaterials = staticCompositionLocalOf<Map<String, IconMaterial>> { emptyMap() }
+
+/**
+ * Use-shine per package: above 0 the app is used a lot and gleams, below 0 it hasn't been
+ * opened in weeks and has tarnished. Missing means neutral.
+ */
+val LocalShine = staticCompositionLocalOf<Map<String, Float>> { emptyMap() }
+
+/**
+ * Apps melted into the focus puddle right now (package keys). Empty when focus is off.
+ */
+val LocalMelted = staticCompositionLocalOf<Set<String>> { emptySet() }

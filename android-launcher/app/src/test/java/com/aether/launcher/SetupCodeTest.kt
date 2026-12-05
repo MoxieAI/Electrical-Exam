@@ -1,16 +1,26 @@
 package com.aether.launcher
 
+import com.aether.launcher.data.BuddyArt
+import com.aether.launcher.data.BuddySpecies
+import com.aether.launcher.data.ClickPack
 import com.aether.launcher.data.ClockFont
 import com.aether.launcher.data.ClockStyle
-import com.aether.launcher.data.Preset
-import com.aether.launcher.data.ScreenFx
-import com.aether.launcher.data.TextFont
+import com.aether.launcher.data.DockStyle
+import com.aether.launcher.data.IconFx
+import com.aether.launcher.data.IconLabel
 import com.aether.launcher.data.IconMaterial
 import com.aether.launcher.data.IconMotion
+import com.aether.launcher.data.IconShape
 import com.aether.launcher.data.LauncherSettings
+import com.aether.launcher.data.Preset
+import com.aether.launcher.data.ScreenFx
 import com.aether.launcher.data.SetupCode
+import com.aether.launcher.data.TextFont
 import com.aether.launcher.data.ThemeMode
 import com.aether.launcher.data.TouchFx
+import com.aether.launcher.data.surprise
+import com.aether.launcher.system.Keyword
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -81,6 +91,63 @@ class SetupCodeTest {
         }
         if (bits > 0) out.append(alphabet[((buffer shl (5 - bits)) and 31).toInt()])
         return "DRIP-" + out.chunked(4).joinToString("-")
+    }
+
+    @Test
+    fun roundTripsIconStudioPacksDocksAndBuddies() {
+        for (shape in IconShape.entries) for (pack in ClickPack.entries) for (dock in DockStyle.entries) {
+            val i = shape.ordinal + pack.ordinal + dock.ordinal
+            val s = LauncherSettings(
+                iconShape = shape, clickPack = pack, dockStyle = dock,
+                iconFx = IconFx.entries.filterIndexed { j, _ -> (j + i) % 3 == 0 }.toSet(),
+                labelStyle = IconLabel.entries[i % IconLabel.entries.size],
+                labelSize = i % 3,
+                mood = (i % (SetupCode.MOOD_STEPS + 1)) / SetupCode.MOOD_STEPS.toFloat(),
+                buddySpecies = BuddySpecies.entries[i % BuddySpecies.entries.size],
+                buddyArt = BuddyArt.entries[i % BuddyArt.entries.size],
+                useShine = i % 2 == 0, drippingColon = i % 3 == 0, gravity = i % 4 == 0,
+                phoneReactions = i % 5 == 0, messageReactions = i % 2 == 1, vibeFromSong = i % 3 == 1,
+            )
+            assertEquals(s, SetupCode.decode(SetupCode.encode(s)))
+        }
+    }
+
+    @Test
+    fun everyIconEffectSurvivesOnItsOwnAndAllTogether() {
+        for (fx in IconFx.entries) {
+            val s = LauncherSettings(iconFx = setOf(fx))
+            assertEquals(s, SetupCode.decode(SetupCode.encode(s)))
+        }
+        val all = LauncherSettings(iconFx = IconFx.entries.toSet())
+        assertEquals(all, SetupCode.decode(SetupCode.encode(all)))
+    }
+
+    @Test
+    fun surpriseLooksAreShareable() {
+        repeat(300) { seed ->
+            val s = LauncherSettings().surprise(Random(seed))
+            assertEquals(s, SetupCode.decode(SetupCode.encode(s)))
+        }
+    }
+
+    @Test
+    fun secondVersionCodesStillWork() {
+        val old = LauncherSettings(
+            material = IconMaterial.HOLO, theme = ThemeMode.AURORA, touchFx = TouchFx.HEARTS,
+            clockFont = ClockFont.MONOTON, clockStyle = ClockStyle.NEON, screenFx = ScreenFx.SNOW,
+            crits = false, trails = false,
+        )
+        // Version 2 had no icon studio, packs, dock or buddy choices: those come back as defaults.
+        assertEquals(old, SetupCode.decode(SetupCode.encodeV2(old)))
+    }
+
+    @Test
+    fun keywordsMatchWholeWordsOnly() {
+        assertEquals(Keyword.PARTY, Keyword.find("Congrats!! you did it"))
+        assertEquals(Keyword.LAUGH, Keyword.find("lol ok"))
+        assertEquals(Keyword.LOVE, Keyword.find("love you <3"))
+        assertNull(Keyword.find("we split the bill"))
+        assertNull(Keyword.find("see you at noon"))
     }
 
     @Test

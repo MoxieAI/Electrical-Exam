@@ -7,6 +7,7 @@ import android.os.VibrationEffect
 import android.os.VibrationEffect.Composition
 import android.os.Vibrator
 import android.os.VibratorManager
+import com.aether.launcher.data.ClickPack
 import com.aether.launcher.data.TouchFx
 
 /**
@@ -25,9 +26,24 @@ class Haptics(context: Context) {
     }
 
     fun tap(style: TouchFx, crit: Boolean) {
+        if (style == TouchFx.NONE) return
+        play(crit) { v -> composed(v, style, crit) }
+    }
+
+    /**
+     * A click pack's feel for one slot ([slot] is SLOT_TAP, SLOT_DOUBLE, SLOT_RELEASE or
+     * SLOT_CHARGE from the touch layer). Each pack borrows the feel of its closest tap style,
+     * doubles it for a double-tap, and lands a release with a thud sized to the blast.
+     */
+    fun pack(pack: ClickPack, slot: Int, crit: Boolean) {
+        if (pack == ClickPack.NONE) return
+        play(crit) { v -> composedPack(v, pack, slot, crit) }
+    }
+
+    private inline fun play(crit: Boolean, build: (Vibrator) -> VibrationEffect?) {
         val v = vibrator ?: return
-        if (!v.hasVibrator() || style == TouchFx.NONE) return
-        val effect = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) composed(v, style, crit) else null)
+        if (!v.hasVibrator()) return
+        val effect = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) build(v) else null)
             ?: fallback(crit)
         // Vibration is a nicety: never let a vendor quirk crash a tap.
         try {
@@ -61,7 +77,58 @@ class Haptics(context: Context) {
                 TouchFx.SNOWFLAKES -> listOf(Triple(tick, 0.25f, 0), Triple(tick, 0.15f, 45))
                 TouchFx.EMBERS -> listOf(Triple(rise, 0.45f, 0), Triple(tick, 0.4f, 20))
                 TouchFx.HEARTS -> listOf(Triple(thud, 0.6f, 0), Triple(thud, 0.4f, 140))
+                TouchFx.COINS, TouchFx.DIAMONDS -> listOf(Triple(click, 0.5f, 0), Triple(tick, 0.4f, 60))
+                TouchFx.PETALS -> listOf(Triple(tick, 0.2f, 0), Triple(tick, 0.15f, 80))
+                TouchFx.PIXELS -> listOf(Triple(tick, 0.6f, 0), Triple(tick, 0.6f, 30), Triple(tick, 0.6f, 30))
+                TouchFx.LIGHTNING -> listOf(Triple(click, 0.9f, 0), Triple(click, 0.5f, 25))
+                TouchFx.NOTES -> listOf(Triple(tick, 0.5f, 0), Triple(tick, 0.5f, 120), Triple(tick, 0.7f, 120))
+                TouchFx.PORTAL -> listOf(Triple(rise, 0.5f, 0), Triple(low, 0.5f, 40))
+                TouchFx.COMIC -> listOf(Triple(thud, 0.7f, 0))
                 TouchFx.NONE -> return null
+            }
+        }
+        if (!v.areAllPrimitivesSupported(*steps.map { it.first }.distinct().toIntArray())) return null
+        val c = VibrationEffect.startComposition()
+        steps.forEach { (p, s, delay) -> c.addPrimitive(p, s, delay) }
+        return c.compose()
+    }
+
+    private fun composedPack(v: Vibrator, pack: ClickPack, slot: Int, crit: Boolean): VibrationEffect? {
+        val tick = Composition.PRIMITIVE_TICK
+        val click = Composition.PRIMITIVE_CLICK
+        val rise = Composition.PRIMITIVE_QUICK_RISE
+        val fall = Composition.PRIMITIVE_QUICK_FALL
+        val thud = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Composition.PRIMITIVE_THUD else click
+        val spin = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Composition.PRIMITIVE_SPIN else rise
+        val low = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Composition.PRIMITIVE_LOW_TICK else tick
+        val steps: List<Triple<Int, Float, Int>> = when (slot) {
+            3 -> listOf(Triple(low, 0.35f, 0)) // charge filling
+            2 -> when (pack) {
+                // The release: each pack lands differently.
+                ClickPack.VOLT, ClickPack.JOB_SITE -> listOf(Triple(click, 1f, 0), Triple(click, 0.7f, 30), Triple(thud, 1f, 30), Triple(tick, 0.5f, 60))
+                ClickPack.MEME -> listOf(Triple(thud, 1f, 0), Triple(thud, 0.9f, 90), Triple(thud, 0.6f, 90))
+                ClickPack.COSMIC -> listOf(Triple(rise, 0.8f, 0), Triple(thud, 1f, 40), Triple(spin, 0.6f, 60))
+                ClickPack.BUBBLEGUM -> listOf(Triple(rise, 0.5f, 0), Triple(click, 1f, 300))
+                ClickPack.FROST -> listOf(Triple(click, 1f, 0), Triple(tick, 0.6f, 25), Triple(tick, 0.4f, 25), Triple(tick, 0.3f, 25))
+                ClickPack.PHYSICS -> listOf(Triple(thud, 1f, 0), Triple(thud, 0.6f, 160), Triple(thud, 0.35f, 120), Triple(thud, 0.2f, 90))
+                else -> listOf(Triple(thud, 1f, 0), Triple(click, 0.8f, 70), Triple(tick, 0.5f, 60))
+            }
+            else -> {
+                val one = when (pack) {
+                    ClickPack.CROWN_RIG, ClickPack.LUXURY -> listOf(Triple(click, 0.5f, 0), Triple(tick, 0.4f, 60))
+                    ClickPack.NIGHT_BUNNY -> listOf(Triple(thud, 0.6f, 0), Triple(thud, 0.4f, 140))
+                    ClickPack.LIQUID_CHROME -> listOf(Triple(tick, 0.7f, 0), Triple(tick, 0.4f, 55))
+                    ClickPack.VOLT, ClickPack.JOB_SITE -> listOf(Triple(click, 0.6f, 0), Triple(click, 0.45f, 35), Triple(click, 0.3f, 35))
+                    ClickPack.BUBBLEGUM -> listOf(Triple(low, 0.8f, 0), Triple(tick, 0.3f, 90))
+                    ClickPack.FROST -> listOf(Triple(tick, 0.25f, 0), Triple(tick, 0.15f, 45))
+                    ClickPack.MOLTEN -> listOf(Triple(rise, 0.45f, 0), Triple(tick, 0.4f, 20))
+                    ClickPack.HOLO_Y2K, ClickPack.COSMIC -> listOf(Triple(low, 0.6f, 0), Triple(low, 0.35f, 70))
+                    ClickPack.CARTOON -> listOf(Triple(fall, 0.6f, 0), Triple(click, 0.8f, 10))
+                    ClickPack.MEME -> listOf(Triple(thud, 0.8f, 0))
+                    ClickPack.PHYSICS -> listOf(Triple(thud, 0.5f, 0), Triple(thud, 0.25f, 120))
+                    ClickPack.NONE -> return null
+                }
+                if (crit) listOf(Triple(thud, 1f, 0)) + one else if (slot == 1) one + one.map { (p, s, _) -> Triple(p, s, 40) }.take(2) else one
             }
         }
         if (!v.areAllPrimitivesSupported(*steps.map { it.first }.distinct().toIntArray())) return null

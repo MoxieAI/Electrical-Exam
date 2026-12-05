@@ -1,7 +1,12 @@
 package com.aether.launcher
 
 import com.aether.launcher.data.AppInfo
+import com.aether.launcher.data.IconMaterial
 import com.aether.launcher.data.LauncherSettings
+import com.aether.launcher.data.Vip
+import com.aether.launcher.system.PhoneEvent
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -41,4 +46,39 @@ interface LauncherModel {
 
     /** True once, on first launch, so the screen can offer to become the home screen right away. */
     fun shouldAskForHome(): Boolean
+
+    /** Per-app material overrides, by app key. */
+    val appMaterials: StateFlow<Map<String, IconMaterial>> get() = NoMaterials
+
+    /** Gives one app its own material, or clears it with null. */
+    fun setAppMaterial(app: AppInfo, material: IconMaterial?) = Unit
+
+    /** Use-shine by app key: above 0 a well-loved app gleams, below 0 a forgotten one tarnishes. */
+    val shine: StateFlow<Map<String, Float>> get() = NoShine
+
+    /** Counts a launch for use-shine. */
+    fun onAppLaunched(app: AppInfo) = Unit
+
+    /** Apps installed and removed while the launcher runs. */
+    val packageEvents: SharedFlow<PhoneEvent> get() = NoEvents
+
+    val vips: StateFlow<List<Vip>> get() = NoVips
+    fun setVips(list: List<Vip>) = Unit
+
+    /** Apps that melt into the focus puddle during focus. */
+    val focusApps: StateFlow<Set<String>> get() = NoFocusApps
+    fun toggleFocusApp(app: AppInfo) = Unit
+
+    /** When focus ends (wall-clock millis), 0 when it's off. */
+    val focusUntil: StateFlow<Long> get() = NoFocusUntil
+
+    /** Starts focus for [minutes], or ends it with null. */
+    fun setFocus(minutes: Int?) = Unit
 }
+
+private val NoMaterials = MutableStateFlow<Map<String, IconMaterial>>(emptyMap())
+private val NoShine = MutableStateFlow<Map<String, Float>>(emptyMap())
+private val NoEvents = MutableSharedFlow<PhoneEvent>()
+private val NoVips = MutableStateFlow<List<Vip>>(emptyList())
+private val NoFocusApps = MutableStateFlow<Set<String>>(emptySet())
+private val NoFocusUntil = MutableStateFlow(0L)

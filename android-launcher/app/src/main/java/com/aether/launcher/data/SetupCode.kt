@@ -1,14 +1,16 @@
 package com.aether.launcher.data
 
+import kotlin.math.roundToInt
+
 /**
- * Share codes: the whole look in a short string like `DRIP-4G0M-81ZX-K8QP`, small enough to
+ * Share codes: the whole look in a short string starting with `DRIP-`, small enough to
  * paste in a chat or a video caption.
  *
- * Version 2 packs every choice into fixed-width bit fields (material, background, motion,
- * taps, clock font, text font, clock style, overlay, then on/off flags) followed by an
- * 8-bit checksum, all written in Crockford base32 (no I, L, O or U, so it survives being
- * typed by hand). Version 1 codes from the first build still decode. Values a newer
- * version adds fall back to the defaults.
+ * Every version packs its choices into fixed-width bit fields followed by an 8-bit
+ * checksum, written in Crockford base32 (no I, L, O or U, so it survives being typed by
+ * hand). Version 3 (the current one) adds the icon shape, the stack of icon effects,
+ * labels, the mood dial, the click pack, the dock and the buddy. Version 1 and 2 codes from earlier
+ * builds still decode; values a newer version adds fall back to the defaults.
  */
 object SetupCode {
     private const val PREFIX = "DRIP"
@@ -19,7 +21,42 @@ object SetupCode {
     private val FIELD_WIDTHS = intArrayOf(5, 4, 4, 5, 5, 4, 4, 4) // material..screenFx
     private const val W_FLAGS = 12
 
+    // Version 3: wide fields, so enums can keep growing without a new version.
+    private val V3_WIDTHS = intArrayOf(
+        6, 5, 5, 5, 6, 5, 5, 5, // material, theme, motion, touchFx, clockFont, textFont, clockStyle, screenFx
+        4, 3, 2, 4, 5, 3, // shape, label style, label size, mood, click pack, dock
+        6, 4, // buddy species, buddy art
+    )
+    private const val W_FLAGS3 = 16
+
+    /** The mood dial is shared in 14 steps, so the middle (0.5) comes back exactly. */
+    const val MOOD_STEPS = 14
+    private const val W_ICON_FX = 32
+
     fun encode(s: LauncherSettings): String {
+        var bits = java.math.BigInteger.ZERO
+        var count = 0
+        fun put(value: Long, width: Int) {
+            require(value in 0 until (1L shl width)) { "value $value doesn't fit in $width bits" }
+            bits = bits.shiftLeft(width).or(java.math.BigInteger.valueOf(value))
+            count += width
+        }
+        put(3, W_VERSION)
+        val fields = intArrayOf(
+            s.material.ordinal, s.theme.ordinal, s.iconMotion.ordinal, s.touchFx.ordinal,
+            s.clockFont.ordinal, s.textFont.ordinal, s.clockStyle.ordinal, s.screenFx.ordinal,
+            s.iconShape.ordinal, s.labelStyle.ordinal, s.labelSize.coerceIn(0, 2), (s.mood.coerceIn(0f, 1f) * MOOD_STEPS).roundToInt(),
+            s.clickPack.ordinal, s.dockStyle.ordinal, s.buddySpecies.ordinal, s.buddyArt.ordinal,
+        )
+        fields.forEachIndexed { i, v -> put(v.toLong(), V3_WIDTHS[i]) }
+        put(flagsOf(s).toLong(), W_FLAGS3)
+        put(s.iconFx.fold(0L) { acc, fx -> acc or (1L shl fx.ordinal) }, W_ICON_FX)
+        put(checksum(bits, count).toLong(), 8)
+        return PREFIX + "-" + toBase32(bits, count).chunked(4).joinToString("-")
+    }
+
+    /** The version 2 code for [s], kept so tests can check old codes still decode. */
+    internal fun encodeV2(s: LauncherSettings): String {
         var bits = 0L
         var count = 0
         fun put(value: Int, width: Int) {
@@ -33,10 +70,10 @@ object SetupCode {
             s.clockFont.ordinal, s.textFont.ordinal, s.clockStyle.ordinal, s.screenFx.ordinal,
         )
         fields.forEachIndexed { i, v -> put(v, FIELD_WIDTHS[i]) }
-        put(flagsOf(s), W_FLAGS)
-        val check = checksum(bits, count)
+        put(flagsOf(s) and ((1 shl W_FLAGS) - 1), W_FLAGS)
+        val check = checksum(java.math.BigInteger.valueOf(bits), count)
         put(check, 8)
-        return PREFIX + "-" + toBase32(bits, count).chunked(4).joinToString("-")
+        return PREFIX + "-" + toBase32(java.math.BigInteger.valueOf(bits), count).chunked(4).joinToString("-")
     }
 
     /** The settings in [code], or null if it isn't a valid code. */
@@ -52,13 +89,64 @@ object SetupCode {
                 }
             }
             .joinToString("")
-        if (cleaned.length != 12) return null
+        if (cleaned.isEmpty()) return null
         val first = ALPHABET.indexOf(cleaned[0])
+        if (first < 0) return null
         return when (first shr 1) {
-            0 -> decodeV1(cleaned)
-            2 -> decodeV2(cleaned)
+            0 -> if (cleaned.length == 12) decodeV1(cleaned) else null
+            2 -> if (cleaned.length == 12) decodeV2(cleaned) else null
+            3 -> if (cleaned.length == v3Length()) decodeV3(cleaned) else null
             else -> null
         }
+    }
+
+    private fun v3Total() = W_VERSION + V3_WIDTHS.sum() + W_FLAGS3 + W_ICON_FX + 8
+    private fun v3Length() = (v3Total() + 4) / 5
+
+    private fun decodeV3(text: String): LauncherSettings? {
+        val total = v3Total()
+        var bits = java.math.BigInteger.ZERO
+        for (c in text) {
+            val v = ALPHABET.indexOf(c)
+            if (v < 0) return null
+            bits = bits.shiftLeft(5).or(java.math.BigInteger.valueOf(v.toLong()))
+        }
+        val pad = text.length * 5 - total
+        if (bits.and(java.math.BigInteger.ONE.shiftLeft(pad).subtract(java.math.BigInteger.ONE)).signum() != 0) return null
+        bits = bits.shiftRight(pad)
+        var remaining = total
+        fun take(width: Int): Long {
+            remaining -= width
+            return bits.shiftRight(remaining).and(java.math.BigInteger.ONE.shiftLeft(width).subtract(java.math.BigInteger.ONE)).toLong()
+        }
+        if (bits.and(java.math.BigInteger.valueOf(0xFF)).toInt() != checksum(bits.shiftRight(8), total - 8)) return null
+        if (take(W_VERSION) != 3L) return null
+        val f = IntArray(V3_WIDTHS.size) { take(V3_WIDTHS[it]).toInt() }
+        val flags = take(W_FLAGS3).toInt()
+        val fxBits = take(W_ICON_FX)
+        val d = LauncherSettings()
+        return withFlags(
+            LauncherSettings(
+                material = IconMaterial.entries.getOrNull(f[0]) ?: d.material,
+                theme = ThemeMode.entries.getOrNull(f[1]) ?: d.theme,
+                iconMotion = IconMotion.entries.getOrNull(f[2]) ?: d.iconMotion,
+                touchFx = TouchFx.entries.getOrNull(f[3]) ?: d.touchFx,
+                clockFont = ClockFont.entries.getOrNull(f[4]) ?: d.clockFont,
+                textFont = TextFont.entries.getOrNull(f[5]) ?: d.textFont,
+                clockStyle = ClockStyle.entries.getOrNull(f[6]) ?: d.clockStyle,
+                screenFx = ScreenFx.entries.getOrNull(f[7]) ?: d.screenFx,
+                iconShape = IconShape.entries.getOrNull(f[8]) ?: d.iconShape,
+                labelStyle = IconLabel.entries.getOrNull(f[9]) ?: d.labelStyle,
+                labelSize = f[10].coerceIn(0, 2),
+                mood = f[11].coerceAtMost(MOOD_STEPS) / MOOD_STEPS.toFloat(),
+                clickPack = ClickPack.entries.getOrNull(f[12]) ?: d.clickPack,
+                dockStyle = DockStyle.entries.getOrNull(f[13]) ?: d.dockStyle,
+                buddySpecies = BuddySpecies.entries.getOrNull(f[14]) ?: d.buddySpecies,
+                buddyArt = BuddyArt.entries.getOrNull(f[15]) ?: d.buddyArt,
+                iconFx = IconFx.entries.filter { fxBits and (1L shl it.ordinal) != 0L }.toSet(),
+            ),
+            flags,
+        )
     }
 
     private fun decodeV2(text: String): LauncherSettings? {
@@ -79,10 +167,11 @@ object SetupCode {
             return ((bits shr remaining) and ((1L shl width) - 1)).toInt()
         }
         val payloadBits = bits shr 8
-        if ((bits and 0xFF).toInt() != checksum(payloadBits, total - 8)) return null
+        if ((bits and 0xFF).toInt() != checksum(java.math.BigInteger.valueOf(payloadBits), total - 8)) return null
         if (take(W_VERSION) != 2) return null
         val f = IntArray(FIELD_WIDTHS.size) { take(FIELD_WIDTHS[it]) }
-        val flags = take(W_FLAGS)
+        // Version 2 had no flags past bit 9: keep the defaults for the newer ones.
+        val flags = take(W_FLAGS) or defaultHighFlags()
         val d = LauncherSettings()
         return withFlags(
             LauncherSettings(
@@ -99,10 +188,15 @@ object SetupCode {
         )
     }
 
+    // Order is part of the format: only ever add flags at the end.
     private fun flagList(s: LauncherSettings) = listOf(
         s.drips, s.sparkles, s.glowRings, s.buddy, s.parallax, s.trails, s.showLabels,
-        s.crits, s.notificationFx, s.richHaptics,
+        s.crits, s.notificationFx, s.richHaptics, s.useShine, s.drippingColon, s.gravity,
+        s.phoneReactions, s.messageReactions, s.vibeFromSong,
     )
+
+    /** The default values of flags 10 and up, which version 1 and 2 codes don't carry. */
+    private fun defaultHighFlags() = flagsOf(LauncherSettings()) and (0xFFFF shl 10)
 
     private fun flagsOf(s: LauncherSettings) =
         flagList(s).foldIndexed(0) { i, acc, on -> if (on) acc or (1 shl i) else acc }
@@ -112,31 +206,33 @@ object SetupCode {
         return s.copy(
             drips = flag(0), sparkles = flag(1), glowRings = flag(2), buddy = flag(3), parallax = flag(4),
             trails = flag(5), showLabels = flag(6), crits = flag(7), notificationFx = flag(8), richHaptics = flag(9),
+            useShine = flag(10), drippingColon = flag(11), gravity = flag(12),
+            phoneReactions = flag(13), messageReactions = flag(14), vibeFromSong = flag(15),
         )
     }
 
-    private fun checksum(bits: Long, count: Int): Int {
+    private fun checksum(bits: java.math.BigInteger, count: Int): Int {
         var acc = 0x5A
         var i = 0
         var remaining = count
         while (remaining > 0) {
             val width = minOf(8, remaining)
             remaining -= width
-            val chunk = ((bits shr remaining) and ((1L shl width) - 1)).toInt()
+            val chunk = bits.shiftRight(remaining).toInt() and ((1 shl width) - 1)
             acc = (acc * 31 + chunk * (i + 7)) and 0xFF
             i++
         }
         return acc
     }
 
-    private fun toBase32(bits: Long, count: Int): String {
+    private fun toBase32(bits: java.math.BigInteger, count: Int): String {
         val padded = (count + 4) / 5 * 5
-        val value = bits shl (padded - count)
+        val value = bits.shiftLeft(padded - count)
         val out = StringBuilder()
         var remaining = padded
         while (remaining > 0) {
             remaining -= 5
-            out.append(ALPHABET[((value shr remaining) and 31).toInt()])
+            out.append(ALPHABET[value.shiftRight(remaining).toInt() and 31])
         }
         return out.toString()
     }
@@ -170,7 +266,7 @@ object SetupCode {
                 touchFx = TouchFx.entries.getOrNull(body[4]) ?: d.touchFx,
             ),
             // Version 1 had no crit, notification or haptic flags: keep their defaults on.
-            body[5] or (0b111 shl 7),
+            body[5] or (0b111 shl 7) or defaultHighFlags(),
         )
     }
 }

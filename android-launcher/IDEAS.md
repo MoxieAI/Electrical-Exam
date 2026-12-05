@@ -3,30 +3,43 @@
 These ideas build on your *Chrome Launcher* idea book; I left out what it already covers.
 Each one is rated by how hard it is to build on top of this code.
 
-## Status: what's built (version 0.2)
+## Status: what's built (version 0.3)
 
-From idea book 2 and your requests:
+From the Blueprint (version 0.3):
 - **Done:**
-  - All 10 presets.
-  - 13 clock fonts (4 living) and 11 text fonts.
-  - Five clock styles.
-  - Crits and combos.
-  - Notification weather with drip badges.
-  - New tap styles and screen overlays.
-  - Rich haptics.
-  - Drip cheering on charge.
-  - Version 2 share codes.
-- **Done, from your messages:**
-  - Layers to the left of home, three by default and up to five.
-  - Swipe left to open an app of your choice.
-  - A first-run prompt to become the home app.
-  - Cover-flow and jukebox-wheel drawers with an A–Z rail.
-  - Living icons that animate what each app does.
-- **Next up:**
-  - Drag to rearrange icons, then folders and widgets.
-  - Melt-launch.
-  - Visitors and petting for Drip.
-  - Setup cards with QR codes.
+  - Icon studio: 19 materials, 10 tile shapes, 24 stackable effects, 16 motions, and 6
+    label styles in 3 sizes.
+  - The mood dial, per-app materials, use-shine and gravity.
+  - 14 click packs with hold-to-charge, double-tap moves, crits and their own haptics.
+  - Pinch gestures and 18 tap styles.
+  - 16 backgrounds, 18 screen overlays, 13 clock styles and a dripping colon.
+  - 5 dock styles, 5 drawer layouts, 16 presets and Surprise me.
+  - Phone reactions: charger, 100%, low battery, unlock, late night, installs and
+    uninstalls, airplane mode, headphones and shake.
+  - Contact signatures (VIPs) and keyword reactions, read in memory only.
+  - Vibe from the song: album color, a now-playing chip and a dancing buddy.
+  - Focus puddle: distracting apps melt during focus.
+  - 12 buddies in 7 art styles, with live portraits in settings.
+  - Chrome Keys, a working keyboard with the buddy on the space bar.
+  - Nightstand mode, as Android's screen saver.
+  - Version 3 share codes that carry all of the above.
+- **Not built, and why:**
+  - The other 75 buddies, 13 art styles and Rive animation: each buddy is drawn in
+    code, so they come a few at a time.
+  - Buddy needs, free will, adventures, souvenirs, visits and evolutions: next, once the
+    cast is settled.
+  - Social features and the AI studio guide: both need a server.
+  - Song beat sync: Android only shares audio with apps allowed to record it, so the
+    dance runs at a fixed tempo.
+  - Custom sounds, live wallpaper, home-screen widgets and real weather.
+
+From idea book 2 and your earlier messages (version 0.2): 10 presets, 13 clock fonts,
+11 text fonts, crits and combos, notification weather with drip badges, rich haptics,
+layers to the left of home, swipe-to-open, the first-run home-app prompt, cover-flow and
+jukebox drawers with the A–Z rail, and living icons.
+
+**Next up:** drag to rearrange icons, then folders and widgets; melt-launch; petting and
+visitors for the buddy; setup cards with QR codes.
 
 ## 1. Interactions only a liquid-metal launcher can do
 
@@ -37,7 +50,7 @@ From idea book 2 and your requests:
 | **Taffy drag** | Icons stretch like taffy while you drag them and snap into the grid with a "clink" haptic. Neighbors lean away to make room. | Medium |
 | **Liquid battery dock** | The dock fills with chrome up to your battery level and sloshes when you tilt the phone. It glows while charging. | Easy |
 | **Drip badges** *(built: a droplet with the count)* | Next step: about one droplet per message, and they fall and splash when you open the app. | Easy now |
-| **Freeze to focus** | Turning on Focus or Do Not Disturb freezes the screen into Ice. Apps you mark as distracting freeze solid, and opening one takes a long-press to crack the ice. Unfreezing melts the screen back to your material. | Medium |
+| **Freeze to focus** *(built in 0.3 as the focus puddle)* | Apps you mark as distracting melt into a puddle while focus runs, and opening one takes a long-press. Still to do: start it on its own when Do Not Disturb turns on. | Easy now |
 | **Rainbow drawer** | Sort the drawer by icon color. The app already measures every icon's color, and a hue-sorted grid of neon rims makes a striking screenshot. | Easy |
 | **Stretchy overscroll** | Pulling past the end of a list stretches the content like liquid metal instead of the stock glow. | Easy |
 | **Haptic materials** | Each metal feels different under your finger: gold is a heavy *thud*, holo a crisp *tick*, toxic a squishy double pulse, ice a sharp *click*. Android 11+ supports this. | Easy |

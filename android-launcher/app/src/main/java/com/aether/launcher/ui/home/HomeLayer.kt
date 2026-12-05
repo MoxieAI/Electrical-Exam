@@ -28,26 +28,24 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.text.TextStyle
-import com.aether.launcher.ui.theme.LocalIconLook
-import com.aether.launcher.ui.theme.LocalTextFamily
-import com.aether.launcher.ui.theme.Materials
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aether.launcher.data.AppInfo
 import com.aether.launcher.data.IconMotion
 import com.aether.launcher.data.LauncherSettings
+import com.aether.launcher.system.NowPlaying
 import com.aether.launcher.ui.components.AppIcon
 import com.aether.launcher.ui.components.Glyph
 import com.aether.launcher.ui.components.GlyphType
@@ -55,6 +53,9 @@ import com.aether.launcher.ui.components.LabelStyle
 import com.aether.launcher.ui.components.Pressable
 import com.aether.launcher.ui.motion.LocalAnimTime
 import com.aether.launcher.ui.motion.stagger
+import com.aether.launcher.ui.theme.LocalIconLook
+import com.aether.launcher.ui.theme.LocalTextFamily
+import com.aether.launcher.ui.theme.Materials
 import com.aether.launcher.ui.theme.Palette
 import kotlin.math.abs
 import kotlin.math.sin
@@ -80,6 +81,11 @@ fun HomeLayer(
     onDateTap: () -> Unit,
     modifier: Modifier = Modifier,
     onDockPositioned: (LayoutCoordinates) -> Unit = {},
+    nowPlaying: NowPlaying? = null,
+    focusEndsAt: Long = 0L,
+    focusMelted: Int = 0,
+    onFocusTap: () -> Unit = {},
+    onEndFocus: () -> Unit = {},
 ) {
     val look = LocalIconLook.current
     val material = look.material ?: Materials.LiquidChrome
@@ -114,7 +120,9 @@ fun HomeLayer(
                                             onTimeTap = onTimeTap,
                                             onDateTap = onDateTap,
                                             modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+                                            drippingColon = settings.drippingColon,
                                         )
+                                        NowPlayingChip(nowPlaying, { palette.value.accent }, Modifier.padding(horizontal = 24.dp))
                                         Spacer(Modifier.weight(1f))
                                         AppGrid(apps, 0, settings, appear, onLaunch, onLongPress)
                                     }
@@ -129,6 +137,7 @@ fun HomeLayer(
             if (pages.size > 1) {
                 PageDots(pager, { palette.value.accent }, material, Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
             }
+            FocusPuddle(focusEndsAt, focusMelted, onFocusTap, onEndFocus, Modifier.padding(top = 6.dp))
             // Room for Drip to sit on the dock without covering the dots or the bottom row.
             Spacer(Modifier.height(if (settings.buddy) 30.dp else 12.dp))
             if (showSwipeHint) SwipeHint(onOpenDrawer)

@@ -10,7 +10,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -27,10 +26,14 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.aether.launcher.data.AppInfo
 import com.aether.launcher.data.AppKind
+import com.aether.launcher.data.IconFx
+import com.aether.launcher.data.IconShape
 import com.aether.launcher.ui.motion.LocalAnimTime
 import com.aether.launcher.ui.motion.LocalTilt
 import com.aether.launcher.ui.theme.ChromeMaterial
 import com.aether.launcher.ui.theme.LocalIconLook
+import com.aether.launcher.ui.theme.LocalShine
+import com.aether.launcher.ui.theme.MaterialFill
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -42,12 +45,13 @@ fun ChromeTile(app: AppInfo, material: ChromeMaterial, phase: Float, modifier: M
     val time = LocalAnimTime.current
     val tilt = LocalTilt.current
     val look = LocalIconLook.current
+    val shine = if (look.useShine) LocalShine.current[app.key] ?: 0f else 0f
     val seed = remember(app.key) { app.key.hashCode() }
     Spacer(
         modifier.drawBehind {
             val t = time.value
             val tl = tilt.value
-            drawChromeTile(app, material, t, tl, phase, glow = look.glow, living = look.living)
+            drawChromeTile(app, material, t, tl, phase, glow = look.glow, living = look.living, shape = look.shape, fx = look.fx, shine = shine)
             if (look.sparkles) drawSparkles(seed, t, phase, material, app.accent)
             if (look.drips) drawDrips(seed, t, material)
         },
@@ -83,61 +87,76 @@ fun DrawScope.drawChromeTile(
     phase: Float,
     glow: Boolean,
     living: Boolean = false,
+    shape: IconShape = IconShape.SQUIRCLE,
+    fx: Set<IconFx> = emptySet(),
+    /** Use-shine: above 0 a well-loved app glints, below 0 a forgotten one dulls. */
+    shine: Float = 0f,
 ) {
     val w = size.width
     val h = size.height
-    val corner = CornerRadius(w * 0.27f)
+    val seed = app.key.hashCode()
+    val path = tilePath(shape, w, h, t)
     val rim = rimColor(material, app.accent, t, phase)
     val pulse = 0.75f + 0.25f * sin(t * 1.9f + phase)
 
-    // Neon bloom: soft strokes stacked outward from the edge.
+    if (fx.isNotEmpty()) drawIconFxBehind(fx, path, seed, t, rim, material)
+
+    // Neon bloom: soft strokes stacked outward from the edge, or a soft aura with no tile.
     if (glow) {
-        val widths = floatArrayOf(16f, 9f, 4.5f)
-        val alphas = floatArrayOf(0.07f, 0.15f, 0.32f)
-        for (i in widths.indices) {
-            drawRoundRect(
-                rim,
-                cornerRadius = corner,
-                style = Stroke(width = widths[i].dp.toPx()),
-                alpha = alphas[i] * pulse,
+        if (path != null) {
+            val widths = floatArrayOf(16f, 9f, 4.5f)
+            val alphas = floatArrayOf(0.07f, 0.15f, 0.32f)
+            for (i in widths.indices) drawPath(path, rim, style = Stroke(width = widths[i].dp.toPx()), alpha = alphas[i] * pulse)
+        } else {
+            drawCircle(
+                Brush.radialGradient(listOf(rim.copy(alpha = 0.32f * pulse), Color.Transparent), center = center, radius = w * 0.62f),
+                radius = w * 0.62f,
             )
         }
     }
 
     // Dark glass tile with a faint top sheen.
-    drawRoundRect(Brush.verticalGradient(listOf(material.tileTop, material.tileBottom)), cornerRadius = corner)
-    drawRoundRect(
-        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), endY = h * 0.5f),
-        cornerRadius = corner,
-    )
+    if (path != null) {
+        drawPath(path, Brush.verticalGradient(listOf(material.tileTop, material.tileBottom)))
+        if (material.fill == MaterialFill.CARBON) drawCarbonWeave(path)
+        drawPath(path, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), endY = h * 0.5f))
+    }
 
     val glyph = app.glyph
     // Living icons: an animation of what the app does replaces its glyph.
     var scene = false
     if (living && app.kind != AppKind.OTHER) {
         // Kept inside the tile, so a dropping pin or a floating heart never spills out.
-        clipPath(Path().apply { addRoundRect(RoundRect(Rect(0f, 0f, w, h), corner)) }) {
+        val clip = path ?: Path().apply { addRoundRect(RoundRect(Rect(0f, 0f, w, h), CornerRadius(w * 0.27f))) }
+        clipPath(clip) {
             inset(w * 0.16f) { scene = drawAppScene(app.kind, t + phase, material, rim) }
         }
     }
+    // With no tile the glyph floats a little larger.
+    val grow = if (path == null) -w * 0.1f else 0f
     if (!scene && glyph != null) {
-        val dstSize = IntSize(w.roundToInt(), h.roundToInt())
-        // Drop shadow gives the metal some thickness.
-        drawImage(
-            glyph,
-            dstOffset = IntOffset(0, 1.5.dp.toPx().roundToInt()),
-            dstSize = dstSize,
-            colorFilter = ColorFilter.tint(Color.Black.copy(alpha = 0.6f)),
-            filterQuality = FilterQuality.Medium,
-        )
-        // Pour chrome into the glyph: draw the mask, then the gradient through it.
-        drawIntoCanvas { it.saveLayer(Rect(0f, 0f, w, h), Paint()) }
-        drawImage(glyph, dstSize = dstSize, filterQuality = FilterQuality.Medium)
-        drawRect(chromeBrush(material, w, h, t, tilt, phase), blendMode = BlendMode.SrcIn)
-        drawIntoCanvas { it.restore() }
+        inset(grow) {
+            val gw = size.width
+            val gh = size.height
+            val dstSize = IntSize(gw.roundToInt(), gh.roundToInt())
+            if (material.fill != MaterialFill.LASER) {
+                // Drop shadow gives the metal some thickness.
+                drawImage(
+                    glyph,
+                    dstOffset = IntOffset(0, (if (path == null) 3f else 1.5f).dp.toPx().roundToInt()),
+                    dstSize = dstSize,
+                    colorFilter = ColorFilter.tint(Color.Black.copy(alpha = 0.6f)),
+                    filterQuality = FilterQuality.Medium,
+                )
+            }
+            // Pour the material into the glyph: draw the mask, then the fill through it.
+            drawIntoCanvas { it.saveLayer(Rect(-gw * 0.1f, -gh * 0.1f, gw * 1.1f, gh * 1.1f), Paint()) }
+            drawGlyphFill(glyph, material, rim, t, tilt, phase, seed)
+            drawIntoCanvas { it.restore() }
+        }
     } else if (!scene) {
         // No separable glyph: frame the real icon inside the tile.
-        val inset = w * 0.17f
+        val inset = w * 0.17f + grow
         drawImage(
             app.icon,
             dstOffset = IntOffset(inset.roundToInt(), inset.roundToInt()),
@@ -147,8 +166,12 @@ fun DrawScope.drawChromeTile(
     }
 
     // Neon tube: colored line with a hot white core.
-    drawRoundRect(rim, cornerRadius = corner, style = Stroke(width = 1.8.dp.toPx()), alpha = 0.9f * pulse + 0.1f)
-    drawRoundRect(Color.White, cornerRadius = corner, style = Stroke(width = 0.6.dp.toPx()), alpha = 0.45f * pulse)
+    if (path != null) {
+        drawPath(path, rim, style = Stroke(width = 1.8.dp.toPx()), alpha = 0.9f * pulse + 0.1f)
+        drawPath(path, Color.White, style = Stroke(width = 0.6.dp.toPx()), alpha = 0.45f * pulse)
+    }
+    drawShine(path, shine, t, seed)
+    if (fx.isNotEmpty()) drawIconFxFront(fx, path, seed, t, rim, app.accent)
 }
 
 /** Y2K four-point stars twinkling around the tile corners. */
@@ -267,6 +290,13 @@ private fun dripBrush(material: ChromeMaterial, x: Float, halfWidth: Float) = Br
 
 /** Static preview swatch of a material, for the settings chips. */
 fun DrawScope.drawMaterialSwatch(material: ChromeMaterial) {
-    drawCircle(Brush.verticalGradient(material.ramp.map { it.second }), radius = size.minDimension / 2f)
+    val fill = when (material.fill) {
+        MaterialFill.RGB -> Brush.sweepGradient(List(7) { Color.hsv((it * 60f) % 360f, 0.85f, 1f) })
+        MaterialFill.GALAXY -> Brush.radialGradient(listOf(Color(0xFFFFC2F0), Color(0xFFB04DFF), Color(0xFF0B0626)))
+        MaterialFill.PLASMA -> Brush.linearGradient(listOf(Color(0xFF7DF9FF), Color(0xFFB04DFF), Color(0xFFFF3DA8)))
+        MaterialFill.LAVA -> Brush.radialGradient(listOf(Color(0xFFFFF0A0), Color(0xFFFF8A1A), Color(0xFF3A0802)))
+        else -> Brush.verticalGradient(material.ramp.map { it.second })
+    }
+    drawCircle(fill, radius = size.minDimension / 2f)
     drawCircle(material.rim ?: Color(0xFF5CFFD0), radius = size.minDimension / 2f, style = Stroke(1.2.dp.toPx()))
 }

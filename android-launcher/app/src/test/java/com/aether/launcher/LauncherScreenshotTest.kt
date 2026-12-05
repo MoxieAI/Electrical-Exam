@@ -9,33 +9,79 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.os.Process
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.aether.launcher.data.AppInfo
 import com.aether.launcher.data.AppKind
+import com.aether.launcher.data.BuddyArt
+import com.aether.launcher.data.BuddySpecies
+import com.aether.launcher.data.ClickPack
+import com.aether.launcher.data.ClockFont
+import com.aether.launcher.data.ClockStyle
+import com.aether.launcher.data.DockStyle
 import com.aether.launcher.data.DrawerLayout
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onAllNodesWithContentDescription
+import com.aether.launcher.data.IconFx
+import com.aether.launcher.data.IconLabel
 import com.aether.launcher.data.IconMaterial
+import com.aether.launcher.data.IconShape
 import com.aether.launcher.data.LauncherSettings
 import com.aether.launcher.data.Preset
 import com.aether.launcher.data.ThemeMode
 import com.aether.launcher.data.TouchFx
+import com.aether.launcher.data.Vip
+import com.aether.launcher.system.Keyword
+import com.aether.launcher.system.NotificationCounts
+import com.aether.launcher.system.NotificationReaction
+import com.aether.launcher.system.NowPlaying
+import com.aether.launcher.system.PhoneEvent
+import com.aether.launcher.system.PhoneEventKind
+import com.aether.launcher.ui.AetherLook
 import com.aether.launcher.ui.LauncherScreen
+import com.aether.launcher.ui.buddy.BuddyPortrait
+import com.aether.launcher.ui.home.ClockWidget
+import com.aether.launcher.ui.home.Dock
+import com.aether.launcher.ui.home.NowPlayingChip
+import com.aether.launcher.ui.keyboard.ChromeKeyboard
+import com.aether.launcher.ui.keyboard.KeyActions
+import com.aether.launcher.ui.keyboard.KeyboardState
+import com.aether.launcher.ui.nightstand.NightstandScreen
+import java.io.File
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -43,7 +89,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
+import org.robolectric.shadows.ShadowToast
 
 /**
  * Drives the real launcher UI with fake apps on the JVM and saves screenshots to
@@ -342,6 +388,262 @@ class LauncherScreenshotTest {
         advance(1200)
         snap("30-settings-fonts")
     }
+
+    @Test
+    fun newPresets() {
+        val shots = listOf(
+            Preset.GALAXY_BRAIN to "31-preset-galaxy-brain",
+            Preset.RGB_GAMER to "32-preset-rgb-gamer",
+            Preset.LASER_SHOW to "33-preset-laser-show",
+            Preset.ANGEL to "34-preset-angel",
+            Preset.LAVA_LAMP to "35-preset-lava-lamp",
+            Preset.CYBER_PLASMA to "36-preset-cyber-plasma",
+        )
+        show(shots.first().first.applyTo(LauncherSettings()))
+        shots.forEachIndexed { i, (preset, name) ->
+            if (i > 0) {
+                model.settings.value = preset.applyTo(LauncherSettings())
+                advance(1800)
+            }
+            snap(name)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1500dp-xhdpi")
+    fun clockStyles() {
+        val settings = LauncherSettings(clockFont = ClockFont.CLASSIC)
+        compose.setContent {
+            AetherLook(settings) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Brush.verticalGradient(listOf(Color(0xFF1B1F3A), Color(0xFF07080F))))
+                        .padding(vertical = 12.dp),
+                ) {
+                    NowPlayingChip(NowPlaying("Mercury Hearts", "The Drips", Color(0xFFFF4D8D), true), { Color.White }, Modifier.padding(horizontal = 24.dp))
+                    listOf(
+                        ClockStyle.SPLIT_FLAP, ClockStyle.RAINBOW, ClockStyle.GLITCH, ClockStyle.EXTRUDE,
+                        ClockStyle.FIRE, ClockStyle.ICE, ClockStyle.TYPEWRITER,
+                    ).forEach { style ->
+                        BasicText(style.label.uppercase(), style = TextStyle(color = Color.White.copy(alpha = 0.6f)), modifier = Modifier.padding(start = 24.dp, top = 8.dp))
+                        ClockWidget({ Color(0xFF5CFFD0) }, settings.clockFont, style, {}, {}, Modifier.padding(horizontal = 24.dp), drippingColon = style == ClockStyle.ICE)
+                    }
+                }
+            }
+        }
+        advance(1700)
+        snap("37-clock-styles")
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1000dp-xhdpi")
+    fun dockStyles() {
+        val dockApps = listOf("Phone", "Messages", "Browser", "Camera").map { n -> FakeApps.all().first { it.label == n } }
+        compose.setContent {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(Brush.verticalGradient(listOf(Color(0xFF2B3A67), Color(0xFF0B0E1C)))),
+            ) {
+                DockStyle.entries.forEach { style ->
+                    val settings = Preset.DRIP_GOLD.applyTo(LauncherSettings()).copy(dockStyle = style, buddy = false)
+                    AetherLook(settings) {
+                        BasicText(style.label.uppercase(), style = TextStyle(color = Color.White.copy(alpha = 0.6f)), modifier = Modifier.padding(start = 24.dp, top = 22.dp, bottom = 6.dp))
+                        Dock(dockApps, settings, { 1f }, { _, _ -> }, { _, _ -> })
+                    }
+                }
+            }
+        }
+        advance(1800)
+        snap("38-dock-styles")
+    }
+
+    @Test
+    fun iconStudio() {
+        show(
+            LauncherSettings(
+                material = IconMaterial.PLASMA, iconShape = IconShape.HEXAGON, labelStyle = IconLabel.NEON,
+                iconFx = setOf(IconFx.HALO, IconFx.LIGHTNING, IconFx.STARDUST, IconFx.SATURN),
+                theme = ThemeMode.GALAXY, dockStyle = DockStyle.CHROME_PILL,
+            ),
+        )
+        snap("39-icon-studio-hex-halo-lightning")
+        model.settings.value = LauncherSettings(
+            material = IconMaterial.ORIGINAL, iconShape = IconShape.CIRCLE, labelStyle = IconLabel.RAINBOW,
+            iconFx = setOf(IconFx.RGB_RIM, IconFx.GLITTER, IconFx.CROWN), theme = ThemeMode.RGB,
+        )
+        advance(1800)
+        snap("40-original-icons-rgb-crown")
+    }
+
+    @Test
+    fun buddies() {
+        compose.setContent {
+            AetherLook(LauncherSettings()) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Brush.verticalGradient(listOf(Color(0xFF2A2F45), Color(0xFF0C0D14))))
+                        .padding(16.dp),
+                ) {
+                    BasicText("12 BUDDIES", style = TextStyle(color = Color.White.copy(alpha = 0.6f)))
+                    PortraitGrid(BuddySpecies.entries.map { Triple(it.label, it, BuddyArt.CHROME) })
+                    BasicText("7 ART STYLES (DRIP AND NIGHT BUNNY)", style = TextStyle(color = Color.White.copy(alpha = 0.6f)), modifier = Modifier.padding(top = 14.dp))
+                    PortraitGrid(
+                        BuddyArt.entries.map { Triple(it.label, BuddySpecies.DRIP, it) } +
+                            BuddyArt.entries.map { Triple(it.label, BuddySpecies.NIGHT_BUNNY, it) },
+                    )
+                }
+            }
+        }
+        advance(900)
+        snap("41-buddies")
+    }
+
+    @Composable
+    private fun PortraitGrid(items: List<Triple<String, BuddySpecies, BuddyArt>>) {
+        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            items.forEach { (label, species, art) ->
+                Column(Modifier.width(88.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(84.dp, 98.dp), contentAlignment = Alignment.TopCenter) {
+                        Box(Modifier.graphicsLayer { scaleX = 1.4f; scaleY = 1.4f; transformOrigin = TransformOrigin(0.5f, 0f) }) { BuddyPortrait(species, art) }
+                    }
+                    BasicText(label, style = TextStyle(color = Color.White, fontSize = 11.sp))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun chromeKeysKeyboard() {
+        val typed = StringBuilder()
+        val state = KeyboardState().apply { settings = Preset.HOLO_Y2K.applyTo(LauncherSettings()); enterLabel = "Send" }
+        val actions = object : KeyActions {
+            override fun commit(text: String) { typed.append(text) }
+            override fun backspace() { if (typed.isNotEmpty()) typed.setLength(typed.length - 1) }
+            override fun enter() { typed.append('\n') }
+            override fun moveCursor(steps: Int) = Unit
+            override fun pickKeyboard() = Unit
+        }
+        compose.setContent {
+            AetherLook(state.settings) {
+                Box(Modifier.fillMaxSize().background(Color(0xFF30344A)), contentAlignment = Alignment.BottomCenter) {
+                    ChromeKeyboard(state, actions)
+                }
+            }
+        }
+        advance(600)
+        listOf("l", "o", "l", "Space").forEach {
+            compose.onNodeWithContentDescription(it).performTouchInput { click() }
+            advance(60)
+        }
+        advance(120)
+        snap("43-chrome-keys-lol")
+        assertEquals("lol ", typed.toString())
+        compose.onNodeWithContentDescription("Delete").performTouchInput { click() }
+        advance(60)
+        assertEquals("lol", typed.toString())
+    }
+
+    @Test
+    fun nightstand() {
+        val settings = LauncherSettings(clockFont = ClockFont.CLASSIC, clockStyle = ClockStyle.CHROME)
+        compose.setContent { AetherLook(settings) { NightstandScreen(settings) } }
+        advance(1500)
+        snap("44-nightstand")
+    }
+
+    @Test
+    fun focusPuddleMeltsDistractingApps() {
+        val apps = FakeApps.all()
+        model.focusApps.value = listOf("Photos", "Music", "Games").map { n -> apps.first { it.label == n }.key }.toSet()
+        model.focusUntil.value = System.currentTimeMillis() + 25 * 60_000L
+        show()
+        advance(1400)
+        snap("45-focus-puddle")
+        compose.onNodeWithContentDescription("Photos").performTouchInput { click() }
+        advance(100)
+        assertTrue(ShadowToast.getTextOfLatestToast().toString().contains("focus puddle"))
+    }
+
+    @Test
+    fun clickPackChargesAndBlasts() {
+        show(LauncherSettings(clickPack = ClickPack.VOLT))
+        compose.onRoot().performTouchInput { down(Offset(width * 0.5f, height * 0.42f)) }
+        advance(1250)
+        snap("46-pack-volt-charging")
+        compose.onRoot().performTouchInput { up() }
+        advance(160)
+        snap("47-pack-volt-strike")
+    }
+
+    @Test
+    fun phoneAndMessageReactions() {
+        show()
+        model.packageEvents.tryEmit(PhoneEvent(PhoneEventKind.INSTALL, "Translate"))
+        advance(380)
+        snap("48-install-comet")
+        advance(2500)
+        NotificationCounts.react(NotificationReaction("com.example.messages", Vip("Sam", 0xFFFF4D8DL, TouchFx.HEARTS), Keyword.PARTY))
+        advance(600)
+        snap("49-vip-message-party")
+    }
+
+    @Test
+    fun listAndOrbitDrawers() {
+        show(LauncherSettings(drawerLayout = DrawerLayout.LIST))
+        openDrawer()
+        snap("50-drawer-list")
+    }
+
+    @Test
+    fun orbitDrawer() {
+        show(Preset.GALAXY_BRAIN.applyTo(LauncherSettings()).copy(drawerLayout = DrawerLayout.ORBIT))
+        openDrawer()
+        snap("51-drawer-orbit")
+    }
+
+    @Test
+    fun settingsShowStudioPacksAndBuddies() {
+        show()
+        compose.onRoot().performTouchInput { longClick(Offset(width * 0.5f, height * 0.4f)) }
+        advance(1200)
+        repeat(4) {
+            compose.onRoot().performTouchInput {
+                swipe(Offset(width * 0.5f, height * 0.85f), Offset(width * 0.5f, height * 0.3f), durationMillis = 300)
+            }
+            advance(900)
+        }
+        snap("52-settings-packs-dock")
+        repeat(1) {
+            compose.onRoot().performTouchInput {
+                swipe(Offset(width * 0.5f, height * 0.85f), Offset(width * 0.5f, height * 0.3f), durationMillis = 300)
+            }
+            advance(900)
+        }
+        snap("53-settings-reactions-buddy")
+    }
+
+    /** The bottom of the screen, where the buddy sits on the dock, at half size. */
+    private fun bottomStrip(): Bitmap {
+        val full = compose.onRoot().captureToImage().asAndroidBitmap()
+        val top = (full.height * 0.74f).toInt()
+        val strip = Bitmap.createBitmap(full, 0, top, full.width, full.height - top)
+        return Bitmap.createScaledBitmap(strip, strip.width / 2, strip.height / 2, true)
+    }
+
+    private fun saveGrid(name: String, tiles: List<Bitmap>, columns: Int) {
+        val w = tiles.first().width
+        val h = tiles.first().height
+        val rows = (tiles.size + columns - 1) / columns
+        val out = Bitmap.createBitmap(w * columns, h * rows, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        canvas.drawColor(android.graphics.Color.BLACK)
+        tiles.forEachIndexed { i, b -> canvas.drawBitmap(b, (i % columns * w).toFloat(), (i / columns * h).toFloat(), null) }
+        val dir = File(System.getProperty("user.dir"), "build/screenshots").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
 }
 
 private class FakeModel(
@@ -359,7 +661,18 @@ private class FakeModel(
     override val notifications = MutableStateFlow<Map<String, Int>>(emptyMap())
     override val notificationAccess = MutableStateFlow(true)
     override val homePresses = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    override val packageEvents = MutableSharedFlow<PhoneEvent>(extraBufferCapacity = 2)
+    override val focusApps = MutableStateFlow<Set<String>>(emptySet())
+    override val focusUntil = MutableStateFlow(0L)
     var drawerOpens = 0
+
+    override fun toggleFocusApp(app: AppInfo) {
+        focusApps.value = focusApps.value.let { if (app.key in it) it - app.key else it + app.key }
+    }
+
+    override fun setFocus(minutes: Int?) {
+        focusUntil.value = if (minutes == null) 0L else System.currentTimeMillis() + minutes * 60_000L
+    }
 
     override fun togglePin(app: AppInfo, page: Int): String? {
         pages.value = pages.value.mapIndexed { i, list -> if (i != page) list else if (app in list) list - app else list + app }

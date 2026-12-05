@@ -16,7 +16,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-enum class GlyphType { OPEN, STAR, STAR_OUTLINE, DOCK, UNDOCK, INFO, TRASH, SEARCH, GEAR, CLOSE, CHEVRON_UP, BOLT, SPARKLE, PAGES, SWIPE, SWIPE_OFF, BELL, LAYOUT }
+enum class GlyphType { OPEN, STAR, STAR_OUTLINE, DOCK, UNDOCK, INFO, TRASH, SEARCH, GEAR, CLOSE, CHEVRON_UP, BOLT, SPARKLE, PAGES, SWIPE, SWIPE_OFF, BELL, LAYOUT, DROP }
 
 /** Small line icons drawn in code, so the app needs no icon library. */
 @Composable
@@ -108,6 +108,19 @@ fun DrawScope.drawGlyph(type: GlyphType, color: Color) {
                 close()
             }
             drawPath(path, color)
+        }
+        GlyphType.DROP -> {
+            // A droplet over a little puddle.
+            val drop = Path().apply {
+                moveTo(0.5f * s, 0.08f * s)
+                cubicTo(0.62f * s, 0.28f * s, 0.74f * s, 0.4f * s, 0.74f * s, 0.54f * s)
+                cubicTo(0.74f * s, 0.68f * s, 0.63f * s, 0.76f * s, 0.5f * s, 0.76f * s)
+                cubicTo(0.37f * s, 0.76f * s, 0.26f * s, 0.68f * s, 0.26f * s, 0.54f * s)
+                cubicTo(0.26f * s, 0.4f * s, 0.38f * s, 0.28f * s, 0.5f * s, 0.08f * s)
+                close()
+            }
+            drawPath(drop, color, style = stroke)
+            drawLine(color, Offset(0.16f * s, 0.9f * s), Offset(0.84f * s, 0.9f * s), strokeWidth = sw, cap = StrokeCap.Round)
         }
         GlyphType.PAGES -> {
             // Two stacked pages and an arrow to the left.

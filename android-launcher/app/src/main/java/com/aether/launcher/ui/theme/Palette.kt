@@ -35,6 +35,18 @@ data class Palette(
     val wallpaper: Float = 0f,
     /** 0..1 strength of a Y2K perspective grid on the floor. */
     val grid: Float = 0f,
+    /** 0..1 a spiral galaxy turning behind everything. */
+    val galaxy: Float = 0f,
+    /** 0..1 a pool of liquid chrome with ripples. */
+    val liquid: Float = 0f,
+    /** 0..1 stars streaking past at warp speed. */
+    val warp: Float = 0f,
+    /** 0..1 lava-lamp blobs rising and falling. */
+    val lava: Float = 0f,
+    /** 0..1 a gamer RGB wave across the screen. */
+    val rgb: Float = 0f,
+    /** 0..1 falling green code. */
+    val matrix: Float = 0f,
 )
 
 fun lerp(a: Palette, b: Palette, t: Float) = Palette(
@@ -48,6 +60,12 @@ fun lerp(a: Palette, b: Palette, t: Float) = Palette(
     aurora = mix(a.aurora, b.aurora, t),
     wallpaper = mix(a.wallpaper, b.wallpaper, t),
     grid = mix(a.grid, b.grid, t),
+    galaxy = mix(a.galaxy, b.galaxy, t),
+    liquid = mix(a.liquid, b.liquid, t),
+    warp = mix(a.warp, b.warp, t),
+    lava = mix(a.lava, b.lava, t),
+    rgb = mix(a.rgb, b.rgb, t),
+    matrix = mix(a.matrix, b.matrix, t),
 )
 
 object Palettes {
@@ -105,6 +123,36 @@ object Palettes {
         Color(0xFF00E5FF), Color(0xFF7A00FF), Color(0xFF00FFA3),
         accent = Color(0xFF29F2FF), stars = 0.7f, aurora = 0f, grid = 1f,
     )
+    val Galaxy = Palette(
+        Color(0xFF05020F), Color(0xFF140A2E),
+        Color(0xFFB04DFF), Color(0xFFFF6EC7), Color(0xFF4DE1FF),
+        accent = Color(0xFFD9B8FF), stars = 1f, aurora = 0f, galaxy = 1f,
+    )
+    val Liquid = Palette(
+        Color(0xFF15181D), Color(0xFF05060A),
+        Color(0xFF9AA3AE), Color(0xFF5A6270), Color(0xFFDDE2E9),
+        accent = Color(0xFFF2F5F9), stars = 0.2f, aurora = 0f, liquid = 1f,
+    )
+    val Warp = Palette(
+        Color(0xFF000000), Color(0xFF060A1A),
+        Color(0xFF3D5AFE), Color(0xFF00E5FF), Color(0xFFB388FF),
+        accent = Color(0xFFB3E5FF), stars = 0f, aurora = 0f, warp = 1f,
+    )
+    val LavaLamp = Palette(
+        Color(0xFF2A0730), Color(0xFF12020F),
+        Color(0xFFFF4FA3), Color(0xFFFF8A3D), Color(0xFFB04DFF),
+        accent = Color(0xFFFF8AC2), stars = 0f, aurora = 0f, lava = 1f,
+    )
+    val Rgb = Palette(
+        Color(0xFF07070B), Color(0xFF0E0E16),
+        Color(0xFFFF2E63), Color(0xFF08D9D6), Color(0xFF7A00FF),
+        accent = Color(0xFF08D9D6), stars = 0.2f, aurora = 0f, rgb = 1f,
+    )
+    val Matrix = Palette(
+        Color(0xFF000400), Color(0xFF001A08),
+        Color(0xFF00FF66), Color(0xFF00B347), Color(0xFF66FF99),
+        accent = Color(0xFF66FF99), stars = 0f, aurora = 0f, matrix = 1f,
+    )
     val Wallpaper = Night.copy(stars = 0.3f, aurora = 0.15f, wallpaper = 1f, accent = Color(0xFFE6F0FF))
 }
 
@@ -140,6 +188,12 @@ fun paletteFor(mode: ThemeMode, hour: Float): Palette = when (mode) {
     ThemeMode.CANDY -> Palettes.Candy
     ThemeMode.EMBER -> Palettes.Ember
     ThemeMode.GRID -> Palettes.Grid
+    ThemeMode.GALAXY -> Palettes.Galaxy
+    ThemeMode.LIQUID -> Palettes.Liquid
+    ThemeMode.WARP -> Palettes.Warp
+    ThemeMode.LAVA_LAMP -> Palettes.LavaLamp
+    ThemeMode.RGB -> Palettes.Rgb
+    ThemeMode.MATRIX -> Palettes.Matrix
 }
 
 fun currentHour(): Float = LocalTime.now().let { it.hour + it.minute / 60f }
@@ -162,3 +216,11 @@ fun rememberAnimatedPalette(target: Palette): State<Palette> {
     }
     return remember { derivedStateOf { lerp(from, to, progress.value) } }
 }
+
+/** The palette leaning toward [color] (the album art of the song playing). */
+fun Palette.tintedBy(color: Color, amount: Float = 0.55f) = copy(
+    accent = color,
+    glow1 = androidx.compose.ui.graphics.lerp(glow1, color, amount),
+    glow2 = androidx.compose.ui.graphics.lerp(glow2, color, amount * 0.5f),
+    glow3 = androidx.compose.ui.graphics.lerp(glow3, color, amount * 0.35f),
+)

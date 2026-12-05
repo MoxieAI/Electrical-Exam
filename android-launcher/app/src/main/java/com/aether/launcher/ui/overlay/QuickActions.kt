@@ -84,6 +84,9 @@ enum class QuickAction(val label: String, val glyph: GlyphType) {
     MOVE("Move page", GlyphType.PAGES),
     SWIPE("Swipe app", GlyphType.SWIPE),
     SWIPE_OFF("No swipe", GlyphType.SWIPE_OFF),
+    STYLE("Style", GlyphType.SPARKLE),
+    FOCUS("Focus puddle", GlyphType.DROP),
+    UNFOCUS("Keep out", GlyphType.DROP),
 }
 
 private const val BUBBLE_DP = 52
@@ -101,6 +104,7 @@ fun QuickActionsOverlay(
     isDocked: (AppInfo) -> Boolean,
     isSwipeApp: (AppInfo) -> Boolean,
     canMove: Boolean,
+    isFocusApp: (AppInfo) -> Boolean = { false },
     onAction: (QuickAction, QuickTarget) -> Unit,
     onShortcut: (ShortcutItem, Rect?) -> Unit,
     onDismiss: () -> Unit,
@@ -128,13 +132,16 @@ fun QuickActionsOverlay(
     val pinned = isPinned(current)
     val docked = isDocked(app)
     val swipe = isSwipeApp(app)
-    val actions = remember(current, pinned, docked, swipe, canMove) {
+    val focus = isFocusApp(app)
+    val actions = remember(current, pinned, docked, swipe, canMove, focus) {
         buildList {
             add(QuickAction.OPEN)
             add(if (pinned) QuickAction.UNPIN else QuickAction.PIN)
             if (current.page != null && canMove) add(QuickAction.MOVE)
             add(if (docked) QuickAction.UNDOCK else QuickAction.DOCK)
             add(if (swipe) QuickAction.SWIPE_OFF else QuickAction.SWIPE)
+            add(QuickAction.STYLE)
+            add(if (focus) QuickAction.UNFOCUS else QuickAction.FOCUS)
             add(QuickAction.INFO)
             if (app.canUninstall) add(QuickAction.UNINSTALL)
         }

@@ -39,6 +39,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -162,6 +163,7 @@ fun AppDrawer(
     val query = search.text.toString()
     val results = remember(apps, query) { filterApps(apps, query) }
     val grid = rememberLazyGridState()
+    val list = rememberLazyListState()
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val nested = remember(drawer) { DrawerNestedScroll(drawer) }
@@ -265,6 +267,26 @@ fun AppDrawer(
                         onPullEnd = { drawer.settle(it) },
                         modifier = Modifier.padding(end = if (showRail) 22.dp else 0.dp, bottom = bottomInset),
                     )
+                    DrawerLayout.LIST -> DrawerList(
+                        apps = results,
+                        state = list,
+                        nested = nested,
+                        appear = { drawer.value },
+                        onLaunch = onLaunch,
+                        onLongPress = onLongPress,
+                        contentPadding = PaddingValues(end = if (showRail) 26.dp else 0.dp, top = 8.dp, bottom = bottomInset + 24.dp),
+                    )
+                    DrawerLayout.ORBIT -> OrbitDrawer(
+                        apps = results,
+                        state = carousel,
+                        appear = { drawer.value },
+                        onLaunch = onLaunch,
+                        onLongPress = onLongPress,
+                        onPull = { drawer.dragBy(it) },
+                        onPullEnd = { drawer.settle(it) },
+                        accent = palette.value.accent,
+                        modifier = Modifier.padding(end = if (showRail) 22.dp else 0.dp, bottom = bottomInset),
+                    )
                     DrawerLayout.WHEEL -> JukeboxWheel(
                         apps = results,
                         state = carousel,
@@ -283,7 +305,11 @@ fun AppDrawer(
                         accent = palette.value.accent,
                         onLetter = { letter ->
                             indexForLetter(results, letter)?.let { i ->
-                                if (layout == DrawerLayout.GRID) scope.launch { grid.scrollToItem(i) } else carousel.scrollTo(i)
+                                when (layout) {
+                                    DrawerLayout.GRID -> scope.launch { grid.scrollToItem(i) }
+                                    DrawerLayout.LIST -> scope.launch { list.scrollToItem(i) }
+                                    else -> carousel.scrollTo(i)
+                                }
                             }
                         },
                         modifier = Modifier.align(Alignment.CenterEnd).padding(top = 6.dp, bottom = bottomInset + 16.dp, end = 2.dp),

@@ -5,6 +5,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.aether.launcher.data.AppInfo
 import com.aether.launcher.data.AppRepository
+import com.aether.launcher.data.AppUsage
+import com.aether.launcher.data.IconMaterial
+import com.aether.launcher.data.Vip
+import com.aether.launcher.system.PhoneEvent
+import com.aether.launcher.system.PhoneEventKind
 import com.aether.launcher.data.LauncherSettings
 import com.aether.launcher.data.Prefs
 import com.aether.launcher.system.NotificationCounts
@@ -70,10 +75,90 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     override val homePresses: SharedFlow<Unit> = _homePresses.asSharedFlow()
 
     private var loadJob: Job? = null
+    private var pendingInstall: String? = null
+
+    private val _packageEvents = MutableSharedFlow<PhoneEvent>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    override val packageEvents: SharedFlow<PhoneEvent> = _packageEvents.asSharedFlow()
+
+    private val _appMaterials = MutableStateFlow(prefs.appMaterials())
+    override val appMaterials: StateFlow<Map<String, IconMaterial>> = _appMaterials.asStateFlow()
+
+    private val usage = MutableStateFlow(prefs.usage())
+    override val shine: StateFlow<Map<String, Float>> = combine(_apps, usage) { apps, u -> computeShine(apps, u) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    private val _vips = MutableStateFlow(prefs.vips())
+    override val vips: StateFlow<List<Vip>> = _vips.asStateFlow()
+
+    override fun setVips(list: List<Vip>) {
+        _vips.value = list
+        prefs.setVips(list)
+    }
+
+    private val _focusApps = MutableStateFlow(prefs.focusApps())
+    override val focusApps: StateFlow<Set<String>> = _focusApps.asStateFlow()
+
+    override fun toggleFocusApp(app: AppInfo) {
+        val set = _focusApps.value.let { if (app.key in it) it - app.key else it + app.key }
+        _focusApps.value = set
+        prefs.setFocusApps(set)
+    }
+
+    private val _focusUntil = MutableStateFlow(prefs.focusUntil.takeIf { it > System.currentTimeMillis() } ?: 0L)
+    override val focusUntil: StateFlow<Long> = _focusUntil.asStateFlow()
+
+    override fun setFocus(minutes: Int?) {
+        val until = if (minutes == null) 0L else System.currentTimeMillis() + minutes * 60_000L
+        _focusUntil.value = until
+        prefs.focusUntil = until
+    }
+
+    override fun setAppMaterial(app: AppInfo, material: IconMaterial?) {
+        val map = _appMaterials.value.toMutableMap()
+        if (material == null) map.remove(app.key) else map[app.key] = material
+        _appMaterials.value = map
+        prefs.setAppMaterials(map)
+    }
+
+    override fun onAppLaunched(app: AppInfo) {
+        val map = usage.value.toMutableMap()
+        val old = map[app.key]
+        map[app.key] = AppUsage((old?.launches ?: 0) + 1, System.currentTimeMillis())
+        usage.value = map
+        prefs.setUsage(map)
+    }
+
+    /**
+     * Your most-used apps (opened in the last few days) gleam, the more the brighter. Once
+     * tracking has run for two weeks, apps you haven't opened in three weeks tarnish.
+     */
+    private fun computeShine(apps: List<AppInfo>, u: Map<String, AppUsage>): Map<String, Float> {
+        val now = System.currentTimeMillis()
+        val day = 86_400_000L
+        val max = u.values.maxOfOrNull { it.launches } ?: 0
+        val tracking = now - prefs.usageSince > 14 * day
+        val out = HashMap<String, Float>()
+        for (app in apps) {
+            val use = u[app.key]
+            when {
+                use != null && now - use.lastMillis < 3 * day && max > 0 && use.launches * 4 >= max ->
+                    out[app.key] = 0.4f + 0.6f * use.launches / max.toFloat()
+                tracking && (use == null || now - use.lastMillis > 21 * day) -> out[app.key] = -0.7f
+            }
+        }
+        return out
+    }
 
     init {
         reload(delayMs = 0)
-        repo.startWatching { packageName ->
+        if (prefs.usageSince == 0L) prefs.usageSince = System.currentTimeMillis()
+        repo.startWatching { packageName, change ->
+            // Removed: name it now, while it's still in the list.
+            if (change < 0) {
+                val label = _apps.value.firstOrNull { it.packageName == packageName }?.label
+                if (label != null) _packageEvents.tryEmit(PhoneEvent(PhoneEventKind.UNINSTALL, label))
+            }
+            if (change > 0 && packageName != null) pendingInstall = packageName
             repo.invalidate(packageName)
             reload(delayMs = 250)
         }
@@ -85,6 +170,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             if (delayMs > 0) delay(delayMs)
             val list = repo.loadApps()
             _apps.value = list
+            pendingInstall?.let { pkg ->
+                list.firstOrNull { it.packageName == pkg }?.let { _packageEvents.tryEmit(PhoneEvent(PhoneEventKind.INSTALL, it.label)) }
+                pendingInstall = null
+            }
             if (!layoutSeeded && list.isNotEmpty()) {
                 val (dock, home) = repo.defaultLayout(list)
                 dockKeys.value = dock

@@ -1,5 +1,6 @@
 package com.aether.launcher.ui
 
+import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -8,10 +9,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -29,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -37,49 +41,64 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-
-import com.aether.launcher.system.Haptics
-import com.aether.launcher.ui.fx.LocalBadges
-import com.aether.launcher.ui.fx.NotificationWeather
-import com.aether.launcher.ui.fx.ScreenOverlay
-import com.aether.launcher.ui.home.HomePager
-import com.aether.launcher.ui.theme.LocalTextFamily
-import com.aether.launcher.ui.theme.textFamily
-import kotlinx.coroutines.flow.drop
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aether.launcher.LauncherModel
 import com.aether.launcher.data.AppInfo
+import com.aether.launcher.data.AppKind
+import com.aether.launcher.data.TouchFx as TouchFxStyle
+import com.aether.launcher.system.Haptics
+import com.aether.launcher.system.Keyword
+import com.aether.launcher.system.NotificationCounts
+import com.aether.launcher.system.NotificationReaction
+import com.aether.launcher.system.PhoneEvent
+import com.aether.launcher.system.PhoneEventKind
+import com.aether.launcher.system.PhoneEventsEffect
 import com.aether.launcher.system.SystemActions
 import com.aether.launcher.system.rememberBattery
+import com.aether.launcher.system.rememberNowPlaying
 import com.aether.launcher.ui.buddy.DripBuddy
 import com.aether.launcher.ui.buddy.rememberBuddyState
 import com.aether.launcher.ui.drawer.AppDrawer
 import com.aether.launcher.ui.drawer.DrawerController
 import com.aether.launcher.ui.fx.DynamicBackground
+import com.aether.launcher.ui.fx.LocalBadges
 import com.aether.launcher.ui.fx.LocalTouchFx
+import com.aether.launcher.ui.fx.NotificationWeather
+import com.aether.launcher.ui.fx.Rain
+import com.aether.launcher.ui.fx.ScreenOverlay
 import com.aether.launcher.ui.fx.TouchFxLayer
 import com.aether.launcher.ui.fx.TouchFxState
 import com.aether.launcher.ui.fx.ambientTouch
 import com.aether.launcher.ui.home.HomeLayer
+import com.aether.launcher.ui.home.HomePager
 import com.aether.launcher.ui.motion.LocalAnimTime
 import com.aether.launcher.ui.motion.LocalShockwaves
 import com.aether.launcher.ui.motion.LocalTilt
 import com.aether.launcher.ui.motion.ShockwaveField
 import com.aether.launcher.ui.motion.rememberAnimationTime
 import com.aether.launcher.ui.motion.rememberTilt
+import com.aether.launcher.ui.overlay.AppStylePicker
 import com.aether.launcher.ui.overlay.QuickAction
 import com.aether.launcher.ui.overlay.QuickActionsOverlay
 import com.aether.launcher.ui.overlay.QuickTarget
 import com.aether.launcher.ui.overlay.SettingsSheet
 import com.aether.launcher.ui.theme.IconLook
+import com.aether.launcher.ui.theme.LocalAppMaterials
 import com.aether.launcher.ui.theme.LocalIconLook
+import com.aether.launcher.ui.theme.LocalMelted
+import com.aether.launcher.ui.theme.LocalShine
+import com.aether.launcher.ui.theme.LocalTextFamily
 import com.aether.launcher.ui.theme.Materials
 import com.aether.launcher.ui.theme.currentHour
 import com.aether.launcher.ui.theme.paletteFor
 import com.aether.launcher.ui.theme.rememberAnimatedPalette
+import com.aether.launcher.ui.theme.textFamily
+import com.aether.launcher.ui.theme.tintedBy
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /** Which way the current home-screen drag turned out to go. */
@@ -120,6 +139,9 @@ fun LauncherScreen(vm: LauncherModel) {
         fx.metal = Triple(material.light, material.mid, material.dark)
         fx.crits = settings.crits
         fx.onBurst = if (settings.richHaptics) haptics::tap else null
+        fx.pack = settings.clickPack
+        fx.energy = look.energy
+        fx.onPack = if (settings.richHaptics) haptics::pack else null
     }
     val shockwaves = remember { ShockwaveField() }
     val tilt = rememberTilt(settings.parallax)
@@ -129,7 +151,9 @@ fun LauncherScreen(vm: LauncherModel) {
             value = currentHour()
         }
     }
-    val palette = rememberAnimatedPalette(paletteFor(settings.theme, hour))
+    val nowPlaying by rememberNowPlaying(settings.vibeFromSong && notificationAccess)
+    val songColor = nowPlaying?.takeIf { it.playing }?.color
+    val palette = rememberAnimatedPalette(paletteFor(settings.theme, hour).let { if (songColor != null) it.tintedBy(songColor) else it })
     val battery = rememberBattery()
     val buddy = rememberBuddyState()
     val dockCoords = remember { arrayOfNulls<LayoutCoordinates>(1) }
@@ -139,15 +163,37 @@ fun LauncherScreen(vm: LauncherModel) {
     SideEffect { pager.layers = (pages.size - 1).coerceAtLeast(0) }
     var quick by remember { mutableStateOf<QuickTarget?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var styleTarget by remember { mutableStateOf<AppInfo?>(null) }
+    val appMaterials by vm.appMaterials.collectAsStateWithLifecycle()
+    val shine by vm.shine.collectAsStateWithLifecycle()
+    val vips by vm.vips.collectAsStateWithLifecycle()
+    val focusApps by vm.focusApps.collectAsStateWithLifecycle()
+    val focusUntil by vm.focusUntil.collectAsStateWithLifecycle()
+    // Ticks once a minute (and when focus changes) so focus ends on time.
+    val focusOn by produceState(focusUntil > System.currentTimeMillis(), focusUntil) {
+        while (true) {
+            value = focusUntil > System.currentTimeMillis()
+            if (!value) break
+            delay((focusUntil - System.currentTimeMillis()).coerceIn(1_000L, 60_000L))
+        }
+    }
+    val melted = if (focusOn) focusApps else emptySet()
     val intro = remember { Animatable(0f) }
     val homeDrag = remember { HomeDrag() }
-    val homeGesturesEnabled by remember { derivedStateOf { !drawer.isOpen && quick == null && !settingsOpen } }
+    val homeGesturesEnabled by remember { derivedStateOf { !drawer.isOpen && quick == null && !settingsOpen && styleTarget == null } }
     val drawerVisible by remember { derivedStateOf { drawer.isOpen || drawer.value > 0.001f } }
 
     fun toast(message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 
-    fun launchApp(app: AppInfo, bounds: Rect?) {
-        if (!SystemActions.launch(context, view, app, bounds)) toast("Couldn't open ${app.label}")
+    fun launchApp(app: AppInfo, bounds: Rect?, force: Boolean = false) {
+        if (!force && app.key in melted) {
+            // Melted into the focus puddle: a wobble and a reminder instead.
+            view.performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS)
+            val mins = ((focusUntil - System.currentTimeMillis()) / 60_000L + 1).coerceAtLeast(1)
+            toast("${app.label} is in the focus puddle for $mins more min. Long-press it and tap Open to use it anyway")
+            return
+        }
+        if (!SystemActions.launch(context, view, app, bounds)) toast("Couldn't open ${app.label}") else vm.onAppLaunched(app)
     }
 
     val roleRequest = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -234,6 +280,103 @@ fun LauncherScreen(vm: LauncherModel) {
         }
     }
 
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    fun onScreen() = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+
+    // The phone's own moments: charging, 100%, unlocking, installs, airplane mode, shakes, 2 am.
+    fun react(e: PhoneEvent) {
+        val accent = palette.value.accent
+        val center = Offset(view.width / 2f, view.height / 2f)
+        when (e.kind) {
+            PhoneEventKind.PLUGGED -> {
+                fx.chargeBolt(Color(0xFF5CFF8A))
+                fx.banner("Charging", Color(0xFF5CFF8A))
+            }
+            PhoneEventKind.UNPLUGGED -> fx.banner("Unplugged at ${battery.value.percent}%", accent)
+            PhoneEventKind.FULL -> {
+                fx.fireworks(7)
+                fx.banner("100%. Fully charged", Color(0xFF5CFF8A))
+                buddy.cheer()
+            }
+            PhoneEventKind.LOW -> {
+                fx.edgeGlow(Color(0xFFFF4A3D), 3)
+                fx.banner("Battery low: the chrome is going dull", Color(0xFFFF8A3D), 3f)
+            }
+            PhoneEventKind.UNLOCK -> fx.curtain(accent)
+            PhoneEventKind.INSTALL -> fx.comet(e.label ?: "app", accent)
+            PhoneEventKind.UNINSTALL -> fx.tombstone(e.label.orEmpty())
+            PhoneEventKind.AIRPLANE_ON -> fx.plane(Color(0xFF7DF9FF), "Airplane mode on")
+            PhoneEventKind.AIRPLANE_OFF -> fx.banner("Airplane mode off", accent)
+            PhoneEventKind.HEADPHONES_IN -> {
+                fx.rain(Rain.NOTES, accent, 26)
+                fx.banner("Headphones in", accent)
+            }
+            PhoneEventKind.HEADPHONES_OUT -> fx.banner("Headphones out", accent)
+            PhoneEventKind.SHAKE -> {
+                // Everything tumbles.
+                shockwaves.emit(center, time.value, 2.2f)
+                buddy.startle()
+                fx.rain(Rain.CONFETTI, accent, 30)
+            }
+            PhoneEventKind.LATE_NIGHT -> fx.moon("It's late. Sleep?")
+        }
+    }
+
+    // New notifications: your VIPs get their own signature, keywords set off effects, and
+    // anything else plays a small effect for the kind of app it came from.
+    fun reactTo(r: NotificationReaction) {
+        val accent = palette.value.accent
+        val center = Offset(view.width / 2f, view.height * 0.42f)
+        r.vip?.let { v ->
+            val c = Color(v.color)
+            fx.edgeGlow(c, 2)
+            fx.edgeBursts(c, v.fx, 5)
+        }
+        when (r.keyword) {
+            Keyword.LOVE -> fx.rain(Rain.HEARTS, Color(0xFFFF5C8A), 36)
+            Keyword.PARTY -> {
+                fx.rain(Rain.CONFETTI, accent, 50)
+                fx.fireworks(3)
+            }
+            Keyword.LAUGH -> {
+                shockwaves.emit(center, time.value, 1.6f)
+                fx.comic(center, "HA HA!")
+            }
+            Keyword.URGENT -> fx.edgeGlow(Color(0xFFFF3D3D), 5)
+            Keyword.MONEY -> fx.rain(Rain.COINS, accent, 34)
+            Keyword.NIGHT -> fx.rain(Rain.STARS, Color(0xFFB9C4FF), 40)
+            Keyword.FIRE -> fx.rain(Rain.EMBERS, accent, 50)
+            null -> if (r.vip == null) {
+                val kind = apps.firstOrNull { it.packageName == r.packageName }?.kind
+                val top = Offset(view.width / 2f, 30f * density.density)
+                when (kind) {
+                    AppKind.MESSAGES, AppKind.SOCIAL -> fx.burst(top, accent, 1f, style = TouchFxStyle.BUBBLES, poke = false)
+                    AppKind.MUSIC, AppKind.VIDEO -> fx.burst(top, accent, 1f, style = TouchFxStyle.NOTES, poke = false)
+                    AppKind.MAIL -> fx.burst(top, accent, 1f, style = TouchFxStyle.PIXELS, poke = false)
+                    AppKind.GAME, AppKind.STORE -> fx.burst(top, accent, 1f, style = TouchFxStyle.COINS, poke = false)
+                    AppKind.CALENDAR, AppKind.CLOCK -> fx.burst(top, accent, 1f, style = TouchFxStyle.RIPPLE, poke = false)
+                    else -> Unit
+                }
+            }
+        }
+    }
+
+    PhoneEventsEffect(settings.phoneReactions) { e ->
+        scope.launch {
+            // Let the activity come to the front first after an unlock.
+            delay(200)
+            if (onScreen()) react(e)
+        }
+    }
+    LaunchedEffect(vm, settings.phoneReactions) {
+        if (settings.phoneReactions) vm.packageEvents.collect { if (onScreen()) react(it) }
+    }
+    LaunchedEffect(settings.messageReactions, settings.notificationFx) {
+        if (settings.messageReactions && settings.notificationFx) {
+            NotificationCounts.reactions.collect { if (onScreen()) reactTo(it) }
+        }
+    }
+
     val homeDragState = rememberDraggableState { delta ->
         if (homeDrag.mode == 0) homeDrag.mode = if (delta < 0f) 1 else 2
         if (homeDrag.mode == 1) drawer.dragBy(delta) else homeDrag.pullDown += delta
@@ -250,6 +393,9 @@ fun LauncherScreen(vm: LauncherModel) {
         LocalIconLook provides look,
         LocalTextFamily provides textFamily,
         LocalBadges provides (if (settings.notificationFx) notifications else emptyMap()),
+        LocalAppMaterials provides appMaterials,
+        LocalShine provides shine,
+        LocalMelted provides melted,
     ) {
         Box(
             Modifier
@@ -271,6 +417,12 @@ fun LauncherScreen(vm: LauncherModel) {
                         }
                     },
                     onTwoFingerTap = { at -> if (settings.buddy && homeGesturesEnabled) buddy.summon(at) },
+                    onPinch = { pinchIn ->
+                        if (homeGesturesEnabled) {
+                            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                            if (pinchIn) drawer.open() else settingsOpen = true
+                        }
+                    },
                 )
                 .draggable(
                     state = pagerDragState,
@@ -335,6 +487,15 @@ fun LauncherScreen(vm: LauncherModel) {
                     onTimeTap = { SystemActions.openAlarms(context) },
                     onDateTap = { SystemActions.openCalendar(context) },
                     onDockPositioned = { dockCoords[0] = it },
+                    nowPlaying = nowPlaying,
+                    focusEndsAt = if (focusOn) focusUntil else 0L,
+                    focusMelted = melted.size,
+                    onFocusTap = { toast("Hold the puddle to end focus early") },
+                    onEndFocus = {
+                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        vm.setFocus(null)
+                        toast("Focus over. Everything's solid again")
+                    },
                 )
                 if (settings.buddy && !drawerVisible) {
                     DripBuddy(
@@ -347,11 +508,20 @@ fun LauncherScreen(vm: LauncherModel) {
                         },
                         charging = { battery.value.charging },
                         accent = { palette.value.accent },
+                        species = { settings.buddySpecies },
+                        art = { settings.buddyArt },
+                        unread = { if (settings.notificationFx) notifications.values.sum() else 0 },
+                        batteryPercent = { battery.value.percent },
+                        dancing = { nowPlaying?.playing == true },
                     )
                 }
             }
 
             ScreenOverlay(settings.screenFx, palette, material, front = true)
+
+            // Low battery: the metal dulls under a gray film until you plug in.
+            val dull = settings.phoneReactions && battery.value.percent in 0..15 && !battery.value.charging
+            if (dull) Spacer(Modifier.fillMaxSize().background(Color(0xFF3A3A3A).copy(alpha = 0.22f)))
 
             if (drawerVisible) {
                 AppDrawer(
@@ -375,13 +545,14 @@ fun LauncherScreen(vm: LauncherModel) {
                 isDocked = { app -> dock.any { it.key == app.key } },
                 isSwipeApp = { app -> swipeApp?.key == app.key },
                 canMove = pages.size > 1,
+                isFocusApp = { app -> app.key in focusApps },
                 onAction = { action, target ->
                     quick = null
                     val app = target.app
                     // From the drawer or dock, Pin means "on the page I came from".
                     val page = target.page ?: pager.current
                     val message = when (action) {
-                        QuickAction.OPEN -> { launchApp(app, target.bounds); null }
+                        QuickAction.OPEN -> { launchApp(app, target.bounds, force = true); null }
                         QuickAction.PIN -> vm.togglePin(app, page) ?: if (page == 0) null else "Pinned to Layer $page"
                         QuickAction.UNPIN -> vm.togglePin(app, page)
                         QuickAction.MOVE -> vm.moveToPage(app, page, (page + 1) % pages.size.coerceAtLeast(1))
@@ -390,6 +561,12 @@ fun LauncherScreen(vm: LauncherModel) {
                         QuickAction.DOCK, QuickAction.UNDOCK -> vm.toggleDock(app)
                         QuickAction.INFO -> { SystemActions.appInfo(context, view, app, target.bounds); null }
                         QuickAction.UNINSTALL -> { SystemActions.uninstall(context, app); null }
+                        QuickAction.STYLE -> { styleTarget = app; null }
+                        QuickAction.FOCUS -> {
+                            vm.toggleFocusApp(app)
+                            if (focusOn) "${app.label} melted into the focus puddle" else "${app.label} will melt into the puddle when you start focus"
+                        }
+                        QuickAction.UNFOCUS -> { vm.toggleFocusApp(app); "${app.label} stays solid during focus" }
                     }
                     message?.let(::toast)
                 },
@@ -398,6 +575,16 @@ fun LauncherScreen(vm: LauncherModel) {
                     if (!SystemActions.startShortcut(context, view, item.info, bounds)) toast("Couldn't open shortcut")
                 },
                 onDismiss = { quick = null },
+            )
+
+            AppStylePicker(
+                app = styleTarget,
+                current = styleTarget?.let { appMaterials[it.key] },
+                onPick = { app, m ->
+                    vm.setAppMaterial(app, m)
+                    styleTarget = null
+                },
+                onDismiss = { styleTarget = null },
             )
 
             SettingsSheet(
@@ -411,6 +598,14 @@ fun LauncherScreen(vm: LauncherModel) {
                 notificationAccess = notificationAccess,
                 swipeApp = swipeApp,
                 onClearSwipeApp = { vm.setSwipeApp(null) },
+                vips = vips,
+                onVipsChange = vm::setVips,
+                focusUntil = if (focusOn) focusUntil else 0L,
+                focusCount = focusApps.size,
+                onFocus = { minutes ->
+                    vm.setFocus(minutes)
+                    if (minutes != null) settingsOpen = false
+                },
             )
 
             TouchFxLayer(fx)
