@@ -134,6 +134,23 @@ fun SettingsSheet(
     focusUntil: Long = 0L,
     focusCount: Int = 0,
     onFocus: (minutes: Int?) -> Unit = {},
+    weatherCity: String = "",
+    weatherNow: com.aether.launcher.data.WeatherNow? = null,
+    onWeatherCity: (String) -> Unit = {},
+    onUseLocation: () -> Unit = {},
+    customTapSet: Boolean = false,
+    onPickTapSound: () -> Unit = {},
+    widgets: List<Pair<Int, String>> = emptyList(),
+    onAddWidget: () -> Unit = {},
+    onRemoveWidget: (Int) -> Unit = {},
+    onMoveWidget: (Int, Int) -> Unit = { _, _ -> },
+    onLiveWallpaper: () -> Unit = {},
+    onLookAction: (com.aether.launcher.data.LookGuide.Action) -> Unit = {},
+    onShareCard: () -> Unit = {},
+    onScanPicture: () -> Unit = {},
+    onImportText: (String) -> Unit = {},
+    onClearTapSound: () -> Unit = {},
+    onSaveChime: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val progress = remember { Animatable(0f) }
@@ -181,6 +198,9 @@ fun SettingsSheet(
                 Spacer(Modifier.width(10.dp))
                 BasicText("Make it yours", style = TitleStyle)
             }
+
+            Section("LOOK GUIDE")
+            LookGuideBox(settings, accent, onChange, onLookAction)
 
             Section("PRESETS")
             Row(
@@ -497,6 +517,91 @@ fun SettingsSheet(
                 BuddyLifeSettings(settings, accent, onChange)
             }
 
+            Section("WEATHER")
+            Toggle(
+                "Real weather",
+                "Rain runs down the glass, frost creeps in, heat shimmers, and the buddies grab umbrellas and beanies. Forecast from Open-Meteo (free, no account)",
+                settings.weatherFx,
+                accent,
+            ) { onChange(settings.copy(weatherFx = it)) }
+            if (settings.weatherFx) {
+                var cityDraft by remember(weatherCity) { mutableStateOf(weatherCity) }
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BasicTextField(
+                        value = cityDraft,
+                        onValueChange = { cityDraft = it.take(60) },
+                        singleLine = true,
+                        textStyle = BodyStyle,
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(accent),
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.08f)).padding(horizontal = 12.dp, vertical = 10.dp),
+                        decorationBox = { inner ->
+                            if (cityDraft.isEmpty()) BasicText(if (weatherCity.isEmpty()) "Using your location. Or type a city" else "City", style = HintStyle)
+                            inner()
+                        },
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    SmallButton("Set", accent) { onWeatherCity(cityDraft) }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SmallButton("Use my location", accent, onUseLocation)
+                    Spacer(Modifier.width(10.dp))
+                    BasicText(
+                        weatherNow?.let { "Now: ${it.tempC.roundToInt()}° ${it.sky.label.lowercase()}${if (it.place.isNotBlank()) " in ${it.place}" else ""}" } ?: "Waiting for the forecast",
+                        style = HintStyle,
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                BasicText("Your location is rounded to about a kilometer and only sent to Open-Meteo, every 30 minutes at most.", style = HintStyle)
+            }
+
+            Section("SOUND AND BEAT")
+            Toggle(
+                "Sounds",
+                "Tiny synth sounds for taps (they change with the click pack), launches, the drawer and the buddies. Silent on silent",
+                settings.sounds,
+                accent,
+            ) { onChange(settings.copy(sounds = it)) }
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SmallButton(if (customTapSet) "Change tap sound" else "Pick a tap sound", accent, onPickTapSound)
+                if (customTapSet) SmallButton("Use the synth tap", accent, onClearTapSound)
+            }
+            Spacer(Modifier.height(10.dp))
+            SmallButton("Save the Aether chime as a notification sound", accent, onSaveChime)
+            Spacer(Modifier.height(6.dp))
+            Toggle(
+                "Beat sync",
+                "Buddies dance and the home screen pulses to the real beat of what's playing. Android asks for the audio permission for this; Aether only measures the loudness of what's playing (never the mic), in memory",
+                settings.beatSync,
+                accent,
+            ) { onChange(settings.copy(beatSync = it)) }
+            Toggle(
+                "Quiet hours",
+                "11 pm to 7 am and during Do Not Disturb: no sounds, no surprises, and the buddies sleep",
+                settings.quietHours,
+                accent,
+            ) { onChange(settings.copy(quietHours = it)) }
+
+            Section("WIDGETS AND WALLPAPER")
+            BasicText("Widgets from your other apps sit on the first page, between the clock and your apps.", style = HintStyle)
+            Spacer(Modifier.height(8.dp))
+            for ((id, name) in widgets) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BasicText(name, style = BodyStyle, modifier = Modifier.weight(1f))
+                    SmallButton("Up", accent) { onMoveWidget(id, -1) }
+                    Spacer(Modifier.width(6.dp))
+                    SmallButton("Remove", accent) { onRemoveWidget(id) }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            SmallButton("Add a widget", accent, onAddWidget)
+            Spacer(Modifier.height(12.dp))
+            BasicText("Aether sky is a live wallpaper: your theme, the weather and your buddy, behind any app or on the lock screen. Aether also has two widgets for other home screens: your buddy, and a lava lamp that fills with your battery.", style = HintStyle)
+            Spacer(Modifier.height(8.dp))
+            SmallButton("Set Aether sky as wallpaper", accent, onLiveWallpaper)
+
             Section("EXTRAS")
             Toggle("Tilt parallax", "Sky and icons shift as you tilt the phone", settings.parallax, accent) {
                 onChange(settings.copy(parallax = it))
@@ -531,7 +636,7 @@ fun SettingsSheet(
             SmallButton("Screen saver settings", accent) { openSystem(context, android.provider.Settings.ACTION_DREAM_SETTINGS) }
 
             Section("SHARE YOUR SETUP")
-            ShareCode(settings, accent, onChange)
+            ShareCode(settings, accent, onImportText, onShareCard, onScanPicture)
 
             Spacer(Modifier.height(18.dp))
             Pressable(onClick = onSetDefault, burstColor = accent, pressedScale = 0.97f, modifier = Modifier.fillMaxWidth()) {
@@ -765,14 +870,14 @@ private fun FontCard(font: ClockFont, selected: Boolean, accent: Color, onClick:
 
 /** Shows the code for the current look, copies it, and applies one from the clipboard. */
 @Composable
-private fun ShareCode(settings: LauncherSettings, accent: Color, onChange: (LauncherSettings) -> Unit) {
+private fun ShareCode(settings: LauncherSettings, accent: Color, onImportText: (String) -> Unit, onShareCard: () -> Unit, onScanPicture: () -> Unit) {
     val context = LocalContext.current
     val code = remember(settings) { SetupCode.encode(settings) }
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     val clipboard = remember(context) { context.getSystemService(ClipboardManager::class.java) }
     BasicText(code, style = TextStyle(color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 2.sp))
     Spacer(Modifier.height(4.dp))
-    BasicText("Send this to a friend; they paste it here to get your exact look.", style = HintStyle)
+    BasicText("Send this to a friend; they paste it here, open the link, or scan the card's QR to get your look. They can take all of it or just one part.", style = HintStyle)
     Spacer(Modifier.height(10.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         SmallButton("Copy code", accent) {
@@ -781,15 +886,13 @@ private fun ShareCode(settings: LauncherSettings, accent: Color, onChange: (Laun
         }
         SmallButton("Paste a code", accent) {
             val text = clipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
-            val decoded = text?.let(SetupCode::decode)
-            if (decoded == null) {
-                toast("No setup code on the clipboard")
-            } else {
-                // A code carries the look; keep this phone's own layout choices.
-                onChange(decoded.copy(drawerLayout = settings.drawerLayout, layers = settings.layers, livingIcons = settings.livingIcons))
-                toast("Look applied")
-            }
+            if (text != null && com.aether.launcher.data.Social.find(text) != null) onImportText(text) else toast("No Aether code on the clipboard")
         }
+    }
+    Spacer(Modifier.height(10.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        SmallButton("Share a card", accent, onShareCard)
+        SmallButton("Scan a picture", accent, onScanPicture)
     }
 }
 

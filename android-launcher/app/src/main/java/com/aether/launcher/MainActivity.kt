@@ -9,6 +9,9 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import com.aether.launcher.system.AetherWidgets
+import com.aether.launcher.system.Inbox
+import com.aether.launcher.system.WidgetHost
 import com.aether.launcher.ui.LauncherScreen
 
 class MainActivity : ComponentActivity() {
@@ -24,17 +27,42 @@ class MainActivity : ComponentActivity() {
             window.isNavigationBarContrastEnforced = false
         }
         setContent { LauncherScreen(viewModel) }
+        if (savedInstanceState == null) Inbox.from(intent)?.let { Inbox.incoming.value = it }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        Inbox.from(intent)?.let {
+            Inbox.incoming.value = it
+            return
+        }
         if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
             viewModel.onHomePressed()
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        WidgetHost.get(this).start()
+    }
+
+    override fun onStop() {
+        WidgetHost.get(this).stop()
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         viewModel.onResumed()
+        // Aether's own widgets on other home screens pick up the buddy's latest mood.
+        window.decorView.postDelayed({ AetherWidgets.refreshAll(this) }, 1500L)
+    }
+
+    /** A hosted widget's own setup screen closed. */
+    @Deprecated("AppWidgetHost only reports configuration through onActivityResult")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == WidgetHost.REQUEST_CONFIGURE) WidgetHost.get(this).configured(resultCode == RESULT_OK)
     }
 }

@@ -5,6 +5,19 @@ import android.view.HapticFeedbackConstants
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import com.aether.launcher.system.WidgetHost
+import com.aether.launcher.system.Inbox
+import com.aether.launcher.system.Share
+import com.aether.launcher.data.LookGuide
+import com.aether.launcher.data.SetupCode
+import com.aether.launcher.data.Social
+import com.aether.launcher.ui.overlay.FriendsPanel
+import com.aether.launcher.ui.overlay.ImportSheet
+import androidx.activity.result.PickVisualMediaRequest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.aether.launcher.ui.home.HostedWidgets
+import com.aether.launcher.ui.home.WidgetPicker
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -27,6 +40,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -62,7 +76,16 @@ import com.aether.launcher.system.rememberBattery
 import com.aether.launcher.system.rememberNowPlaying
 import com.aether.launcher.data.Growth
 import com.aether.launcher.data.LifeSignals
+import com.aether.launcher.system.LocalBeat
+import com.aether.launcher.system.WeatherRepo
+import com.aether.launcher.ui.fx.WeatherSkin
+import com.aether.launcher.system.SoundBoard
+import com.aether.launcher.system.rememberBeat
 import com.aether.launcher.ui.buddy.BuddyHouse
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import androidx.compose.runtime.DisposableEffect
 import com.aether.launcher.ui.buddy.BuddyLook
 import com.aether.launcher.ui.buddy.BuddyMoments
 import com.aether.launcher.ui.buddy.BuddyPlatforms
@@ -142,12 +165,40 @@ fun LauncherScreen(vm: LauncherModel) {
     val material = look.material ?: Materials.LiquidChrome
     val textFamily = remember(settings.textFont) { textFamily(settings.textFont) }
     val haptics = remember { Haptics(context) }
+    val sounds = remember { SoundBoard(context) }
+    DisposableEffect(sounds) { onDispose { sounds.release() } }
+    LaunchedEffect(settings.sounds) { if (settings.sounds) sounds.start() }
+    var customTapSet by remember { mutableStateOf(sounds.hasCustomTap) }
+    var audioGranted by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+    }
+    val beat = rememberBeat(settings.beatSync && audioGranted)
+    val weatherRepo = remember { WeatherRepo(context) }
+    var weatherCity by remember { mutableStateOf(weatherRepo.city) }
+    var locationGranted by remember { mutableStateOf(weatherRepo.hasLocationPermission()) }
+    val weather by produceState(if (settings.weatherFx) weatherRepo.cached() else null, settings.weatherFx, weatherCity, locationGranted) {
+        if (!settings.weatherFx) {
+            value = null
+            return@produceState
+        }
+        while (true) {
+            value = weatherRepo.refresh() ?: value
+            delay(30 * 60_000L)
+        }
+    }
     val fx = remember { TouchFxState(density.density) }
     SideEffect {
         fx.style = settings.touchFx
         fx.metal = Triple(material.light, material.mid, material.dark)
         fx.crits = settings.crits
-        fx.onBurst = if (settings.richHaptics) haptics::tap else null
+        val rich = settings.richHaptics
+        fx.onBurst = { style, crit ->
+            if (rich) haptics.tap(style, crit)
+            sounds.tap(crit)
+        }
+        sounds.enabled = settings.sounds
+        sounds.voice = settings.voice
+        sounds.pack = settings.clickPack
         fx.pack = settings.clickPack
         fx.energy = look.energy
         fx.onPack = if (settings.richHaptics) haptics::pack else null
@@ -223,11 +274,114 @@ fun LauncherScreen(vm: LauncherModel) {
         } else {
             vm.onAppLaunched(app)
             life.appOpened(app.key, app.label, currentHour().toInt())
+            sounds.launch()
         }
     }
 
     val roleRequest = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         vm.onResumed()
+    }
+    val audioRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        audioGranted = granted
+        if (!granted) {
+            vm.updateSettings(vm.settings.value.copy(beatSync = false))
+            toast("Without the audio permission the buddy dances at a steady tempo instead")
+        }
+    }
+    LaunchedEffect(settings.beatSync) {
+        if (settings.beatSync && !audioGranted) audioRequest.launch(Manifest.permission.RECORD_AUDIO)
+    }
+    val locationRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        locationGranted = granted
+        if (granted) {
+            weatherRepo.city = ""
+            weatherCity = ""
+        } else {
+            toast("No problem. Type a city instead")
+        }
+    }
+    val tapSoundPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val problem = sounds.setCustomTap(uri)
+            customTapSet = sounds.hasCustomTap
+            toast(problem ?: if (settings.sounds) "Taps use your sound now" else "Saved. Turn on Sounds to hear it")
+        }
+    }
+    // Other apps' widgets on the first page.
+    val widgetHost = remember { WidgetHost.get(context) }
+    var widgetPicker by remember { mutableStateOf(false) }
+    lateinit var widgetStep: (WidgetHost.Next) -> Unit
+    val widgetBind = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        widgetStep(widgetHost.bound(res.resultCode == android.app.Activity.RESULT_OK))
+    }
+    widgetStep = { next ->
+        when (next) {
+            is WidgetHost.Next.Bind -> runCatching { widgetBind.launch(next.intent) }.onFailure { widgetStep(widgetHost.bound(false)) }
+            is WidgetHost.Next.Configure -> {
+                val activity = context as? android.app.Activity
+                // The result arrives in MainActivity, which finishes adding it.
+                if (activity == null || !widgetHost.configure(activity, next.id)) widgetStep(widgetHost.configured(true))
+                widgetPicker = false
+            }
+            WidgetHost.Next.Added -> {
+                widgetPicker = false
+                settingsOpen = false
+                toast("Widget added to your first page")
+            }
+            is WidgetHost.Next.Failed -> toast(next.why)
+        }
+    }
+    // Codes arriving from links, shared text, the clipboard or QR pictures.
+    var importing by remember { mutableStateOf<Social.Found?>(null) }
+    val incoming by Inbox.incoming.collectAsState()
+    LaunchedEffect(incoming) {
+        val text = incoming ?: return@LaunchedEffect
+        Inbox.incoming.value = null
+        val found = Social.find(text)
+        if (found == null) {
+            toast("No Aether code in that")
+        } else {
+            settingsOpen = false
+            life.houseOpen = false
+            importing = found
+        }
+    }
+    val scanPicture = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            val text = withContext(Dispatchers.Default) { Share.loadPicture(context, uri)?.let(Share::readQr) }
+            if (text == null) toast("Couldn't find a QR code in that picture") else Inbox.incoming.value = text
+        }
+    }
+    fun shareLook() {
+        val code = SetupCode.encode(settings)
+        runCatching {
+            Share.send(context, Share.lookCard(settings, code), "aether-look.png", "My Aether look: ${Social.link(code)}\nOr paste $code in Aether's settings.", "Share your look")
+        }.onFailure { toast("Couldn't share the card") }
+    }
+    fun inviteBuddy() {
+        val v = Social.Visit(settings.buddySpecies, settings.buddyArt, settings.personality, life.journal.stage, life.journal.worn, Share.myNameIndex(context))
+        val code = Social.visitCode(v)
+        runCatching {
+            Share.send(context, Share.visitCard(v, code, settings.theme), "aether-visit.png", "${v.name} the ${v.species.label} wants to visit! ${Social.link(code)}\nOr paste $code in Aether's settings.", "Send your buddy")
+        }.onFailure { toast("Couldn't share the card") }
+    }
+    fun lookAction(a: LookGuide.Action) {
+        when (a) {
+            is LookGuide.Action.Focus -> {
+                vm.setFocus(a.minutes)
+                settingsOpen = false
+                toast(if (focusApps.isEmpty()) "Focus is on. Long-press apps and tap Focus to choose what melts" else "Focus for ${a.minutes} min")
+            }
+            LookGuide.Action.EndFocus -> vm.setFocus(null)
+            is LookGuide.Action.Open -> {
+                val q = a.query.lowercase()
+                val app = apps.firstOrNull { it.label.lowercase() == q } ?: apps.firstOrNull { it.label.lowercase().startsWith(q) } ?: apps.firstOrNull { q in it.label.lowercase() }
+                if (app == null) toast("No app called \"${a.query}\"") else {
+                    settingsOpen = false
+                    launchApp(app, null)
+                }
+            }
+        }
     }
     val setAsDefault: () -> Unit = {
         if (isDefault) {
@@ -297,7 +451,12 @@ fun LauncherScreen(vm: LauncherModel) {
         }
     }
     LaunchedEffect(drawer) {
-        snapshotFlow { drawer.isOpen }.collect { if (it) vm.onDrawerOpened() }
+        snapshotFlow { drawer.isOpen }.collect {
+            if (it) {
+                vm.onDrawerOpened()
+                sounds.drawer()
+            }
+        }
     }
     // A tick the moment a pull to the left is far enough to open the swipe app.
     LaunchedEffect(pager) {
@@ -400,7 +559,13 @@ fun LauncherScreen(vm: LauncherModel) {
         life.names = crew.filterNotNull().map { it.first.label }
         val b = battery.value
         life.quiet = settings.quietHours && (hour >= 23 || hour < 7 || SystemActions.doNotDisturb(context))
+        sounds.quiet = life.quiet
+        val w = weather
         life.signals = LifeSignals(
+            raining = w?.sky?.wet == true,
+            sunny = w?.sky == com.aether.launcher.data.Sky.CLEAR && w.isDay,
+            cold = w != null && (w.tempC < 5f || w.sky == com.aether.launcher.data.Sky.SNOW),
+            hot = w != null && w.tempC > 28f,
             hour = hour.toInt(),
             playing = nowPlaying?.playing == true,
             charging = b.charging,
@@ -422,7 +587,7 @@ fun LauncherScreen(vm: LauncherModel) {
                     fx.banner("${e.name} grew into a ${Growth.stageNames[e.stage]}!", accent, 4f)
                 }
                 LifeEvent.Confetti -> fx.rain(Rain.CONFETTI, accent, 40)
-                is LifeEvent.Voice -> Unit
+                is LifeEvent.Voice -> sounds.speak(e.index, e.excited)
             }
         }
     }
@@ -463,6 +628,7 @@ fun LauncherScreen(vm: LauncherModel) {
         LocalShine provides shine,
         LocalMelted provides melted,
         LocalPlatforms provides platforms,
+        LocalBeat provides beat,
     ) {
         Box(
             Modifier
@@ -520,6 +686,7 @@ fun LauncherScreen(vm: LauncherModel) {
             DynamicBackground(palette, tilt)
             ScreenOverlay(settings.screenFx, palette, material, front = false)
             if (settings.notificationFx) NotificationWeather(notifications.values.sum(), palette, material)
+            if (settings.weatherFx) WeatherSkin(weather)
 
             // Home and Drip share one layer, so both recede and blur together behind the drawer
             // and drift together against the tilt.
@@ -529,7 +696,10 @@ fun LauncherScreen(vm: LauncherModel) {
                     val t = tilt.value
                     translationX = -t.x * 6.dp.toPx()
                     translationY = -t.y * 6.dp.toPx() - p * 48.dp.toPx()
-                    val s = 1f - 0.07f * p
+                    // On the real beat, the whole home screen gives a tiny pulse.
+                    time.value
+                    val pulse = beat?.level()?.let { 1f + 0.012f * it } ?: 1f
+                    val s = (1f - 0.07f * p) * pulse
                     scaleX = s
                     scaleY = s
                     alpha = 1f - 0.85f * p
@@ -555,6 +725,8 @@ fun LauncherScreen(vm: LauncherModel) {
                     onDateTap = { SystemActions.openCalendar(context) },
                     onDockPositioned = { dockCoords[0] = it },
                     nowPlaying = nowPlaying,
+                    weather = weather,
+                    widgets = { HostedWidgets(widgetHost) },
                     focusEndsAt = if (focusOn) focusUntil else 0L,
                     focusMelted = melted.size,
                     onFocusTap = { toast("Hold the puddle to end focus early") },
@@ -589,6 +761,8 @@ fun LauncherScreen(vm: LauncherModel) {
                                         night = hour < 6 || hour >= 20,
                                         playing = nowPlaying?.playing == true,
                                         hour = hour.toInt(),
+                                        sky = weather?.sky,
+                                        tempC = weather?.tempC,
                                         streak = j.streak,
                                         idleMin = life.awayMinutes,
                                         stage = if (i == 0 && settings.buddyLife) j.stage else 1,
@@ -596,7 +770,8 @@ fun LauncherScreen(vm: LauncherModel) {
                                         fit = if (i == 0 && settings.buddyLife) j.worn else null,
                                     )
                                 },
-                                dancing = { nowPlaying?.playing == true },
+                                dancing = { nowPlaying?.playing == true || beat?.hearing == true },
+                                beat = beat?.let { b -> { b.level() } },
                                 life = life,
                                 index = i,
                                 platforms = platforms,
@@ -705,6 +880,44 @@ fun LauncherScreen(vm: LauncherModel) {
                     vm.setFocus(minutes)
                     if (minutes != null) settingsOpen = false
                 },
+                weatherCity = weatherCity,
+                weatherNow = weather,
+                onWeatherCity = { c ->
+                    weatherRepo.city = c
+                    weatherCity = weatherRepo.city
+                },
+                onUseLocation = {
+                    if (weatherRepo.hasLocationPermission()) {
+                        weatherRepo.city = ""
+                        weatherCity = ""
+                        locationGranted = true
+                    } else {
+                        locationRequest.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                    }
+                },
+                customTapSet = customTapSet,
+                onPickTapSound = { runCatching { tapSoundPicker.launch(arrayOf("audio/*")) }.onFailure { toast("No file picker on this phone") } },
+                onClearTapSound = {
+                    sounds.clearCustomTap()
+                    customTapSet = false
+                },
+                onSaveChime = {
+                    sounds.start()
+                    val uri = sounds.saveChime()
+                    toast(if (uri != null) "Saved \"Aether chime\" to Notifications. Pick it in Sound settings" else "Saving sounds needs Android 10 or newer")
+                },
+                widgets = widgetHost.ids.map { id -> id to (widgetHost.info(id)?.let { widgetHost.label(it) } ?: "Widget") },
+                onAddWidget = { widgetPicker = true },
+                onRemoveWidget = widgetHost::remove,
+                onMoveWidget = widgetHost::move,
+                onLiveWallpaper = { if (!SystemActions.setLiveWallpaper(context)) toast("This phone has no live wallpaper picker") },
+                onLookAction = ::lookAction,
+                onShareCard = ::shareLook,
+                onScanPicture = {
+                    runCatching { scanPicture.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                        .onFailure { toast("No photo picker on this phone") }
+                },
+                onImportText = { Inbox.incoming.value = it },
             )
 
             BuddyHouse(
@@ -719,6 +932,37 @@ fun LauncherScreen(vm: LauncherModel) {
                 },
                 onDismiss = { life.houseOpen = false },
                 onToast = ::toast,
+                extra = {
+                    FriendsPanel(
+                        life = life,
+                        accent = palette.value.accent,
+                        onInvite = ::inviteBuddy,
+                        onGift = { code ->
+                            runCatching {
+                                Share.sendText(context, "A gift for your Aether buddy: ${Social.link(code)}\nOr paste $code in Aether's settings.", "Send the gift")
+                            }.onFailure { toast("Couldn't share the gift") }
+                        },
+                        onToast = ::toast,
+                    )
+                },
+            )
+
+            ImportSheet(
+                found = importing,
+                settings = settings,
+                life = life,
+                accent = palette.value.accent,
+                onApply = vm::updateSettings,
+                onDismiss = { importing = null },
+                onToast = ::toast,
+            )
+
+            WidgetPicker(
+                open = widgetPicker,
+                host = widgetHost,
+                accent = palette.value.accent,
+                onPick = { widgetStep(widgetHost.begin(it)) },
+                onDismiss = { widgetPicker = false },
             )
 
             TouchFxLayer(fx)

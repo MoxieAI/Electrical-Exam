@@ -4,4 +4,11 @@
     <string name="keyboard_name">Chrome Keys</string>
     <string name="keyboard_subtype">English (US)</string>
     <string name="nightstand_name">Aether Nightstand</string>
+    <string name="wallpaper_name">Aether sky</string>
+    <string name="wallpaper_description">Your Aether theme as a live wallpaper, with the weather and your buddy strolling along the bottom.</string>
+    <string name="widget_buddy_name">Aether buddy</string>
+    <string name="widget_buddy_description">Your buddy, its mood and your streak.</string>
+    <string name="widget_lava_name">Aether lava lamp</string>
+    <string name="widget_lava_description">A lava lamp that fills with your battery.</string>
+    <string name="import_name">Open in Aether</string>
 </resources>

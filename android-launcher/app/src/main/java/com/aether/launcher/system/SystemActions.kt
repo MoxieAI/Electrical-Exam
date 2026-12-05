@@ -161,4 +161,14 @@ object SystemActions {
         val f = context.getSystemService(android.app.NotificationManager::class.java).currentInterruptionFilter
         f != android.app.NotificationManager.INTERRUPTION_FILTER_ALL && f != android.app.NotificationManager.INTERRUPTION_FILTER_UNKNOWN
     }.getOrDefault(false)
+
+    /** Opens the live wallpaper preview for Aether sky, or the picker if that isn't offered. */
+    fun setLiveWallpaper(context: Context): Boolean {
+        val direct = Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+            .putExtra(android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, android.content.ComponentName(context, AetherWallpaper::class.java))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (runCatching { context.startActivity(direct) }.isSuccess) return true
+        val picker = Intent(android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching { context.startActivity(picker) }.isSuccess
+    }
 }

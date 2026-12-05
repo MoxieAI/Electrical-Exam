@@ -13,8 +13,8 @@ android {
         applicationId = "com.aether.launcher"
         minSdk = 26
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
     }
 
     buildTypes {
@@ -57,6 +57,8 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    // QR codes for share cards, made and read on the phone (no camera, no network).
+    implementation("com.google.zxing:core:3.5.4")
 
     // JVM UI tests: Robolectric renders the real Compose UI to PNG screenshots.
     testImplementation(composeBom)

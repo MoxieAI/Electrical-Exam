@@ -334,6 +334,34 @@ class BuddyLife internal constructor(
         return true
     }
 
+    /** Takes a fit and/or beads out of the closet for a gift code. Returns a problem, or null. */
+    fun packGift(fit: Fit?, beads: Int): String? {
+        if (fit == null && beads <= 0) return "Pick a fit or some beads to send"
+        if (fit != null && fit !in journal.owned) return "You don't have a ${fit.label.lowercase()} to give"
+        if (beads > journal.beads) return "You have ${journal.beads} beads"
+        val worn = if (journal.worn == fit) null else journal.worn
+        val what = listOfNotNull(fit?.label?.lowercase()?.let { "a $it" }, if (beads > 0) "$beads beads" else null).joinToString(" and ")
+        update(
+            journal.copy(owned = if (fit != null) journal.owned - fit else journal.owned, worn = worn, beads = journal.beads - beads)
+                .remember(System.currentTimeMillis(), "Wrapped up $what as a gift"),
+        )
+        return null
+    }
+
+    /** Opens a gift code. Returns what to say. */
+    fun openGift(g: com.aether.launcher.data.Social.Gift, code: String): String {
+        if (code in journal.redeemed) return "This gift was already opened on this phone"
+        val now = System.currentTimeMillis()
+        update(
+            journal.copy(
+                owned = if (g.fit != null) journal.owned + g.fit else journal.owned,
+                beads = journal.beads + g.beads,
+                redeemed = journal.redeemed + code,
+            ).remember(now, "A friend sent ${g.label}"),
+        )
+        return "A friend sent ${g.label}!"
+    }
+
     fun hostVisitor(v: com.aether.launcher.data.Visitor) =
         update(journal.copy(visitor = v, cards = if (v.species in journal.cards) journal.cards else journal.cards + (v.species to System.currentTimeMillis())).remember(System.currentTimeMillis(), "${v.name} came to visit"))
 

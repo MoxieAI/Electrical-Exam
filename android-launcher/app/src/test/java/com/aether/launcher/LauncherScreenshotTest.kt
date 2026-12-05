@@ -35,6 +35,11 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
@@ -233,7 +238,7 @@ class LauncherScreenshotTest {
         show()
         advance(1500) // let Drip drop in and settle on the dock
         snap("12-buddy-idle")
-        compose.onNodeWithContentDescription("Drip, your buddy").performTouchInput { click() }
+        compose.onNodeWithContentDescription("Drip, your buddy", substring = true).performTouchInput { click() }
         advance(180)
         snap("13-buddy-jump")
     }
@@ -242,14 +247,14 @@ class LauncherScreenshotTest {
     fun buddyCanBeThrown() {
         show()
         advance(1500)
-        compose.onNodeWithContentDescription("Drip, your buddy").performTouchInput {
+        compose.onNodeWithContentDescription("Drip, your buddy", substring = true).performTouchInput {
             swipe(center, Offset(center.x - 120f, center.y - 500f), durationMillis = 120)
         }
         advance(220)
         snap("14-buddy-thrown")
         advance(2500)
         // It lands back on the dock, and taps still reach the home screen.
-        compose.onNodeWithContentDescription("Drip, your buddy").assertExists()
+        compose.onNodeWithContentDescription("Drip, your buddy", substring = true).assertExists()
     }
 
     @Test
@@ -716,6 +721,63 @@ class LauncherScreenshotTest {
             advance(900)
         }
         snap("53-settings-reactions-buddy")
+    }
+
+    @Test
+    fun lookGuideUnderstandsPlainWords() {
+        show()
+        compose.onRoot().performTouchInput { longClick(Offset(width * 0.5f, height * 0.4f)) }
+        advance(1200)
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("cozy and pixel frog")
+        compose.onAllNodes(hasSetTextAction())[0].performImeAction()
+        advance(1500)
+        val s = model.settings.value
+        org.junit.Assert.assertEquals(com.aether.launcher.data.ThemeMode.LAVA_LAMP, s.theme)
+        org.junit.Assert.assertEquals(BuddySpecies.TOXIE, s.buddySpecies)
+        org.junit.Assert.assertEquals(BuddyArt.PIXEL, s.buddyArt)
+        snap("62-look-guide")
+    }
+
+    @Test
+    fun codesFromLinksOpenTheImportSheet() {
+        show()
+        val theirs = com.aether.launcher.data.Preset.ROSE_GOLD.applyTo(LauncherSettings()).copy(buddySpecies = BuddySpecies.AXO, buddyArt = BuddyArt.CLAY)
+        com.aether.launcher.system.Inbox.incoming.value = "look at my setup " + com.aether.launcher.data.Social.link(com.aether.launcher.data.SetupCode.encode(theirs))
+        advance(1500)
+        snap("63-import-look")
+        // Take just the buddy: the icons stay as they were.
+        compose.onAllNodesWithText("Take")[3].performClick()
+        advance(800)
+        org.junit.Assert.assertEquals(BuddySpecies.AXO, model.settings.value.buddySpecies)
+        org.junit.Assert.assertEquals(LauncherSettings().material, model.settings.value.material)
+
+        val visit = com.aether.launcher.data.Social.Visit(BuddySpecies.KIT, BuddyArt.FELT, Personality.entries[1], 2, Fit.HEADPHONES, 12)
+        com.aether.launcher.system.Inbox.incoming.value = com.aether.launcher.data.Social.visitCode(visit)
+        advance(1500)
+        snap("64-import-visit")
+    }
+
+    @Test
+    fun buddyHouseFriends() {
+        val journal = BuddyJournal(xp = 300, beads = 47, owned = setOf(Fit.SHADES, Fit.BEANIE, Fit.CROWN, Fit.HEADPHONES), worn = Fit.CROWN)
+        val life = previewLife(journal)
+        compose.setContent {
+            AetherLook(LauncherSettings()) {
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF2A2F45), Color(0xFF0C0D14))))) {
+                    BuddyHouse(
+                        open = true, life = life, species = BuddySpecies.DRIP, art = BuddyArt.CHROME, personality = Personality.HYPE_MAN,
+                        accent = Color(0xFF5CFFD0), habitLabel = null, onDismiss = {}, onToast = {},
+                        extra = { com.aether.launcher.ui.overlay.FriendsPanel(life, Color(0xFF5CFFD0), onInvite = {}, onGift = {}, onToast = {}) },
+                    )
+                }
+            }
+        }
+        advance(1500)
+        repeat(4) {
+            compose.onRoot().performTouchInput { swipe(Offset(width * 0.5f, height * 0.9f), Offset(width * 0.5f, height * 0.3f), durationMillis = 250) }
+            advance(700)
+        }
+        snap("65-buddy-friends")
     }
 
     /** The bottom of the screen, where the buddy sits on the dock, at half size. */

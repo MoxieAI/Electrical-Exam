@@ -3,35 +3,36 @@
 These ideas build on your *Chrome Launcher* idea book; I left out what it already covers.
 Each one is rated by how hard it is to build on top of this code.
 
-## Status: what's built (version 0.3)
+## Status: what's built (version 0.4)
 
-From the Blueprint (version 0.3):
+New in 0.4, finishing the Blueprint:
 - **Done:**
-  - Icon studio: 19 materials, 10 tile shapes, 24 stackable effects, 16 motions, and 6
-    label styles in 3 sizes.
-  - The mood dial, per-app materials, use-shine and gravity.
-  - 14 click packs with hold-to-charge, double-tap moves, crits and their own haptics.
-  - Pinch gestures and 18 tap styles.
-  - 16 backgrounds, 18 screen overlays, 13 clock styles and a dripping colon.
-  - 5 dock styles, 5 drawer layouts, 16 presets and Surprise me.
-  - Phone reactions: charger, 100%, low battery, unlock, late night, installs and
-    uninstalls, airplane mode, headphones and shake.
-  - Contact signatures (VIPs) and keyword reactions, read in memory only.
-  - Vibe from the song: album color, a now-playing chip and a dancing buddy.
-  - Focus puddle: distracting apps melt during focus.
-  - 12 buddies in 7 art styles, with live portraits in settings.
-  - Chrome Keys, a working keyboard with the buddy on the space bar.
-  - Nightstand mode, as Android's screen saver.
-  - Version 3 share codes that carry all of the above.
+  - All 88 buddies in 12 series and 21 art styles; props follow the style.
+  - Buddy life: six needs, 10 personalities, free will over 69 activities, freedom
+    levels, a crew of three, growing up through four stages, streaks, adventures with
+    souvenirs, rare moments, memory, and the Buddy House with care, closet, fit shop,
+    log and cards.
+  - Sounds made on the phone, buddy voices, your own tap sound, the Aether chime as a
+    notification sound, and quiet hours.
+  - Real beat sync with the audio permission (loudness only, in memory).
+  - Real weather from Open-Meteo, on the glass and on the buddies.
+  - Aether sky live wallpaper; hosting other apps' widgets; buddy and lava lamp widgets.
+  - Social without a server: share cards with QR codes, links, scan from a picture,
+    take one layer of a look, buddy visits and gift codes.
+  - The look guide: plain words and a few commands, with Undo.
 - **Not built, and why:**
-  - The other 75 buddies, 13 art styles and Rive animation: each buddy is drawn in
-    code, so they come a few at a time.
-  - Buddy needs, free will, adventures, souvenirs, visits and evolutions: next, once the
-    cast is settled.
-  - Social features and the AI studio guide: both need a server.
-  - Song beat sync: Android only shares audio with apps allowed to record it, so the
-    dance runs at a fixed tempo.
-  - Custom sounds, live wallpaper, home-screen widgets and real weather.
+  - Rive animation: buddies are drawn in code so they can take any art style; a Rive
+    file would be one fixed drawing.
+  - Live social (friend lists, seeing a friend's buddy in real time): needs a server.
+  - A look guide that understands any sentence: needs a language model, on a server or
+    a large one on the phone. This one is rules.
+
+From the Blueprint (version 0.3): the icon studio (19 materials, 10 tile shapes, 24
+stackable effects, 16 motions, 6 label styles), the mood dial, per-app materials,
+use-shine and gravity, 14 click packs, pinch gestures and 18 tap styles, 16
+backgrounds, 18 screen overlays, 13 clock styles, 5 dock styles, 5 drawer layouts, 16
+presets, phone reactions, VIPs and keyword reactions, vibe from the song, the focus
+puddle, Chrome Keys, nightstand mode and share codes.
 
 From idea book 2 and your earlier messages (version 0.2): 10 presets, 13 clock fonts,
 11 text fonts, crits and combos, notification weather with drip badges, rich haptics,

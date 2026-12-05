@@ -23,8 +23,8 @@ import kotlin.math.floor
 import kotlin.math.sin
 import kotlin.random.Random
 
-private class Star(val x: Float, val y: Float, val radius: Float, val phase: Float, val speed: Float, val bright: Float)
-private class Mote(val x: Float, val y: Float, val size: Float, val speed: Float, val sway: Float)
+internal class Star(val x: Float, val y: Float, val radius: Float, val phase: Float, val speed: Float, val bright: Float)
+internal class Mote(val x: Float, val y: Float, val size: Float, val speed: Float, val sway: Float)
 
 /**
  * The living home-screen sky, in three parallax depths:
@@ -36,96 +36,96 @@ private class Mote(val x: Float, val y: Float, val size: Float, val speed: Float
 @Composable
 fun DynamicBackground(palette: State<Palette>, tilt: State<Offset>, modifier: Modifier = Modifier) {
     val time = LocalAnimTime.current
-    val stars = remember {
-        val r = Random(7)
-        List(120) {
-            Star(r.nextFloat(), r.nextFloat(), 0.5f + r.nextFloat() * 1.3f, r.nextFloat() * 6.28f, 0.6f + r.nextFloat() * 2.2f, 0.4f + r.nextFloat() * 0.6f)
-        }
+    val sky = remember { SkyAssets() }
+    Canvas(modifier.fillMaxSize()) { drawSky(sky, time.value, palette.value, tilt.value) }
+}
+
+/** The stars, motes and scratch path the sky reuses every frame. */
+class SkyAssets {
+    internal val stars = Random(7).let { r ->
+        List(120) { Star(r.nextFloat(), r.nextFloat(), 0.5f + r.nextFloat() * 1.3f, r.nextFloat() * 6.28f, 0.6f + r.nextFloat() * 2.2f, 0.4f + r.nextFloat() * 0.6f) }
     }
-    val motes = remember {
-        val r = Random(11)
+    internal val motes = Random(11).let { r ->
         List(28) { Mote(r.nextFloat(), r.nextFloat(), 1.2f + r.nextFloat() * 2.4f, 0.012f + r.nextFloat() * 0.03f, r.nextFloat() * 6.28f) }
     }
-    val path = remember { Path() }
+    internal val path = Path()
+}
 
-    Canvas(modifier.fillMaxSize()) {
-        val t = time.value
-        val p = palette.value
-        val tl = tilt.value
-        val w = size.width
-        val h = size.height
+/** Draws the whole sky; shared by the home screen and the live wallpaper. */
+fun DrawScope.drawSky(sky: SkyAssets, t: Float, p: Palette, tl: Offset) {
+    val w = size.width
+    val h = size.height
 
-        // Sky
-        val skyAlpha = 1f - p.wallpaper
-        if (skyAlpha > 0.01f) {
-            drawRect(
-                Brush.verticalGradient(listOf(p.skyTop, lerp(p.skyTop, p.skyBottom, 0.55f), p.skyBottom)),
-                alpha = skyAlpha,
-            )
-        }
-        if (p.wallpaper > 0.01f) drawRect(Color.Black, alpha = 0.2f * p.wallpaper)
-
-        // Far layer
-        val far = Offset(tl.x * 10.dp.toPx(), tl.y * 10.dp.toPx())
-        if (p.stars > 0.01f) {
-            for (s in stars) {
-                val twinkle = 0.5f + 0.5f * sin(t * s.speed + s.phase)
-                val alpha = p.stars * s.bright * (0.25f + 0.75f * twinkle) * (1f - s.y * 0.7f)
-                drawCircle(
-                    Color.White,
-                    radius = s.radius * density * 0.7f,
-                    center = Offset(s.x * w, s.y * h * 0.8f) + far,
-                    alpha = alpha.coerceIn(0f, 1f),
-                )
-            }
-            drawShootingStar(t, p.stars, far)
-        }
-        if (p.aurora > 0.01f) drawAurora(path, t, p, far)
-        if (p.galaxy > 0.01f) drawGalaxy(stars, t, p, far)
-        if (p.warp > 0.01f) drawWarp(stars, t, p)
-        if (p.matrix > 0.01f) drawCodeRain(t, p)
-
-        // Mid layer
-        val mid = Offset(tl.x * 22.dp.toPx(), tl.y * 22.dp.toPx())
-        val glows = arrayOf(p.glow1, p.glow2, p.glow3)
-        val glowAlpha = 0.36f * (1f - 0.55f * p.wallpaper)
-        for (i in 0 until 3) {
-            val c = Offset(
-                w * (0.5f + 0.4f * sin(t * (0.045f + 0.013f * i) + i * 2.1f)),
-                h * (0.58f + 0.3f * cos(t * (0.037f + 0.011f * i) + i * 1.3f)),
-            ) + mid
-            val r = w * (0.62f + 0.12f * sin(t * 0.21f + i))
-            drawCircle(
-                Brush.radialGradient(listOf(glows[i].copy(alpha = glowAlpha), glows[i].copy(alpha = 0f)), center = c, radius = r),
-                radius = r,
-                center = c,
-            )
-        }
-
-        if (p.grid > 0.01f) drawGrid(t, p, mid)
-        if (p.lava > 0.01f) drawLavaLamp(t, p, mid)
-        if (p.liquid > 0.01f) drawLiquidChrome(t, p, tl)
-        if (p.rgb > 0.01f) drawRgbWave(t, p)
-
-        // Near layer
-        val near = Offset(tl.x * 36.dp.toPx(), tl.y * 36.dp.toPx())
-        for (m in motes) {
-            val y = (((m.y - t * m.speed) % 1f) + 1f) % 1f
-            val x = m.x + 0.02f * sin(t * 0.8f + m.sway)
-            val fade = sin(y * PI).toFloat()
-            drawCircle(
-                p.accent,
-                radius = m.size * density,
-                center = Offset(x * w, y * h) + near,
-                alpha = 0.32f * fade,
-            )
-        }
-
-        // Keep the dock legible over bright themes.
+    // Sky
+    val skyAlpha = 1f - p.wallpaper
+    if (skyAlpha > 0.01f) {
         drawRect(
-            Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.32f)), startY = h * 0.68f, endY = h),
+            Brush.verticalGradient(listOf(p.skyTop, lerp(p.skyTop, p.skyBottom, 0.55f), p.skyBottom)),
+            alpha = skyAlpha,
         )
     }
+    if (p.wallpaper > 0.01f) drawRect(Color.Black, alpha = 0.2f * p.wallpaper)
+
+    // Far layer
+    val far = Offset(tl.x * 10.dp.toPx(), tl.y * 10.dp.toPx())
+    if (p.stars > 0.01f) {
+        for (s in sky.stars) {
+            val twinkle = 0.5f + 0.5f * sin(t * s.speed + s.phase)
+            val alpha = p.stars * s.bright * (0.25f + 0.75f * twinkle) * (1f - s.y * 0.7f)
+            drawCircle(
+                Color.White,
+                radius = s.radius * density * 0.7f,
+                center = Offset(s.x * w, s.y * h * 0.8f) + far,
+                alpha = alpha.coerceIn(0f, 1f),
+            )
+        }
+        drawShootingStar(t, p.stars, far)
+    }
+    if (p.aurora > 0.01f) drawAurora(sky.path, t, p, far)
+    if (p.galaxy > 0.01f) drawGalaxy(sky.stars, t, p, far)
+    if (p.warp > 0.01f) drawWarp(sky.stars, t, p)
+    if (p.matrix > 0.01f) drawCodeRain(t, p)
+
+    // Mid layer
+    val mid = Offset(tl.x * 22.dp.toPx(), tl.y * 22.dp.toPx())
+    val glows = arrayOf(p.glow1, p.glow2, p.glow3)
+    val glowAlpha = 0.36f * (1f - 0.55f * p.wallpaper)
+    for (i in 0 until 3) {
+        val c = Offset(
+            w * (0.5f + 0.4f * sin(t * (0.045f + 0.013f * i) + i * 2.1f)),
+            h * (0.58f + 0.3f * cos(t * (0.037f + 0.011f * i) + i * 1.3f)),
+        ) + mid
+        val r = w * (0.62f + 0.12f * sin(t * 0.21f + i))
+        drawCircle(
+            Brush.radialGradient(listOf(glows[i].copy(alpha = glowAlpha), glows[i].copy(alpha = 0f)), center = c, radius = r),
+            radius = r,
+            center = c,
+        )
+    }
+
+    if (p.grid > 0.01f) drawGrid(t, p, mid)
+    if (p.lava > 0.01f) drawLavaLamp(t, p, mid)
+    if (p.liquid > 0.01f) drawLiquidChrome(t, p, tl)
+    if (p.rgb > 0.01f) drawRgbWave(t, p)
+
+    // Near layer
+    val near = Offset(tl.x * 36.dp.toPx(), tl.y * 36.dp.toPx())
+    for (m in sky.motes) {
+        val y = (((m.y - t * m.speed) % 1f) + 1f) % 1f
+        val x = m.x + 0.02f * sin(t * 0.8f + m.sway)
+        val fade = sin(y * PI).toFloat()
+        drawCircle(
+            p.accent,
+            radius = m.size * density,
+            center = Offset(x * w, y * h) + near,
+            alpha = 0.32f * fade,
+        )
+    }
+
+    // Keep the dock legible over bright themes.
+    drawRect(
+        Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.32f)), startY = h * 0.68f, endY = h),
+    )
 }
 
 /** A two-armed spiral galaxy turning slowly behind the icons. */

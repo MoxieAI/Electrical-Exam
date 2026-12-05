@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -83,6 +85,8 @@ fun HomeLayer(
     modifier: Modifier = Modifier,
     onDockPositioned: (LayoutCoordinates) -> Unit = {},
     nowPlaying: NowPlaying? = null,
+    weather: com.aether.launcher.data.WeatherNow? = null,
+    widgets: @Composable () -> Unit = {},
     focusEndsAt: Long = 0L,
     focusMelted: Int = 0,
     onFocusTap: () -> Unit = {},
@@ -124,7 +128,11 @@ fun HomeLayer(
                                             drippingColon = settings.drippingColon,
                                         )
                                         NowPlayingChip(nowPlaying, { palette.value.accent }, Modifier.padding(horizontal = 24.dp))
-                                        Spacer(Modifier.weight(1f))
+                                        if (weather != null) {
+                                            com.aether.launcher.ui.fx.WeatherChip(weather, palette.value.accent, Modifier.padding(start = 24.dp, top = 6.dp))
+                                        }
+                                        // Added widgets fill the space between the clock and the apps, scrolling if there are many.
+                                        Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 10.dp)) { widgets() }
                                         AppGrid(apps, 0, settings, appear, onLaunch, onLongPress)
                                     }
                                 } else {

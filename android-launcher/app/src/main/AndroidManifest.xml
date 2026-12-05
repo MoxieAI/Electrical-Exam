@@ -7,6 +7,12 @@
     <!-- Swipe down on the home screen to open the notification shade. -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Beat sync only: lets the Visualizer measure the loudness of what's playing. Asked for at runtime. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Weather effects only: the forecast comes from Open-Meteo for a city you type or your rough location. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <!-- Package visibility (Android 11+): a launcher needs to see every launchable app. -->
     <queries>
@@ -81,6 +87,77 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </service>
+
+        <!-- Opens Aether codes from links (aether://look/…, visit/…, gift/…) and from text
+             shared to Aether, then hands them to the home screen. Shows nothing itself. -->
+        <activity
+            android:name=".ImportActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/import_name"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="aether" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <!-- Hands share cards to other apps. Only the cache's share folder is exposed. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- Aether sky: the live wallpaper. Only runs when picked in the wallpaper picker. -->
+        <service
+            android:name=".system.AetherWallpaper"
+            android:exported="true"
+            android:label="@string/wallpaper_name"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/wallpaper" />
+        </service>
+
+        <!-- Aether's own home-screen widgets, for any launcher. -->
+        <receiver
+            android:name=".system.BuddyWidget"
+            android:exported="false"
+            android:label="@string/widget_buddy_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/buddy_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".system.LavaWidget"
+            android:exported="false"
+            android:label="@string/widget_lava_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lava_widget_info" />
+        </receiver>
 
         <!-- Chrome Keys: the keyboard. Off until the user turns it on in Settings. -->
         <service

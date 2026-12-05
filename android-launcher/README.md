@@ -48,9 +48,23 @@ liquid-chrome board.
 |---|---|---|---|
 | ![](docs/nightstand.jpg) | ![](docs/drawer-list.jpg) | ![](docs/drawer-orbit.jpg) | ![](docs/settings-packs.jpg) |
 
-| 12 buddies and 7 art styles | Settings: reactions and buddy |
+| Settings: reactions and buddy |
+|---|
+| ![](docs/settings-buddy.jpg) |
+
+**New in 0.4**
+
+| 88 buddies in 12 series | 21 art styles | Things buddies do on their own | The Buddy House |
+|---|---|---|---|
+| ![](docs/buddies.jpg) | ![](docs/buddy-art.jpg) | ![](docs/buddy-activities.jpg) | ![](docs/buddy-house.jpg) |
+
+| Look guide: "cozy and pixel frog" | A friend's look: take one layer | A buddy visit | Visits and gifts |
+|---|---|---|---|
+| ![](docs/look-guide.jpg) | ![](docs/import-look.jpg) | ![](docs/import-visit.jpg) | ![](docs/buddy-friends.jpg) |
+
+| Live wallpaper (rain, snow, sunrise) and widgets: buddy, lava lamp battery | Share cards with a QR (scanned back in the tests) |
 |---|---|
-| ![](docs/buddies.jpg) | ![](docs/settings-buddy.jpg) |
+| ![](docs/wallpaper-widgets.jpg) | ![](docs/share-cards.jpg) |
 
 These screenshots come from the real UI running in the JVM screenshot tests with stand-in
 apps. On a phone, your own apps' icons appear. The test renderer draws color fonts such as
@@ -58,6 +72,85 @@ Honk (the Molten clock) without their color layers; phones on Android 13+ show t
 full color.
 
 ## What's in it
+
+### New in 0.4: buddies that live, and everything that needed a server
+
+**The whole cast.** 88 buddies in 12 series (Chrome Crew, After Hours, Snack Pack, Y2K
+Relics, Critters, Mythics, Space Station, Job Site, Locker Room, Spooky Season, Meme Lords,
+Originals), each drawn in code, in 21 art styles: liquid chrome, flat cartoon, pixel 8-bit,
+neon line, sticker doodle, claymation, holo card, inflated Y2K, felt plushie, crochet,
+rubber hose, chibi anime, low-poly vapor, gummy glass, graffiti, origami, ASCII terminal,
+stained glass, tattoo flash, comic halftone and shadow. Any buddy in any style. Their props
+are drawn by the same style pen, so a pixel buddy's guitar is pixel too.
+
+**Buddy life** (Settings → Buddy → Buddy life).
+- **Needs:** energy, fun, social, curiosity, tidy and snack drain over the day (energy
+  faster at night, tidy faster with a pile of notifications; the charger is a snack) and
+  come back with what they do.
+- **Free will:** whenever it's free, a buddy scores 69 activities against its needs, its
+  personality, the time, the weather, the music and its crewmates, then rolls dice among
+  the best few. Naps, guitar, yoga, juggling, skateboarding, reading, fishing, selfies,
+  painting, stargazing, building sandcastles, a pillow fight with a crewmate…
+- **10 personalities** (Hype Man, Roaster, Zen Monk, Drama Queen, Coach, Conspiracy Guy,
+  Butler, Chaos Gremlin, Shy, Grandpa) with their own favorite things and lines.
+- **Freedom:** free roam (climbs onto the icons and the clock), chill (stays on the dock),
+  stay home or asleep. Up to **three buddies** live together and play together.
+- **Growing up:** XP from days together turns a Baby into a Kid, a Teen and a Legend; each
+  stage is a little bigger and gets more detail. Daily streaks.
+- **Adventures:** leave the phone for half an hour or more and your buddy may go somewhere
+  ("the sock drawer", "a ramen stand") and come back with a story, a trinket, beads or a fit.
+- **Rare moments:** a balloon floats by, a butterfly lands on its head, a parade, a UFO, a
+  meteor shower, and the occasional shiny day.
+- **It notices you:** which app you open at this hour, the streak, inbox zero.
+- **The Buddy House:** hold your buddy and let go. Its stage and XP, needs with quick care
+  (feed, play, tuck in, tidy), the closet and fit shop (16 fits bought with Chrome Beads
+  you earn, never with money), the adventure log, its memory, and a card for every buddy
+  that has lived with you or visited.
+
+**Sounds, voices and the real beat.**
+- Tiny synth sounds for taps (they change with the click pack), launches, the drawer and
+  the buddies, all generated on the phone. Off by default; silent on silent, during
+  Do Not Disturb and in quiet hours (11 pm to 7 am).
+- Buddy voices: beeps, gibberish, whistles or silent. Crewmates sound a little lower.
+- **Your own tap sound** from any short audio file, and **save the Aether chime** as a
+  notification sound.
+- **Beat sync:** with the audio permission, Aether measures how loud the music playing is
+  (in memory, never the microphone), finds the beat and its tempo, and buddies dance and
+  the screen pulses on it. Without the permission it falls back to a steady tempo.
+
+**Real weather** (Settings → Weather). Rain runs down the glass, snow falls, frost
+creeps in from the corners, fog drifts, storms flash, heat shimmers, and buddies put on
+beanies or hold umbrellas. A chip under the clock shows the temperature. Forecasts come
+from Open-Meteo: free, no account, location rounded to about a kilometer, fetched every 30
+minutes at most. Type a city instead if you don't want to share location.
+
+**Live wallpaper and widgets.**
+- **Aether sky** is a live wallpaper: your theme's animated sky, the weather and your buddy
+  strolling along the bottom (tap it and it jumps), so it carries on behind apps and on
+  the lock screen. Settings → Widgets and wallpaper → Set Aether sky as wallpaper.
+- **Other apps' widgets** on your first page, between the clock and the apps. Add a widget
+  shows every widget on the phone grouped by app, with Android's own permission and
+  setup steps. Reorder or remove them in Settings.
+- **Two Aether widgets for any launcher:** your buddy (mood, stage, streak and beads), and a
+  lava lamp that fills with your battery (green while charging, red when low).
+
+**The look guide.** At the top of settings, type what you want: "make it gold", "cozy",
+"cute pink", "cyberpunk", "pixel frog", "neon axolotl buddy", "calmer", "no sparkles",
+"gold and no drips", "surprise me". It also takes commands: "focus 25", "focus for 2
+hours", "hide games till 5", "open music". It says what it changed, with Undo. It's
+rules, not an AI model: it knows every option by name, plus colors, vibes and a few
+hundred words, so it works instantly and offline.
+
+**Social, without a server.** Everything travels as a short code in any chat, as a link
+(`aether://…`) or as a QR picture.
+- **Share a card:** a picture of your look with your buddy and a QR code. A friend scans it
+  from their photos (Settings → Share → Scan a picture), opens the link, or pastes the
+  code, then takes **everything, just the icons, just the world, or just the buddy**.
+- **Buddy visits:** send your buddy (as it is now: species, style, stage, fit and a name)
+  and it hangs out with your friend's crew for two hours and goes in their card collection.
+- **Gifts:** wrap a fit and some beads from your closet into a gift code. It leaves your
+  closet when you make it, and opens once per phone.
+- Text shared to Aether from any app is checked for codes too.
 
 ### New in 0.3: the Blueprint
 
@@ -324,6 +417,15 @@ share codes (every icon effect, pack, dock and buddy round-trips; old-format cod
 typo detection), keyword matching, the keyboard (typing and delete) and the focus
 puddle (a melted app won't open with a tap).
 
+New in 0.4: visit and gift codes (every buddy round-trips, typos are caught), taking one
+layer of a look, the look guide (colors, vibes, buddies, toggles, "till 5" at different
+times of day), the buddy's brain (a worn-out buddy rests; it never does what its freedom
+setting forbids), growth and streaks, adventures, saving the journal, the synth's WAV
+files, the beat detector finding 120 BPM, and the weather parser. The share cards are
+drawn, then their QR codes are read back out of the picture and decoded. The live
+wallpaper and widgets are drawn the same way the services draw them. UI tests type into
+the look guide, open a link with a code, take one layer and open the Buddy House.
+
 ## Code map
 
 | Path | What |
@@ -337,7 +439,18 @@ puddle (a melted app won't open with a tap).
 | `system/Notifications.kt` | Counting notifications per app, VIP and keyword reactions |
 | `ui/components/ChromeTile.kt` | Chrome material rendering, drips, sparkles |
 | `ui/components/AppIcon.kt` | Icon motion, press feel, shockwave hop |
-| `ui/buddy/DripBuddy.kt` | The buddies: behavior, physics, species and art styles |
+| `ui/buddy/DripBuddy.kt` | A buddy on screen: gestures, physics, platforms, activities |
+| `ui/buddy/Cast.kt`, `ui/buddy/Pen.kt` | The 88 buddies and the art-style pen that draws them |
+| `ui/buddy/Activities.kt` | Poses and props for the 69 activities |
+| `data/BuddyLife.kt`, `data/BuddyJournal.kt` | Needs, personality, the brain, growth, adventures, memory |
+| `ui/buddy/Life.kt`, `ui/buddy/BuddyHouse.kt` | Buddy life at runtime and the Buddy House |
+| `ui/buddy/OffScreen.kt` | Drawing buddies and skies outside Compose (wallpaper, widgets, cards) |
+| `system/Synth.kt`, `system/Sounds.kt`, `system/Beat.kt` | Sounds, voices, beat detection |
+| `system/Weather.kt`, `data/WeatherData.kt`, `ui/fx/WeatherSkin.kt` | Real weather |
+| `system/AetherWallpaper.kt`, `system/AetherWidgets.kt` | Live wallpaper and Aether's widgets |
+| `system/WidgetHost.kt`, `ui/home/Widgets.kt` | Hosting other apps' widgets |
+| `data/LookGuide.kt` | The look guide |
+| `data/Social.kt`, `system/Share.kt`, `ui/overlay/SocialUi.kt` | Codes, QR cards, imports, visits and gifts |
 | `ui/components/IconFx.kt` | Tile shapes and the stackable icon effects |
 | `ui/overlay/AppStylePicker.kt` | Per-app material |
 | `ui/drawer/MoreLayouts.kt` | List and orbit drawers |
@@ -360,11 +473,18 @@ lambdas, so animating never recomposes the UI.
 
 ## Not done yet
 
-- Dragging icons to rearrange them; for now, Pin and Move page place apps.
-- Widgets, folders, icon packs and hidden apps.
-- From the Blueprint, not built: the other 75 of the 87 buddies, the remaining 13 art
-  styles and Rive animation; buddy needs, free will, adventures and visits; social
-  features; the AI studio guide ("Hey Drip, make it toxic"); custom sounds; live
-  wallpaper and home-screen widgets; real weather; the beat of the song (Android only
-  shares audio with apps that can record it, so the dance runs at a fixed tempo).
+- Dragging icons and widgets to rearrange them; for now, Pin and Move page place apps and
+  widgets stack in the order you add them (move them up in Settings).
+- Folders, icon packs and hidden apps.
+- **Rive animation: skipped on purpose.** Rive plays animations made in the Rive editor,
+  and every buddy here is drawn in code so it can take any of the 21 art styles. A Rive
+  buddy would be one fixed drawing in one style. Buddies animate with the same shared
+  frame clock as everything else instead.
+- **No online accounts.** Visits and gifts move by code, so there's no live chat, no
+  friend list and no seeing a friend's buddy in real time. A gift code is checked on the
+  phone that opens it, so it opens once per phone, not once in the world.
+- **The look guide is rules, not AI.** It understands the words it was taught (every
+  option's name, colors, vibes, a few commands), not any sentence. A real language model
+  would need a server or a large on-device model.
+- Weather needs the internet (Open-Meteo); everything else works offline.
 - Tested on the JVM only so far, not yet on a physical phone.
