@@ -99,6 +99,8 @@ fun DynamicBackground(palette: State<Palette>, tilt: State<Offset>, modifier: Mo
             )
         }
 
+        if (p.grid > 0.01f) drawGrid(t, p, mid)
+
         // Near layer
         val near = Offset(tl.x * 36.dp.toPx(), tl.y * 36.dp.toPx())
         for (m in motes) {
@@ -186,4 +188,53 @@ private fun DrawScope.drawShootingStar(t: Float, strength: Float, shift: Offset)
         cap = StrokeCap.Round,
     )
     drawCircle(Color.White, radius = 2.2.dp.toPx(), center = head, alpha = alpha)
+}
+
+/** A Y2K perspective grid rolling toward you across the bottom of the screen. */
+private fun DrawScope.drawGrid(t: Float, p: Palette, shift: Offset) {
+    val w = size.width
+    val h = size.height
+    val horizon = h * 0.52f + shift.y
+    val vanish = Offset(w / 2f + shift.x * 2f, horizon)
+    val line = p.glow1
+    val stroke = 1.2f * density
+    // Glow along the horizon.
+    drawRect(
+        Brush.verticalGradient(
+            listOf(Color.Transparent, p.glow2.copy(alpha = 0.35f * p.grid), Color.Transparent),
+            startY = horizon - 40f * density,
+            endY = horizon + 40f * density,
+        ),
+        topLeft = Offset(0f, horizon - 40f * density),
+        size = androidx.compose.ui.geometry.Size(w, 80f * density),
+    )
+    drawLine(line.copy(alpha = 0.8f * p.grid), Offset(0f, horizon), Offset(w, horizon), strokeWidth = stroke * 1.5f)
+    // Rays from the vanishing point.
+    val rays = 14
+    for (i in -rays..rays) {
+        val x = w / 2f + i * w * 0.16f
+        drawLine(
+            Brush.verticalGradient(
+                listOf(line.copy(alpha = 0f), line.copy(alpha = 0.55f * p.grid)),
+                startY = horizon,
+                endY = h,
+            ),
+            start = vanish,
+            end = Offset(vanish.x + (x - vanish.x) * 3f, h + (h - horizon) * 2f),
+            strokeWidth = stroke,
+        )
+    }
+    // Cross lines, spaced in perspective and scrolling toward the viewer.
+    val scroll = (t * 0.35f) % 1f
+    for (i in 0 until 12) {
+        val k = (i + scroll) / 12f
+        val depth = k * k
+        val y = horizon + (h - horizon) * depth
+        drawLine(
+            line.copy(alpha = (0.15f + 0.6f * depth) * p.grid),
+            Offset(0f, y),
+            Offset(w, y),
+            strokeWidth = stroke * (0.6f + depth),
+        )
+    }
 }

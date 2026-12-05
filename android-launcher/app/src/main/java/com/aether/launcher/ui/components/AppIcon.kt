@@ -51,6 +51,11 @@ import androidx.compose.ui.unit.sp
 import com.aether.launcher.data.AppInfo
 import com.aether.launcher.data.IconMotion
 import com.aether.launcher.ui.theme.LocalIconLook
+import com.aether.launcher.ui.theme.LocalTextFamily
+import com.aether.launcher.ui.theme.Materials
+import com.aether.launcher.ui.fx.DripBadge
+import com.aether.launcher.ui.fx.LocalBadges
+import androidx.compose.foundation.layout.offset
 import com.aether.launcher.ui.fx.LocalTouchFx
 import com.aether.launcher.ui.motion.LocalAnimTime
 import com.aether.launcher.ui.motion.LocalShockwaves
@@ -150,7 +155,8 @@ fun AppIcon(
                                 up != null -> {
                                     up.consume()
                                     pressed = false
-                                    view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                                    // With rich haptics on, the tap style's own pattern plays instead.
+                                    if (fx.onBurst == null) view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                                     holder.toRoot(up.position)?.let { fx.burst(it, app.accent) }
                                     holder.boundsInRoot()?.let { currentOnClick(it) }
                                 }
@@ -185,12 +191,22 @@ fun AppIcon(
                     filterQuality = FilterQuality.Medium,
                 )
             }
+            val badge = LocalBadges.current[app.packageName] ?: 0
+            if (badge > 0) {
+                DripBadge(
+                    count = badge,
+                    material = material ?: Materials.LiquidChrome,
+                    rim = material?.rim ?: app.accent,
+                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 7.dp, y = (-7).dp),
+                )
+            }
         }
         if (showLabel) {
             Spacer(Modifier.height(7.dp))
             BasicText(
                 text = if (material != null) app.label.uppercase() else app.label,
-                style = if (material != null) ChromeLabelStyle.copy(color = material.label) else LabelStyle,
+                style = (if (material != null) ChromeLabelStyle.copy(color = material.label) else LabelStyle)
+                    .copy(fontFamily = LocalTextFamily.current),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.graphicsLayer { alpha = appear().coerceIn(0f, 1f) },

@@ -135,6 +135,23 @@ class AppRepository(private val context: Context) {
         return dock to home
     }
 
+    /**
+     * First-run layers to the left of home, grouped by what the apps are for:
+     * talk, then play and watch, then everything else. Apps already on home or the dock are skipped.
+     */
+    fun defaultLayers(apps: List<AppInfo>, taken: Set<String>, count: Int): List<List<String>> {
+        val me = Process.myUserHandle()
+        val free = apps.filter { it.user == me && it.key !in taken }
+        val talk = setOf(AppKind.MESSAGES, AppKind.SOCIAL, AppKind.MAIL, AppKind.PHONE, AppKind.CONTACTS)
+        val play = setOf(AppKind.MUSIC, AppKind.VIDEO, AppKind.GAME, AppKind.PHOTOS, AppKind.CAMERA)
+        val groups = listOf(
+            free.filter { it.kind in talk },
+            free.filter { it.kind in play },
+            free.filter { it.kind !in talk && it.kind !in play },
+        )
+        return List(count) { i -> groups.getOrNull(i).orEmpty().take(MAX_LAYER).map { it.key } }
+    }
+
     private fun toAppInfo(info: LauncherActivityInfo, user: UserHandle, densityDpi: Int): AppInfo {
         val key = "${info.componentName.flattenToString()}#${userManager.getSerialNumberForUser(user)}"
         cache[key]?.let { return it }
@@ -145,9 +162,10 @@ class AppRepository(private val context: Context) {
         val canUninstall = flags and ApplicationInfo.FLAG_SYSTEM == 0 ||
             flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0
 
+        val label = info.label?.toString()?.trim().orEmpty().ifEmpty { info.componentName.packageName }
         return AppInfo(
             key = key,
-            label = info.label?.toString()?.trim().orEmpty().ifEmpty { info.componentName.packageName },
+            label = label,
             packageName = info.componentName.packageName,
             component = info.componentName,
             user = user,
@@ -155,6 +173,7 @@ class AppRepository(private val context: Context) {
             glyph = glyphOf(info, densityDpi, size),
             accent = accentOf(bitmap),
             canUninstall = canUninstall,
+            kind = AppKind.guess(info.componentName.packageName, label, info.applicationInfo.category),
         ).also { cache[key] = it }
     }
 
@@ -220,6 +239,8 @@ class AppRepository(private val context: Context) {
     companion object {
         const val MAX_DOCK = 5
         const val MAX_HOME = 16
+        const val MAX_LAYER = 24
+        const val MAX_LAYERS = 5
         private const val ICON_DP = 56
         private val NEUTRAL_ACCENT = Color(0xFFCFE0FF)
     }

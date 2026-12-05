@@ -70,7 +70,8 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-data class QuickTarget(val app: AppInfo, val bounds: Rect)
+/** [page] is the home page the icon sits on (0 = main), or null when it came from the drawer or dock. */
+data class QuickTarget(val app: AppInfo, val bounds: Rect, val page: Int? = null)
 
 enum class QuickAction(val label: String, val glyph: GlyphType) {
     OPEN("Open", GlyphType.OPEN),
@@ -80,6 +81,9 @@ enum class QuickAction(val label: String, val glyph: GlyphType) {
     UNDOCK("Undock", GlyphType.UNDOCK),
     INFO("Info", GlyphType.INFO),
     UNINSTALL("Uninstall", GlyphType.TRASH),
+    MOVE("Move page", GlyphType.PAGES),
+    SWIPE("Swipe app", GlyphType.SWIPE),
+    SWIPE_OFF("No swipe", GlyphType.SWIPE_OFF),
 }
 
 private const val BUBBLE_DP = 52
@@ -93,8 +97,10 @@ private const val BUBBLE_COLUMN_DP = 76
 @Composable
 fun QuickActionsOverlay(
     target: QuickTarget?,
-    isFavorite: (AppInfo) -> Boolean,
+    isPinned: (QuickTarget) -> Boolean,
     isDocked: (AppInfo) -> Boolean,
+    isSwipeApp: (AppInfo) -> Boolean,
+    canMove: Boolean,
     onAction: (QuickAction, QuickTarget) -> Unit,
     onShortcut: (ShortcutItem, Rect?) -> Unit,
     onDismiss: () -> Unit,
@@ -119,11 +125,16 @@ fun QuickActionsOverlay(
         value = withContext(Dispatchers.Default) { SystemActions.loadShortcuts(context, current.app) }
     }
     val app = current.app
-    val actions = remember(current, isFavorite(app), isDocked(app)) {
+    val pinned = isPinned(current)
+    val docked = isDocked(app)
+    val swipe = isSwipeApp(app)
+    val actions = remember(current, pinned, docked, swipe, canMove) {
         buildList {
             add(QuickAction.OPEN)
-            add(if (isFavorite(app)) QuickAction.UNPIN else QuickAction.PIN)
-            add(if (isDocked(app)) QuickAction.UNDOCK else QuickAction.DOCK)
+            add(if (pinned) QuickAction.UNPIN else QuickAction.PIN)
+            if (current.page != null && canMove) add(QuickAction.MOVE)
+            add(if (docked) QuickAction.UNDOCK else QuickAction.DOCK)
+            add(if (swipe) QuickAction.SWIPE_OFF else QuickAction.SWIPE)
             add(QuickAction.INFO)
             if (app.canUninstall) add(QuickAction.UNINSTALL)
         }
@@ -253,10 +264,12 @@ private fun arcLayout(bounds: Rect, n: Int, width: Float, height: Float, density
     val lift = 104f * d
     val bend = 26f * d
     val dir = if (above) -1f else 1f
+    // Too many bubbles for one row: every other one steps out a row, so labels never collide.
+    val zig = spacing < 70f * d
     val points = (0 until n).map { i ->
         val x = rowCenter - half + spacing * i
         val u = if (half > 0f) (x - rowCenter) / half else 0f
-        val y = c.y + dir * (lift - bend * u * u)
+        val y = c.y + dir * (lift - bend * u * u + if (zig && i % 2 == 1) 74f * d else 0f)
         Offset(x, y.coerceIn(margin + 24f * d, height - margin - 24f * d))
     }
     val bubbleHalf = BUBBLE_DP / 2f * d

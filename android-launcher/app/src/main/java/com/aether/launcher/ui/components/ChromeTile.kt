@@ -8,6 +8,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -17,12 +19,14 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.aether.launcher.data.AppInfo
+import com.aether.launcher.data.AppKind
 import com.aether.launcher.ui.motion.LocalAnimTime
 import com.aether.launcher.ui.motion.LocalTilt
 import com.aether.launcher.ui.theme.ChromeMaterial
@@ -43,7 +47,7 @@ fun ChromeTile(app: AppInfo, material: ChromeMaterial, phase: Float, modifier: M
         modifier.drawBehind {
             val t = time.value
             val tl = tilt.value
-            drawChromeTile(app, material, t, tl, phase, glow = look.glow)
+            drawChromeTile(app, material, t, tl, phase, glow = look.glow, living = look.living)
             if (look.sparkles) drawSparkles(seed, t, phase, material, app.accent)
             if (look.drips) drawDrips(seed, t, material)
         },
@@ -78,6 +82,7 @@ fun DrawScope.drawChromeTile(
     tilt: Offset,
     phase: Float,
     glow: Boolean,
+    living: Boolean = false,
 ) {
     val w = size.width
     val h = size.height
@@ -107,7 +112,15 @@ fun DrawScope.drawChromeTile(
     )
 
     val glyph = app.glyph
-    if (glyph != null) {
+    // Living icons: an animation of what the app does replaces its glyph.
+    var scene = false
+    if (living && app.kind != AppKind.OTHER) {
+        // Kept inside the tile, so a dropping pin or a floating heart never spills out.
+        clipPath(Path().apply { addRoundRect(RoundRect(Rect(0f, 0f, w, h), corner)) }) {
+            inset(w * 0.16f) { scene = drawAppScene(app.kind, t + phase, material, rim) }
+        }
+    }
+    if (!scene && glyph != null) {
         val dstSize = IntSize(w.roundToInt(), h.roundToInt())
         // Drop shadow gives the metal some thickness.
         drawImage(
@@ -122,7 +135,7 @@ fun DrawScope.drawChromeTile(
         drawImage(glyph, dstSize = dstSize, filterQuality = FilterQuality.Medium)
         drawRect(chromeBrush(material, w, h, t, tilt, phase), blendMode = BlendMode.SrcIn)
         drawIntoCanvas { it.restore() }
-    } else {
+    } else if (!scene) {
         // No separable glyph: frame the real icon inside the tile.
         val inset = w * 0.17f
         drawImage(
@@ -155,7 +168,7 @@ fun DrawScope.drawSparkles(seed: Int, t: Float, phase: Float, material: ChromeMa
     }
 }
 
-private fun sparklePath(c: Offset, r: Float) = Path().apply {
+internal fun sparklePath(c: Offset, r: Float) = Path().apply {
     moveTo(c.x, c.y - r)
     cubicTo(c.x + r * 0.12f, c.y - r * 0.12f, c.x + r * 0.12f, c.y - r * 0.12f, c.x + r, c.y)
     cubicTo(c.x + r * 0.12f, c.y + r * 0.12f, c.x + r * 0.12f, c.y + r * 0.12f, c.x, c.y + r)

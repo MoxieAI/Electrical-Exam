@@ -55,6 +55,18 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aether.launcher.data.AppInfo
+import com.aether.launcher.data.AppRepository
+import com.aether.launcher.data.ClockFont
+import com.aether.launcher.data.ClockStyle
+import com.aether.launcher.data.DrawerLayout
+import com.aether.launcher.data.ScreenFx
+import com.aether.launcher.data.TextFont
+import com.aether.launcher.system.NotificationCounts
+import com.aether.launcher.ui.theme.clockPreviewFamily
+import com.aether.launcher.ui.theme.clockScale
+import com.aether.launcher.ui.theme.textFamily
+import androidx.compose.ui.text.font.FontFamily
 import com.aether.launcher.data.IconMaterial
 import com.aether.launcher.data.IconMotion
 import com.aether.launcher.data.LauncherSettings
@@ -91,7 +103,11 @@ fun SettingsSheet(
     onChange: (LauncherSettings) -> Unit,
     onSetDefault: () -> Unit,
     onDismiss: () -> Unit,
+    notificationAccess: Boolean = false,
+    swipeApp: AppInfo? = null,
+    onClearSwipeApp: () -> Unit = {},
 ) {
+    val context = LocalContext.current
     val progress = remember { Animatable(0f) }
     LaunchedEffect(open) {
         progress.animateTo(
@@ -166,17 +182,65 @@ fun SettingsSheet(
                 }
             }
 
+            Section("CLOCK FONT")
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                ClockFont.entries.forEach { font ->
+                    FontCard(font, settings.clockFont == font, accent) { onChange(settings.copy(clockFont = font)) }
+                }
+            }
+            settings.clockFont.living?.let { living ->
+                Spacer(Modifier.height(8.dp))
+                BasicText("Living font: $living", style = HintStyle.copy(color = accent))
+            }
+
+            Section("CLOCK STYLE")
+            Chips {
+                ClockStyle.entries.forEach { style ->
+                    Chip(style.label, settings.clockStyle == style, accent) { onChange(settings.copy(clockStyle = style)) }
+                }
+            }
+
+            Section("TEXT FONT")
+            Chips {
+                TextFont.entries.forEach { font ->
+                    Chip(font.label, settings.textFont == font, accent, fontFamily = remember(font) { textFamily(font) }) {
+                        onChange(settings.copy(textFont = font))
+                    }
+                }
+            }
+
             Section("ICON ANIMATION")
             Chips {
                 IconMotion.entries.forEach { motion ->
                     Chip(motion.label, settings.iconMotion == motion, accent) { onChange(settings.copy(iconMotion = motion)) }
                 }
             }
+            Spacer(Modifier.height(6.dp))
+            Toggle("Living icons", "Icons become a tiny animation of what the app does: a shutter, a beat, a chat", settings.livingIcons, accent) {
+                onChange(settings.copy(livingIcons = it))
+            }
 
             Section("TOUCH EFFECT")
             Chips {
                 TouchFx.entries.forEach { fx ->
                     Chip(fx.label, settings.touchFx == fx, accent) { onChange(settings.copy(touchFx = fx)) }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Toggle("Crits and combos", "1 tap in 100 is a critical hit. Tap fast for a combo; every 10 starts Fever mode", settings.crits, accent) {
+                onChange(settings.copy(crits = it))
+            }
+            Toggle("Rich haptics", "Each tap effect has its own vibration", settings.richHaptics, accent) {
+                onChange(settings.copy(richHaptics = it))
+            }
+
+            Section("SCREEN OVERLAY")
+            Chips {
+                ScreenFx.entries.forEach { fx ->
+                    Chip(fx.label, settings.screenFx == fx, accent) { onChange(settings.copy(screenFx = fx)) }
                 }
             }
 
@@ -189,6 +253,54 @@ fun SettingsSheet(
             }
             Toggle("Neon glow", "Bloom around the rims (a halo on original icons)", settings.glowRings, accent) {
                 onChange(settings.copy(glowRings = it))
+            }
+
+            Section("HOME SCREEN")
+            BasicText("Layers to the left of home", style = BodyStyle)
+            Spacer(Modifier.height(8.dp))
+            Chips {
+                (1..AppRepository.MAX_LAYERS).forEach { n ->
+                    Chip("$n", settings.layers == n, accent) { onChange(settings.copy(layers = n)) }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    BasicText("Swipe left opens", style = BodyStyle)
+                    Spacer(Modifier.height(2.dp))
+                    BasicText(
+                        swipeApp?.label ?: "Nothing yet. Long-press any app and tap Swipe app",
+                        style = if (swipeApp != null) HintStyle.copy(color = accent) else HintStyle,
+                    )
+                }
+                if (swipeApp != null) SmallButton("Clear", accent, onClearSwipeApp)
+            }
+
+            Section("APP DRAWER")
+            Chips {
+                DrawerLayout.entries.forEach { layout ->
+                    Chip(layout.label, settings.drawerLayout == layout, accent) { onChange(settings.copy(drawerLayout = layout)) }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            BasicText("Every layout has an A–Z rail on the right: slide along it to jump.", style = HintStyle)
+
+            Section("NOTIFICATIONS")
+            Toggle(
+                "Notification weather",
+                "Clouds, rain and storms as unread notifications pile up, drips on app icons, a rainbow when you clear them",
+                settings.notificationFx,
+                accent,
+            ) { onChange(settings.copy(notificationFx = it)) }
+            if (settings.notificationFx) {
+                Spacer(Modifier.height(4.dp))
+                if (notificationAccess) {
+                    BasicText("Notification access is on ✓", style = HintStyle.copy(color = accent))
+                } else {
+                    SmallButton("Allow notification access", accent) { NotificationCounts.openAccessSettings(context) }
+                }
+                Spacer(Modifier.height(6.dp))
+                BasicText("Aether only counts notifications per app. It never reads what they say.", style = HintStyle)
             }
 
             Section("BUDDY")
@@ -230,8 +342,10 @@ fun SettingsSheet(
             }
             Spacer(Modifier.height(14.dp))
             BasicText(
-                "Tips: long-press an app for quick actions. Slide a finger along the dock. " +
-                    "Press Home while on the home screen to send a shockwave. Tap Drip three times fast.",
+                "Tips: swipe right for your layers, swipe left to open your swipe app. " +
+                    "Long-press an app for quick actions. Slide a finger along the dock. " +
+                    "Press Home on the home screen to send a shockwave. Tap with two fingers to call Drip over; " +
+                    "tap Drip three times fast for a flip.",
                 style = HintStyle,
             )
             Spacer(Modifier.height(10.dp))
@@ -261,6 +375,7 @@ private fun Chip(
     accent: Color,
     swatch: Palette? = null,
     material: ChromeMaterial? = null,
+    fontFamily: FontFamily? = null,
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(50)
@@ -292,6 +407,7 @@ private fun Chip(
                     color = Color.White,
                     fontSize = 13.sp,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                    fontFamily = fontFamily,
                 ),
             )
         }
@@ -365,6 +481,50 @@ private fun PresetCard(preset: Preset, selected: Boolean, accent: Color, onClick
     }
 }
 
+/** "12:34" set in a clock face, with its name; living faces get a small LIVE tag. */
+@Composable
+private fun FontCard(font: ClockFont, selected: Boolean, accent: Color, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    val border by animateColorAsState(if (selected) accent else Color.White.copy(alpha = 0.12f), label = "fontBorder")
+    val family = remember(font) { clockPreviewFamily(font) }
+    Pressable(onClick = onClick, burstColor = accent) {
+        Column(
+            Modifier
+                .width(104.dp)
+                .clip(shape)
+                .background(Color.White.copy(alpha = if (selected) 0.12f else 0.05f))
+                .border(if (selected) 1.5.dp else 1.dp, border, shape)
+                .padding(vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.height(44.dp), contentAlignment = Alignment.Center) {
+                BasicText(
+                    "12:34",
+                    style = TextStyle(
+                        color = Color.White,
+                        fontSize = 30.sp * clockScale(font),
+                        fontFamily = family,
+                        fontWeight = if (family == null) FontWeight.Light else FontWeight.Normal,
+                    ),
+                    maxLines = 1,
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BasicText(font.label.uppercase(), style = TextStyle(color = Color.White.copy(alpha = 0.75f), fontSize = 9.sp, letterSpacing = 0.6.sp))
+                if (font.living != null) {
+                    Spacer(Modifier.width(4.dp))
+                    BasicText(
+                        "LIVE",
+                        style = TextStyle(color = Color(0xFF111318), fontSize = 7.sp, fontWeight = FontWeight.Black),
+                        modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(accent).padding(horizontal = 3.dp, vertical = 1.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
 /** Shows the code for the current look, copies it, and applies one from the clipboard. */
 @Composable
 private fun ShareCode(settings: LauncherSettings, accent: Color, onChange: (LauncherSettings) -> Unit) {
@@ -387,7 +547,8 @@ private fun ShareCode(settings: LauncherSettings, accent: Color, onChange: (Laun
             if (decoded == null) {
                 toast("No setup code on the clipboard")
             } else {
-                onChange(decoded)
+                // A code carries the look; keep this phone's own layout choices.
+                onChange(decoded.copy(drawerLayout = settings.drawerLayout, layers = settings.layers, livingIcons = settings.livingIcons))
                 toast("Look applied")
             }
         }

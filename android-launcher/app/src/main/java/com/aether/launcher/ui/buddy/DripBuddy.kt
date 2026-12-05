@@ -133,6 +133,20 @@ class BuddyState {
 
     internal var densityHint = 1f
 
+    /** Where a two-finger tap asked Drip to leap to, in root coordinates. */
+    internal var summonAt = Offset.Unspecified
+    internal var cheerPending = false
+
+    /** Two fingers on empty space: Drip leaps toward that spot and falls back to the dock. */
+    fun summon(rootPoint: Offset) {
+        if (mode != Mode.HELD) summonAt = rootPoint
+    }
+
+    /** The phone was just plugged in: a happy flip. */
+    fun cheer() {
+        cheerPending = true
+    }
+
     internal fun reset() {
         x = Float.NaN
         mode = Mode.IDLE
@@ -210,6 +224,10 @@ fun DripBuddy(
                         reducedMotion = reducedMotion,
                         pokes = fx.pokes,
                         lastPoke = fx.lastPoke.takeIf { it.isSpecified }?.let { layerCoords.localPositionOf(layerCoords.findRootCoordinates(), it) },
+                        summon = state.summonAt.takeIf { it.isSpecified }?.let {
+                            state.summonAt = Offset.Unspecified
+                            layerCoords.localPositionOf(layerCoords.findRootCoordinates(), it)
+                        },
                         onLand = { impact ->
                             if (impact > 650f * d) splash((impact / (1500f * d)).coerceIn(0.5f, 1.3f))
                             if (impact > 1100f * d) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
@@ -328,6 +346,7 @@ private fun step(
     reducedMotion: Boolean,
     pokes: Int,
     lastPoke: Offset?,
+    summon: Offset?,
     onLand: (impact: Float) -> Unit,
 ) {
     val r = s.random
@@ -372,6 +391,38 @@ private fun step(
             }
         }
     }
+    // Summoned: a leap whose peak passes through the spot that was tapped.
+    if (summon != null && s.mode != Mode.HELD) {
+        val g = 2600f * d
+        val rise = (s.y - 26f * d - summon.y).coerceIn(60f * d, 900f * d)
+        val up = kotlin.math.sqrt(2f * g * rise)
+        val tApex = up / g
+        s.mode = Mode.AIR
+        s.melt = 0f
+        s.vy = -up
+        s.vx = ((summon.x - s.x) / tApex).coerceIn(-3200f * d, 3200f * d)
+        s.facing = if (s.vx >= 0f) 1f else -1f
+        s.spinV = 540f * s.facing
+        s.squashV += 7f
+        s.happy = tApex + 0.8f
+        s.awake = 10f
+        s.lookAt = summon
+        s.lookFor = 1.5f
+    }
+    if (s.cheerPending) {
+        s.cheerPending = false
+        if (s.mode != Mode.HELD) {
+            s.mode = Mode.AIR
+            s.melt = 0f
+            s.vx = 0f
+            s.vy = -1050f * d
+            s.spinV = 720f * s.facing
+            s.squashV += 8f
+            s.happy = 2.2f
+            s.awake = 12f
+        }
+    }
+
     val lookTarget = when {
         s.mode == Mode.HELD -> 0f
         s.lookFor > 0f && s.lookAt.isSpecified -> ((s.lookAt.x - s.x) / (120f * d)).coerceIn(-1f, 1f)

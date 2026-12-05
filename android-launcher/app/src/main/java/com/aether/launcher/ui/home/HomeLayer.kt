@@ -24,7 +24,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.TextStyle
+import com.aether.launcher.ui.theme.LocalIconLook
+import com.aether.launcher.ui.theme.LocalTextFamily
+import com.aether.launcher.ui.theme.Materials
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,15 +63,17 @@ private const val COLUMNS = 4
 
 @Composable
 fun HomeLayer(
-    favorites: List<AppInfo>,
+    pages: List<List<AppInfo>>,
     dock: List<AppInfo>,
     settings: LauncherSettings,
     palette: State<Palette>,
+    pager: HomePager,
+    swipeApp: AppInfo?,
     isDefault: Boolean,
     showSwipeHint: Boolean,
     appear: () -> Float,
     onLaunch: (AppInfo, Rect) -> Unit,
-    onLongPress: (AppInfo, Rect) -> Unit,
+    onLongPress: (AppInfo, Rect, Int?) -> Unit,
     onSetDefault: () -> Unit,
     onOpenDrawer: () -> Unit,
     onTimeTap: () -> Unit,
@@ -70,42 +81,107 @@ fun HomeLayer(
     modifier: Modifier = Modifier,
     onDockPositioned: (LayoutCoordinates) -> Unit = {},
 ) {
-    Column(
-        modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(top = 12.dp, bottom = 10.dp),
-    ) {
-        AnimatedVisibility(
-            visible = !isDefault,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically(),
+    val look = LocalIconLook.current
+    val material = look.material ?: Materials.LiquidChrome
+    Box(modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(top = 12.dp, bottom = 10.dp),
         ) {
-            DefaultLauncherChip(accent = palette.value.accent, onClick = onSetDefault)
+            AnimatedVisibility(
+                visible = !isDefault,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                DefaultLauncherChip(accent = palette.value.accent, onClick = onSetDefault)
+            }
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                pages.forEachIndexed { index, apps ->
+                    key(index) {
+                        // Only pages on (or sliding onto) the screen are composed.
+                        val near by remember(pager) { derivedStateOf { abs(pager.value - index) < 1.02f } }
+                        if (near) {
+                            Box(Modifier.fillMaxSize().pageLayer(pager, index)) {
+                                if (index == 0) {
+                                    Column(Modifier.fillMaxSize()) {
+                                        ClockWidget(
+                                            accent = { palette.value.accent },
+                                            font = settings.clockFont,
+                                            style = settings.clockStyle,
+                                            onTimeTap = onTimeTap,
+                                            onDateTap = onDateTap,
+                                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+                                        )
+                                        Spacer(Modifier.weight(1f))
+                                        AppGrid(apps, 0, settings, appear, onLaunch, onLongPress)
+                                    }
+                                } else {
+                                    LayerPage(index, apps, settings, appear, onLaunch, onLongPress)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (pages.size > 1) {
+                PageDots(pager, { palette.value.accent }, material, Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
+            }
+            // Room for Drip to sit on the dock without covering the dots or the bottom row.
+            Spacer(Modifier.height(if (settings.buddy) 30.dp else 12.dp))
+            if (showSwipeHint) SwipeHint(onOpenDrawer)
+            Dock(dock, settings, appear, { app, r -> onLaunch(app, r) }, { app, r -> onLongPress(app, r, null) }, onPositioned = onDockPositioned)
         }
-        ClockWidget(
-            accent = { palette.value.accent },
-            onTimeTap = onTimeTap,
-            onDateTap = onDateTap,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
-        )
-        Spacer(Modifier.weight(1f))
-        FavoritesGrid(favorites, settings, appear, onLaunch, onLongPress)
-        // Room for Drip to sit on the dock without covering the bottom row.
-        Spacer(Modifier.height(if (settings.buddy) 32.dp else 18.dp))
-        if (showSwipeHint) SwipeHint(onOpenDrawer)
-        Dock(dock, settings, appear, onLaunch, onLongPress, onPositioned = onDockPositioned)
+        SwipeOpenEdge(pager, swipeApp, look.material, { palette.value.accent })
     }
 }
 
 @Composable
-private fun FavoritesGrid(
+private fun LayerPage(
+    index: Int,
     apps: List<AppInfo>,
     settings: LauncherSettings,
     appear: () -> Float,
     onLaunch: (AppInfo, Rect) -> Unit,
-    onLongPress: (AppInfo, Rect) -> Unit,
+    onLongPress: (AppInfo, Rect, Int?) -> Unit,
+) {
+    val family = LocalTextFamily.current
+    Column(Modifier.fillMaxSize().padding(top = 18.dp)) {
+        Row(Modifier.padding(horizontal = 26.dp), verticalAlignment = Alignment.Bottom) {
+            BasicText(
+                "Layer $index",
+                style = TextStyle(color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, fontFamily = family, shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 2f), 10f)),
+            )
+            Spacer(Modifier.width(10.dp))
+            BasicText(
+                if (apps.size == 1) "1 app" else "${apps.size} apps",
+                style = LabelStyle.copy(fontSize = 13.sp, color = Color.White.copy(alpha = 0.65f), fontFamily = family),
+                modifier = Modifier.padding(bottom = 6.dp),
+            )
+        }
+        Spacer(Modifier.height(22.dp))
+        if (apps.isEmpty()) {
+            BasicText(
+                "Swipe up, long-press any app and tap Pin. It lands on this layer.",
+                style = LabelStyle.copy(fontSize = 13.sp, color = Color.White.copy(alpha = 0.75f), fontFamily = family),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 24.dp),
+            )
+        } else {
+            AppGrid(apps, index, settings, appear, onLaunch, onLongPress)
+        }
+    }
+}
+
+@Composable
+private fun AppGrid(
+    apps: List<AppInfo>,
+    page: Int,
+    settings: LauncherSettings,
+    appear: () -> Float,
+    onLaunch: (AppInfo, Rect) -> Unit,
+    onLongPress: (AppInfo, Rect, Int?) -> Unit,
 ) {
     if (apps.isEmpty()) {
         BasicText(
@@ -117,7 +193,7 @@ private fun FavoritesGrid(
     }
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(if (page == 0) 16.dp else 14.dp),
     ) {
         apps.chunked(COLUMNS).forEachIndexed { row, rowApps ->
             Row(Modifier.fillMaxWidth()) {
@@ -132,7 +208,7 @@ private fun FavoritesGrid(
                                 showLabel = settings.showLabels,
                                 appear = { stagger(appear(), index) },
                                 onClick = { onLaunch(app, it) },
-                                onLongClick = { onLongPress(app, it) },
+                                onLongClick = { onLongPress(app, it, page) },
                             )
                         }
                     }

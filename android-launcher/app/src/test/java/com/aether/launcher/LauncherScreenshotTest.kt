@@ -22,6 +22,11 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import com.aether.launcher.data.AppInfo
+import com.aether.launcher.data.AppKind
+import com.aether.launcher.data.DrawerLayout
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import com.aether.launcher.data.IconMaterial
 import com.aether.launcher.data.LauncherSettings
 import com.aether.launcher.data.Preset
@@ -60,7 +65,12 @@ class LauncherScreenshotTest {
         val apps = FakeApps.all()
         model = FakeModel(
             apps = apps,
-            favoriteNames = listOf("Mail", "Calendar", "Photos", "Maps", "Music", "Notes", "Weather", "Settings"),
+            pageNames = listOf(
+                listOf("Mail", "Calendar", "Photos", "Maps", "Music", "Notes", "Weather", "Settings"),
+                listOf("Podcasts", "Games", "Books", "News", "Translate", "Store", "Clock"),
+                listOf("Wallet", "Fitness", "Files", "Calculator", "Contacts"),
+                emptyList(),
+            ),
             dockNames = listOf("Phone", "Messages", "Browser", "Camera"),
         )
     }
@@ -187,26 +197,191 @@ class LauncherScreenshotTest {
         // It lands back on the dock, and taps still reach the home screen.
         compose.onNodeWithContentDescription("Drip, your buddy").assertExists()
     }
+
+    @Test
+    fun swipeRightGoesThroughTheLayers() {
+        show()
+        compose.onRoot().performTouchInput {
+            down(Offset(width * 0.15f, height * 0.45f))
+            moveBy(Offset(width * 0.22f, 0f), delayMillis = 30)
+            moveBy(Offset(width * 0.22f, 0f), delayMillis = 30)
+        }
+        advance(48)
+        snap("15-layers-mid-swipe")
+        compose.onRoot().performTouchInput {
+            moveBy(Offset(width * 0.2f, 0f), delayMillis = 30)
+            up()
+        }
+        advance(1200)
+        snap("16-layer-1")
+        compose.onRoot().performTouchInput {
+            swipe(Offset(width * 0.15f, height * 0.45f), Offset(width * 0.85f, height * 0.45f), durationMillis = 200)
+        }
+        advance(1200)
+        snap("17-layer-2")
+        // Home goes back to the main page.
+        model.homePresses.tryEmit(Unit)
+        advance(1200)
+        compose.onNodeWithContentDescription("Maps").assertExists()
+    }
+
+    @Test
+    fun swipeLeftOpensTheSwipeApp() {
+        model.swipeApp.value = model.apps.value.first { it.label == "Camera" }
+        show()
+        compose.onRoot().performTouchInput {
+            down(Offset(width * 0.85f, height * 0.45f))
+            moveBy(Offset(-width * 0.25f, 0f), delayMillis = 30)
+            moveBy(Offset(-width * 0.25f, 0f), delayMillis = 30)
+            moveBy(Offset(-width * 0.2f, 0f), delayMillis = 30)
+        }
+        advance(64)
+        snap("18-swipe-to-open")
+        compose.onRoot().performTouchInput { up() }
+        advance(90)
+        snap("18b-swipe-released")
+        advance(600)
+        // The page springs back home after opening the app.
+        compose.onAllNodesWithContentDescription("Maps")[0].assertIsDisplayed()
+    }
+
+    private fun openDrawer() {
+        compose.onRoot().performTouchInput {
+            swipe(Offset(width * 0.5f, height * 0.62f), Offset(width * 0.5f, height * 0.15f), durationMillis = 220)
+        }
+        advance(1400)
+    }
+
+    @Test
+    fun coverFlowDrawer() {
+        show(LauncherSettings(drawerLayout = DrawerLayout.COVER_FLOW))
+        openDrawer()
+        snap("19-cover-flow")
+        compose.onRoot().performTouchInput {
+            swipe(Offset(width * 0.7f, height * 0.4f), Offset(width * 0.25f, height * 0.4f), durationMillis = 300)
+        }
+        advance(1500)
+        snap("20-cover-flow-scrolled")
+    }
+
+    @Test
+    fun jukeboxWheelDrawer() {
+        show(Preset.MOLTEN.applyTo(LauncherSettings()).copy(drawerLayout = DrawerLayout.WHEEL))
+        openDrawer()
+        snap("21-jukebox-wheel")
+    }
+
+    @Test
+    fun alphabetRailJumps() {
+        show()
+        openDrawer()
+        compose.onNodeWithContentDescription("Jump to letter").performTouchInput {
+            down(Offset(width / 2f, height * (16.5f / 27f)))
+            moveBy(Offset(0f, 2f), delayMillis = 30)
+        }
+        advance(300)
+        snap("22-alphabet-rail")
+        compose.onNodeWithContentDescription("Jump to letter").performTouchInput { up() }
+        advance(300)
+        // Home and the drawer both show Photos now.
+        compose.onAllNodesWithContentDescription("Photos").assertCountEquals(2)
+    }
+
+    @Test
+    fun morePresets() {
+        show(Preset.BUBBLEGUM.applyTo(LauncherSettings()))
+        snap("23-preset-bubblegum")
+        model.settings.value = Preset.MOLTEN.applyTo(LauncherSettings())
+        advance(1800)
+        snap("24-preset-molten")
+        model.settings.value = Preset.ROSE_GOLD.applyTo(LauncherSettings())
+        advance(1800)
+        snap("25-preset-rose-gold")
+        model.settings.value = Preset.VOLT.applyTo(LauncherSettings())
+        advance(1800)
+        snap("26-preset-volt")
+    }
+
+    @Test
+    fun notificationWeather() {
+        show()
+        model.notifications.value = mapOf(
+            "com.example.mail" to 4, "com.example.messages" to 12, "com.example.calendar" to 1,
+            "com.example.photos" to 2, "com.example.phone" to 3,
+        )
+        advance(3200)
+        snap("27-notification-storm")
+        assertEquals(22, model.notifications.value.values.sum())
+    }
+
+    @Test
+    fun livingIcons() {
+        show(LauncherSettings(livingIcons = true))
+        snap("28-living-icons")
+    }
+
+    @Test
+    fun fastTapsBuildACombo() {
+        show()
+        repeat(10) {
+            compose.onRoot().performTouchInput { click(Offset(width * (0.3f + 0.04f * it), height * 0.42f)) }
+            advance(90)
+        }
+        advance(120)
+        snap("29-combo-fever")
+    }
+
+    @Test
+    fun settingsShowFonts() {
+        show()
+        compose.onRoot().performTouchInput { longClick(Offset(width * 0.5f, height * 0.4f)) }
+        advance(1200)
+        compose.onRoot().performTouchInput {
+            swipe(Offset(width * 0.5f, height * 0.85f), Offset(width * 0.5f, height * 0.45f), durationMillis = 300)
+        }
+        advance(1200)
+        snap("30-settings-fonts")
+    }
 }
 
 private class FakeModel(
     apps: List<AppInfo>,
-    favoriteNames: List<String>,
+    pageNames: List<List<String>>,
     dockNames: List<String>,
 ) : LauncherModel {
     override val apps = MutableStateFlow(apps)
-    override val favorites = MutableStateFlow(favoriteNames.map { n -> apps.first { it.label == n } })
+    override val pages = MutableStateFlow(pageNames.map { names -> names.map { n -> apps.first { it.label == n } } })
     override val dock = MutableStateFlow(dockNames.map { n -> apps.first { it.label == n } })
     override val settings = MutableStateFlow(LauncherSettings())
     override val isDefaultLauncher = MutableStateFlow(true)
     override val showSwipeHint = MutableStateFlow(true)
+    override val swipeApp = MutableStateFlow<AppInfo?>(null)
+    override val notifications = MutableStateFlow<Map<String, Int>>(emptyMap())
+    override val notificationAccess = MutableStateFlow(true)
     override val homePresses = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     var drawerOpens = 0
 
-    override fun toggleFavorite(app: AppInfo): String? {
-        favorites.value = if (app in favorites.value) favorites.value - app else favorites.value + app
+    override fun togglePin(app: AppInfo, page: Int): String? {
+        pages.value = pages.value.mapIndexed { i, list -> if (i != page) list else if (app in list) list - app else list + app }
         return null
     }
+
+    override fun moveToPage(app: AppInfo, from: Int, to: Int): String? {
+        pages.value = pages.value.mapIndexed { i, list ->
+            when (i) {
+                from -> list - app
+                to -> list + app
+                else -> list
+            }
+        }
+        return null
+    }
+
+    override fun setSwipeApp(app: AppInfo?) {
+        swipeApp.value = app
+    }
+
+    override fun shouldAskForHome() = false
 
     override fun toggleDock(app: AppInfo): String? {
         dock.value = if (app in dock.value) dock.value - app else dock.value + app
@@ -254,6 +429,7 @@ private object FakeApps {
             glyph = mask(glyph).asImageBitmap(),
             accent = Color(color),
             canUninstall = true,
+            kind = AppKind.guess(pkg, label),
         )
     }.sortedBy { it.label }
 

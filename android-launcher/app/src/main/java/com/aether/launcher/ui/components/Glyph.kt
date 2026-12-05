@@ -16,7 +16,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-enum class GlyphType { OPEN, STAR, STAR_OUTLINE, DOCK, UNDOCK, INFO, TRASH, SEARCH, GEAR, CLOSE, CHEVRON_UP, BOLT, SPARKLE }
+enum class GlyphType { OPEN, STAR, STAR_OUTLINE, DOCK, UNDOCK, INFO, TRASH, SEARCH, GEAR, CLOSE, CHEVRON_UP, BOLT, SPARKLE, PAGES, SWIPE, SWIPE_OFF, BELL, LAYOUT }
 
 /** Small line icons drawn in code, so the app needs no icon library. */
 @Composable
@@ -108,6 +108,46 @@ fun DrawScope.drawGlyph(type: GlyphType, color: Color) {
                 close()
             }
             drawPath(path, color)
+        }
+        GlyphType.PAGES -> {
+            // Two stacked pages and an arrow to the left.
+            drawRoundRect(color, topLeft = p(0.40f, 0.18f), size = Size(0.42f * s, 0.56f * s), cornerRadius = CornerRadius(0.08f * s), style = stroke)
+            drawPath(poly(0.30f, 0.30f, 0.30f, 0.84f, 0.66f, 0.84f), color, style = stroke)
+            line(0.06f, 0.50f, 0.26f, 0.50f)
+            drawPath(poly(0.14f, 0.42f, 0.06f, 0.50f, 0.14f, 0.58f), color, style = stroke)
+        }
+        GlyphType.SWIPE, GlyphType.SWIPE_OFF -> {
+            // A fingertip and two chevrons pointing left.
+            drawCircle(color, radius = 0.13f * s, center = p(0.72f, 0.5f), style = stroke)
+            drawPath(poly(0.44f, 0.32f, 0.28f, 0.5f, 0.44f, 0.68f), color, style = stroke)
+            drawPath(poly(0.26f, 0.32f, 0.10f, 0.5f, 0.26f, 0.68f), color, style = stroke)
+            if (type == GlyphType.SWIPE_OFF) line(0.14f, 0.14f, 0.86f, 0.86f)
+        }
+        GlyphType.LAYOUT -> {
+            // Cover flow: two covers turned away in perspective, one facing you in front.
+            fun quad(x0: Float, y0: Float, x1: Float, y1: Float) = Path().apply {
+                moveTo(x0 * s, y0 * s)
+                lineTo(x1 * s, y1 * s)
+                lineTo(x1 * s, (1f - y1) * s)
+                lineTo(x0 * s, (1f - y0) * s)
+                close()
+            }
+            drawPath(quad(0.04f, 0.30f, 0.30f, 0.20f), color, style = stroke)
+            drawPath(quad(0.96f, 0.30f, 0.70f, 0.20f), color, style = stroke)
+            drawRoundRect(color, topLeft = p(0.31f, 0.16f), size = Size(0.38f * s, 0.68f * s), cornerRadius = CornerRadius(0.06f * s))
+        }
+        GlyphType.BELL -> {
+            drawPath(
+                Path().apply {
+                    moveTo(0.22f * s, 0.70f * s)
+                    cubicTo(0.30f * s, 0.60f * s, 0.26f * s, 0.24f * s, 0.5f * s, 0.20f * s)
+                    cubicTo(0.74f * s, 0.24f * s, 0.70f * s, 0.60f * s, 0.78f * s, 0.70f * s)
+                    close()
+                },
+                color,
+                style = stroke,
+            )
+            drawCircle(color, radius = 0.07f * s, center = p(0.5f, 0.80f))
         }
     }
 }

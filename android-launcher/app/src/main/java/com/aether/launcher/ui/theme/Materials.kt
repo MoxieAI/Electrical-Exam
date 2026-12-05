@@ -76,6 +76,34 @@ object Materials {
         light = Color(0xFFD5D9DF), mid = Color(0xFF6E737C), dark = Color(0xFF1A1C20),
         label = Color(0xFFB9BEC6),
     )
+    val Bubblegum = ChromeMaterial(
+        ramp = ramp(0xFFFFF0FA, 0xFFFFC2E8, 0xFFFF85CF, 0xFF7A1F5C, 0xFFC2479A, 0xFFFFA8DD, 0xFFFFE6F6, 0xFFE070B8),
+        rim = Color(0xFFFF6EC7),
+        tileTop = Color(0xFF331A2C), tileBottom = Color(0xFF120710),
+        light = Color(0xFFFFF0FA), mid = Color(0xFFFF9AD8), dark = Color(0xFF8E2A6B),
+        label = Color(0xFFFFD6F0),
+    )
+    val Molten = ChromeMaterial(
+        ramp = ramp(0xFFFFF4D6, 0xFFFFC266, 0xFFFF7A1A, 0xFF4A0E04, 0xFF9C2A0A, 0xFFFF9A3D, 0xFFFFE0A8, 0xFFE0521A),
+        rim = Color(0xFFFF5A1F),
+        tileTop = Color(0xFF2E1610), tileBottom = Color(0xFF0E0504),
+        light = Color(0xFFFFE9B8), mid = Color(0xFFFF8A2E), dark = Color(0xFF7A1E08),
+        label = Color(0xFFFFD2A8),
+    )
+    val RoseGold = ChromeMaterial(
+        ramp = ramp(0xFFFFF5F0, 0xFFFFD9CC, 0xFFE8A898, 0xFF5E2E28, 0xFF9A5A4E, 0xFFF2BBAA, 0xFFFFEDE6, 0xFFC98676),
+        rim = Color(0xFFFFB3A1),
+        tileTop = Color(0xFF2E2220), tileBottom = Color(0xFF100A09),
+        light = Color(0xFFFFF1EB), mid = Color(0xFFEDB2A2), dark = Color(0xFF7E443A),
+        label = Color(0xFFFFDDD3),
+    )
+    val Volt = ChromeMaterial(
+        ramp = ramp(0xFFF0FFFF, 0xFFB8FBFF, 0xFF3EE6FF, 0xFF06323F, 0xFF0B7C99, 0xFF6FF2FF, 0xFFE0FFFF, 0xFF1FB8D6),
+        rim = Color(0xFF29F2FF),
+        tileTop = Color(0xFF0F2229), tileBottom = Color(0xFF03090C),
+        light = Color(0xFFE6FFFF), mid = Color(0xFF52E8FF), dark = Color(0xFF0A5A70),
+        label = Color(0xFFC8FAFF),
+    )
 }
 
 fun materialFor(material: IconMaterial): ChromeMaterial? = when (material) {
@@ -86,6 +114,10 @@ fun materialFor(material: IconMaterial): ChromeMaterial? = when (material) {
     IconMaterial.ICE -> Materials.Ice
     IconMaterial.OBSIDIAN -> Materials.Obsidian
     IconMaterial.ORIGINAL -> null
+    IconMaterial.BUBBLEGUM -> Materials.Bubblegum
+    IconMaterial.MOLTEN -> Materials.Molten
+    IconMaterial.ROSE_GOLD -> Materials.RoseGold
+    IconMaterial.VOLT -> Materials.Volt
 }
 
 /** How icons look right now; provided once at the root so every icon reads the same look. */
@@ -96,9 +128,11 @@ data class IconLook(
     val glow: Boolean,
     val drips: Boolean,
     val sparkles: Boolean,
+    val living: Boolean = false,
 ) {
     companion object {
-        fun from(s: LauncherSettings) = IconLook(materialFor(s.material), s.iconMotion, s.glowRings, s.drips, s.sparkles)
+        fun from(s: LauncherSettings) =
+            IconLook(materialFor(s.material), s.iconMotion, s.glowRings, s.drips, s.sparkles, s.livingIcons)
     }
 }
 

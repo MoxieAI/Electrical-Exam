@@ -33,6 +33,8 @@ data class Palette(
     val aurora: Float,
     /** 0 = paint our sky, 1 = let the system wallpaper show through. */
     val wallpaper: Float = 0f,
+    /** 0..1 strength of a Y2K perspective grid on the floor. */
+    val grid: Float = 0f,
 )
 
 fun lerp(a: Palette, b: Palette, t: Float) = Palette(
@@ -45,6 +47,7 @@ fun lerp(a: Palette, b: Palette, t: Float) = Palette(
     stars = mix(a.stars, b.stars, t),
     aurora = mix(a.aurora, b.aurora, t),
     wallpaper = mix(a.wallpaper, b.wallpaper, t),
+    grid = mix(a.grid, b.grid, t),
 )
 
 object Palettes {
@@ -84,6 +87,24 @@ object Palettes {
         Color(0xFFFF00E5), Color(0xFF00F0FF), Color(0xFF7A00FF),
         accent = Color(0xFFFF5CE1), stars = 0.8f, aurora = 0.75f,
     )
+    /** Pink-to-violet dusk for the sweet looks. */
+    val Candy = Palette(
+        Color(0xFF1A0B24), Color(0xFF4A1248),
+        Color(0xFFFF6EC7), Color(0xFFFFA8D9), Color(0xFF9D5CFF),
+        accent = Color(0xFFFF9AD8), stars = 0.6f, aurora = 0.2f,
+    )
+    /** Charcoal lit from below by a lava glow. */
+    val Ember = Palette(
+        Color(0xFF120806), Color(0xFF2A0E06),
+        Color(0xFFFF5A1F), Color(0xFFFF9A3D), Color(0xFF8A1A08),
+        accent = Color(0xFFFFA45C), stars = 0.25f, aurora = 0f,
+    )
+    /** Deep blue-black with a glowing perspective grid: 2001 screensaver energy. */
+    val Grid = Palette(
+        Color(0xFF02040C), Color(0xFF071A2E),
+        Color(0xFF00E5FF), Color(0xFF7A00FF), Color(0xFF00FFA3),
+        accent = Color(0xFF29F2FF), stars = 0.7f, aurora = 0f, grid = 1f,
+    )
     val Wallpaper = Night.copy(stars = 0.3f, aurora = 0.15f, wallpaper = 1f, accent = Color(0xFFE6F0FF))
 }
 
@@ -116,6 +137,9 @@ fun paletteFor(mode: ThemeMode, hour: Float): Palette = when (mode) {
     ThemeMode.OCEAN -> Palettes.Ocean
     ThemeMode.NEON -> Palettes.Neon
     ThemeMode.WALLPAPER -> Palettes.Wallpaper
+    ThemeMode.CANDY -> Palettes.Candy
+    ThemeMode.EMBER -> Palettes.Ember
+    ThemeMode.GRID -> Palettes.Grid
 }
 
 fun currentHour(): Float = LocalTime.now().let { it.hour + it.minute / 60f }

@@ -26,6 +26,8 @@ data class AppInfo(
     /** Vibrant color sampled from the icon; drives its glow ring and tap particles. */
     val accent: Color,
     val canUninstall: Boolean,
+    /** What the app is for; picks its animated scene in cover flow and living icons. */
+    val kind: AppKind = AppKind.OTHER,
 )
 
 /** An app shortcut ("New message", "Scan QR code", ...) shown in the long-press menu. */

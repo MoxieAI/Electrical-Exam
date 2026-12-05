@@ -37,6 +37,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+
+import com.aether.launcher.system.Haptics
+import com.aether.launcher.ui.fx.LocalBadges
+import com.aether.launcher.ui.fx.NotificationWeather
+import com.aether.launcher.ui.fx.ScreenOverlay
+import com.aether.launcher.ui.home.HomePager
+import com.aether.launcher.ui.theme.LocalTextFamily
+import com.aether.launcher.ui.theme.textFamily
+import kotlinx.coroutines.flow.drop
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -86,8 +95,11 @@ private class HomeDrag {
 @Composable
 fun LauncherScreen(vm: LauncherModel) {
     val apps by vm.apps.collectAsStateWithLifecycle()
-    val favorites by vm.favorites.collectAsStateWithLifecycle()
+    val pages by vm.pages.collectAsStateWithLifecycle()
     val dock by vm.dock.collectAsStateWithLifecycle()
+    val swipeApp by vm.swipeApp.collectAsStateWithLifecycle()
+    val notifications by vm.notifications.collectAsStateWithLifecycle()
+    val notificationAccess by vm.notificationAccess.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val isDefault by vm.isDefaultLauncher.collectAsStateWithLifecycle()
     val showSwipeHint by vm.showSwipeHint.collectAsStateWithLifecycle()
@@ -99,11 +111,15 @@ fun LauncherScreen(vm: LauncherModel) {
 
     val time = rememberAnimationTime()
     val look = remember(settings) { IconLook.from(settings) }
+    val material = look.material ?: Materials.LiquidChrome
+    val textFamily = remember(settings.textFont) { textFamily(settings.textFont) }
+    val haptics = remember { Haptics(context) }
     val fx = remember { TouchFxState(density.density) }
     SideEffect {
         fx.style = settings.touchFx
-        val m = look.material ?: Materials.LiquidChrome
-        fx.metal = Triple(m.light, m.mid, m.dark)
+        fx.metal = Triple(material.light, material.mid, material.dark)
+        fx.crits = settings.crits
+        fx.onBurst = if (settings.richHaptics) haptics::tap else null
     }
     val shockwaves = remember { ShockwaveField() }
     val tilt = rememberTilt(settings.parallax)
@@ -119,6 +135,8 @@ fun LauncherScreen(vm: LauncherModel) {
     val dockCoords = remember { arrayOfNulls<LayoutCoordinates>(1) }
 
     val drawer = remember { DrawerController(scope) }
+    val pager = remember { HomePager(scope) }
+    SideEffect { pager.layers = (pages.size - 1).coerceAtLeast(0) }
     var quick by remember { mutableStateOf<QuickTarget?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
     val intro = remember { Animatable(0f) }
@@ -144,6 +162,27 @@ fun LauncherScreen(vm: LauncherModel) {
         }
     }
 
+    // First launch after installing: offer to become the home screen right away. Android
+    // only lets the user make that choice, so this opens the system's own dialog once.
+    LaunchedEffect(Unit) {
+        delay(1200)
+        if (vm.shouldAskForHome()) setAsDefault()
+    }
+
+    fun openSwipeApp() {
+        val app = swipeApp
+        val w = view.width.toFloat()
+        val h = view.height.toFloat()
+        if (app == null) {
+            toast("Long-press any app and tap Swipe app to choose what opens here")
+            return
+        }
+        val at = Offset(w - 40f * density.density, h / 2f)
+        fx.burst(at, app.accent, 1.4f)
+        val size = 56f * density.density
+        launchApp(app, Rect(at.x - size / 2f, at.y - size / 2f, at.x + size / 2f, at.y + size / 2f))
+    }
+
     // A launcher never closes on Back; open overlays register their own handlers on top.
     BackHandler { }
 
@@ -166,6 +205,9 @@ fun LauncherScreen(vm: LauncherModel) {
                 quick = null
                 settingsOpen = false
                 drawer.close()
+            } else if (pager.current != 0 || pager.value != 0f) {
+                // Home from a layer goes back to the main page first.
+                pager.animateTo(0)
             } else {
                 val origin = Offset(view.width / 2f, view.height.toFloat())
                 shockwaves.emit(origin, time.value, 1.3f)
@@ -178,6 +220,19 @@ fun LauncherScreen(vm: LauncherModel) {
     LaunchedEffect(drawer) {
         snapshotFlow { drawer.isOpen }.collect { if (it) vm.onDrawerOpened() }
     }
+    // A tick the moment a pull to the left is far enough to open the swipe app.
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.armed }.drop(1).collect { if (it) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
+    }
+    // Plugging in makes Drip do a happy flip.
+    LaunchedEffect(battery) {
+        snapshotFlow { battery.value.charging }.drop(1).collect { charging ->
+            if (charging) {
+                buddy.cheer()
+                fx.wave(Offset(view.width / 2f, view.height.toFloat()), palette.value.accent)
+            }
+        }
+    }
 
     val homeDragState = rememberDraggableState { delta ->
         if (homeDrag.mode == 0) homeDrag.mode = if (delta < 0f) 1 else 2
@@ -185,7 +240,7 @@ fun LauncherScreen(vm: LauncherModel) {
     }
     val pullThresholdPx = with(density) { 72.dp.toPx() }
 
-    val onLongPressApp: (AppInfo, Rect) -> Unit = { app, bounds -> quick = QuickTarget(app, bounds) }
+    val pagerDragState = rememberDraggableState { pager.dragBy(it) }
 
     CompositionLocalProvider(
         LocalAnimTime provides time,
@@ -193,11 +248,16 @@ fun LauncherScreen(vm: LauncherModel) {
         LocalShockwaves provides shockwaves,
         LocalTilt provides tilt,
         LocalIconLook provides look,
+        LocalTextFamily provides textFamily,
+        LocalBadges provides (if (settings.notificationFx) notifications else emptyMap()),
     ) {
         Box(
             Modifier
                 .fillMaxSize()
-                .onSizeChanged { drawer.rangePx = it.height * 0.62f }
+                .onSizeChanged {
+                    drawer.rangePx = it.height * 0.62f
+                    pager.widthPx = it.width.toFloat().coerceAtLeast(1f)
+                }
                 .ambientTouch(
                     fx = fx,
                     shockwaves = shockwaves,
@@ -210,6 +270,13 @@ fun LauncherScreen(vm: LauncherModel) {
                             settingsOpen = true
                         }
                     },
+                    onTwoFingerTap = { at -> if (settings.buddy && homeGesturesEnabled) buddy.summon(at) },
+                )
+                .draggable(
+                    state = pagerDragState,
+                    orientation = Orientation.Horizontal,
+                    enabled = homeGesturesEnabled,
+                    onDragStopped = { velocity -> pager.settle(velocity, onOpen = ::openSwipeApp) },
                 )
                 .draggable(
                     state = homeDragState,
@@ -232,6 +299,8 @@ fun LauncherScreen(vm: LauncherModel) {
                 ),
         ) {
             DynamicBackground(palette, tilt)
+            ScreenOverlay(settings.screenFx, palette, material, front = false)
+            if (settings.notificationFx) NotificationWeather(notifications.values.sum(), palette, material)
 
             // Home and Drip share one layer, so both recede and blur together behind the drawer
             // and drift together against the tilt.
@@ -250,15 +319,17 @@ fun LauncherScreen(vm: LauncherModel) {
                 },
             ) {
                 HomeLayer(
-                    favorites = favorites,
+                    pages = pages,
                     dock = dock,
                     settings = settings,
                     palette = palette,
+                    pager = pager,
+                    swipeApp = swipeApp,
                     isDefault = isDefault,
                     showSwipeHint = showSwipeHint,
                     appear = { intro.value },
                     onLaunch = ::launchApp,
-                    onLongPress = onLongPressApp,
+                    onLongPress = { app, bounds, page -> quick = QuickTarget(app, bounds, page) },
                     onSetDefault = setAsDefault,
                     onOpenDrawer = { drawer.open() },
                     onTimeTap = { SystemActions.openAlarms(context) },
@@ -280,6 +351,8 @@ fun LauncherScreen(vm: LauncherModel) {
                 }
             }
 
+            ScreenOverlay(settings.screenFx, palette, material, front = true)
+
             if (drawerVisible) {
                 AppDrawer(
                     apps = apps,
@@ -287,21 +360,33 @@ fun LauncherScreen(vm: LauncherModel) {
                     settings = settings,
                     palette = palette,
                     onLaunch = ::launchApp,
-                    onLongPress = onLongPressApp,
+                    onLongPress = { app, bounds -> quick = QuickTarget(app, bounds, null) },
                     onOpenSettings = { settingsOpen = true },
+                    onLayoutChange = { vm.updateSettings(settings.copy(drawerLayout = it)) },
                 )
             }
 
             QuickActionsOverlay(
                 target = quick,
-                isFavorite = { app -> favorites.any { it.key == app.key } },
+                isPinned = { target ->
+                    val page = target.page ?: pager.current
+                    pages.getOrNull(page)?.any { it.key == target.app.key } == true
+                },
                 isDocked = { app -> dock.any { it.key == app.key } },
+                isSwipeApp = { app -> swipeApp?.key == app.key },
+                canMove = pages.size > 1,
                 onAction = { action, target ->
                     quick = null
                     val app = target.app
+                    // From the drawer or dock, Pin means "on the page I came from".
+                    val page = target.page ?: pager.current
                     val message = when (action) {
                         QuickAction.OPEN -> { launchApp(app, target.bounds); null }
-                        QuickAction.PIN, QuickAction.UNPIN -> vm.toggleFavorite(app)
+                        QuickAction.PIN -> vm.togglePin(app, page) ?: if (page == 0) null else "Pinned to Layer $page"
+                        QuickAction.UNPIN -> vm.togglePin(app, page)
+                        QuickAction.MOVE -> vm.moveToPage(app, page, (page + 1) % pages.size.coerceAtLeast(1))
+                        QuickAction.SWIPE -> { vm.setSwipeApp(app); "Swipe left on the home screen to open ${app.label}" }
+                        QuickAction.SWIPE_OFF -> { vm.setSwipeApp(null); null }
                         QuickAction.DOCK, QuickAction.UNDOCK -> vm.toggleDock(app)
                         QuickAction.INFO -> { SystemActions.appInfo(context, view, app, target.bounds); null }
                         QuickAction.UNINSTALL -> { SystemActions.uninstall(context, app); null }
@@ -323,6 +408,9 @@ fun LauncherScreen(vm: LauncherModel) {
                 onChange = vm::updateSettings,
                 onSetDefault = setAsDefault,
                 onDismiss = { settingsOpen = false },
+                notificationAccess = notificationAccess,
+                swipeApp = swipeApp,
+                onClearSwipeApp = { vm.setSwipeApp(null) },
             )
 
             TouchFxLayer(fx)

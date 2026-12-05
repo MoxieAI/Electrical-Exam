@@ -1,5 +1,12 @@
 package com.aether.launcher.ui.drawer
 
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.aether.launcher.data.DrawerLayout
+import com.aether.launcher.ui.theme.LocalIconLook
+import com.aether.launcher.ui.theme.Materials
+import kotlinx.coroutines.launch
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -103,14 +110,17 @@ class DrawerController(private val scope: CoroutineScope) {
         scope.launch { anim.snapTo((anim.value - deltaPx / rangePx).coerceIn(0f, 1f)) }
     }
 
+    /** Queued behind the drag's last steps, so it decides from where the finger let go. */
     fun settle(velocityPx: Float) {
-        val open = when {
-            velocityPx < -1000f -> true
-            velocityPx > 1000f -> false
-            isOpen -> anim.value > 0.7f
-            else -> anim.value > 0.25f
+        scope.launch {
+            val open = when {
+                velocityPx < -1000f -> true
+                velocityPx > 1000f -> false
+                isOpen -> anim.value > 0.7f
+                else -> anim.value > 0.25f
+            }
+            animateTo(open, -velocityPx / rangePx)
         }
-        animateTo(open, -velocityPx / rangePx)
     }
 
     fun open() = animateTo(true, 0f)
@@ -146,6 +156,7 @@ fun AppDrawer(
     onLaunch: (AppInfo, Rect?) -> Unit,
     onLongPress: (AppInfo, Rect) -> Unit,
     onOpenSettings: () -> Unit,
+    onLayoutChange: (DrawerLayout) -> Unit = {},
 ) {
     val search = rememberTextFieldState()
     val query = search.text.toString()
@@ -156,6 +167,12 @@ fun AppDrawer(
     val nested = remember(drawer) { DrawerNestedScroll(drawer) }
     val headerDrag = rememberDraggableState { drawer.dragBy(it) }
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val scope = rememberCoroutineScope()
+    val carousel = remember { CarouselState(scope) }
+    val layout = settings.drawerLayout
+    val material = LocalIconLook.current.material ?: Materials.LiquidChrome
+    val showRail = query.isEmpty() && results.size > 12
+    LaunchedEffect(query, layout) { if (query.isNotEmpty()) carousel.scrollTo(0) }
 
     BackHandler(enabled = drawer.isOpen) {
         if (query.isNotEmpty()) search.clearText() else drawer.close()
@@ -203,6 +220,7 @@ fun AppDrawer(
                     state = search,
                     onGo = { results.firstOrNull()?.let { onLaunch(it, null) } },
                     onSettings = onOpenSettings,
+                    onLayout = { onLayoutChange(DrawerLayout.entries[(layout.ordinal + 1) % DrawerLayout.entries.size]) },
                     accent = palette.value.accent,
                 )
             }
@@ -213,24 +231,63 @@ fun AppDrawer(
                     modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
                 )
             }
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(COLUMNS),
-                state = grid,
-                modifier = Modifier.fillMaxWidth().weight(1f).nestedScroll(nested),
-                contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 14.dp, bottom = bottomInset + 24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                itemsIndexed(results, key = { _, app -> app.key }) { index, app ->
-                    Box(Modifier.animateItem(), contentAlignment = Alignment.TopCenter) {
-                        AppIcon(
-                            app = app,
-                            phase = iconPhase(settings.iconMotion, index / COLUMNS, index % COLUMNS, index),
-                            showLabel = true,
-                            appear = { rowAppear(drawer.value, index, grid) },
-                            onClick = { onLaunch(app, it) },
-                            onLongClick = { onLongPress(app, it) },
-                        )
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                when (layout) {
+                    DrawerLayout.GRID -> {
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(COLUMNS),
+                            state = grid,
+                            modifier = Modifier.fillMaxSize().nestedScroll(nested),
+                            contentPadding = PaddingValues(start = 8.dp, end = if (showRail) 30.dp else 8.dp, top = 14.dp, bottom = bottomInset + 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(20.dp),
+                        ) {
+                            itemsIndexed(results, key = { _, app -> app.key }) { index, app ->
+                                Box(Modifier.animateItem(), contentAlignment = Alignment.TopCenter) {
+                                    AppIcon(
+                                        app = app,
+                                        phase = iconPhase(settings.iconMotion, index / COLUMNS, index % COLUMNS, index),
+                                        showLabel = true,
+                                        appear = { rowAppear(drawer.value, index, grid) },
+                                        onClick = { onLaunch(app, it) },
+                                        onLongClick = { onLongPress(app, it) },
+                                    )
+                                }
+                            }
+                        }
                     }
+                    DrawerLayout.COVER_FLOW -> CoverFlow(
+                        apps = results,
+                        state = carousel,
+                        appear = { drawer.value },
+                        onLaunch = onLaunch,
+                        onLongPress = onLongPress,
+                        onPull = { drawer.dragBy(it) },
+                        onPullEnd = { drawer.settle(it) },
+                        modifier = Modifier.padding(end = if (showRail) 22.dp else 0.dp, bottom = bottomInset),
+                    )
+                    DrawerLayout.WHEEL -> JukeboxWheel(
+                        apps = results,
+                        state = carousel,
+                        appear = { drawer.value },
+                        onLaunch = onLaunch,
+                        onLongPress = onLongPress,
+                        onPull = { drawer.dragBy(it) },
+                        onPullEnd = { drawer.settle(it) },
+                        modifier = Modifier.padding(end = if (showRail) 22.dp else 0.dp, bottom = bottomInset),
+                    )
+                }
+                if (showRail) {
+                    AlphabetRail(
+                        apps = results,
+                        material = material,
+                        accent = palette.value.accent,
+                        onLetter = { letter ->
+                            indexForLetter(results, letter)?.let { i ->
+                                if (layout == DrawerLayout.GRID) scope.launch { grid.scrollToItem(i) } else carousel.scrollTo(i)
+                            }
+                        },
+                        modifier = Modifier.align(Alignment.CenterEnd).padding(top = 6.dp, bottom = bottomInset + 16.dp, end = 2.dp),
+                    )
                 }
             }
         }
@@ -256,6 +313,7 @@ private fun SearchBar(
     state: TextFieldState,
     onGo: () -> Unit,
     onSettings: () -> Unit,
+    onLayout: () -> Unit,
     accent: Color,
 ) {
     val shape = RoundedCornerShape(24.dp)
@@ -293,6 +351,15 @@ private fun SearchBar(
             }
         }
         Spacer(Modifier.width(10.dp))
+        Pressable(onClick = onLayout, burstColor = accent) {
+            Box(
+                Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.1f)).semantics { contentDescription = "Change layout" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Glyph(GlyphType.LAYOUT, Color.White, Modifier.size(20.dp))
+            }
+        }
+        Spacer(Modifier.width(8.dp))
         Pressable(onClick = onSettings, burstColor = accent) {
             Box(
                 Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.1f)),

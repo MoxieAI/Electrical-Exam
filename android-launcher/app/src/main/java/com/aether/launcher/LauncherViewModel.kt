@@ -7,6 +7,7 @@ import com.aether.launcher.data.AppInfo
 import com.aether.launcher.data.AppRepository
 import com.aether.launcher.data.LauncherSettings
 import com.aether.launcher.data.Prefs
+import com.aether.launcher.system.NotificationCounts
 import com.aether.launcher.system.SystemActions
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
@@ -31,16 +32,33 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private val savedFavorites = prefs.favorites()
     private var layoutSeeded = savedFavorites != null
-    private val favoriteKeys = MutableStateFlow(savedFavorites.orEmpty())
-    private val dockKeys = MutableStateFlow(prefs.dock().orEmpty())
+    private val savedLayers = prefs.layers()
+    private var layersSeeded = savedLayers != null
 
-    override val favorites: StateFlow<List<AppInfo>> = combine(_apps, favoriteKeys, ::resolve)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-    override val dock: StateFlow<List<AppInfo>> = combine(_apps, dockKeys, ::resolve)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    // [0] = main page, then one list per layer to the left (all MAX_LAYERS kept, even hidden ones).
+    private val pageKeys = MutableStateFlow(
+        listOf(savedFavorites.orEmpty()) + (savedLayers ?: List(AppRepository.MAX_LAYERS) { emptyList() }),
+    )
+    private val dockKeys = MutableStateFlow(prefs.dock().orEmpty())
 
     private val _settings = MutableStateFlow(prefs.loadSettings())
     override val settings: StateFlow<LauncherSettings> = _settings.asStateFlow()
+
+    override val pages: StateFlow<List<List<AppInfo>>> =
+        combine(_apps, pageKeys, _settings) { apps, keys, s ->
+            keys.take(1 + s.layers).map { resolve(apps, it) }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    override val dock: StateFlow<List<AppInfo>> = combine(_apps, dockKeys, ::resolve)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private val swipeKey = MutableStateFlow(prefs.swipeApp)
+    override val swipeApp: StateFlow<AppInfo?> = combine(_apps, swipeKey) { apps, key ->
+        key?.let { k -> apps.firstOrNull { it.key == k } }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    override val notifications: StateFlow<Map<String, Int>> = NotificationCounts.counts
+    private val _notificationAccess = MutableStateFlow(NotificationCounts.hasAccess(application))
+    override val notificationAccess: StateFlow<Boolean> = _notificationAccess.asStateFlow()
 
     private val _isDefaultLauncher = MutableStateFlow(SystemActions.isDefaultLauncher(application))
     override val isDefaultLauncher: StateFlow<Boolean> = _isDefaultLauncher.asStateFlow()
@@ -70,24 +88,62 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             if (!layoutSeeded && list.isNotEmpty()) {
                 val (dock, home) = repo.defaultLayout(list)
                 dockKeys.value = dock
-                favoriteKeys.value = home
+                setPage(0, home)
                 prefs.setDock(dock)
-                prefs.setFavorites(home)
                 layoutSeeded = true
+            }
+            if (!layersSeeded && list.isNotEmpty()) {
+                val taken = (pageKeys.value[0] + dockKeys.value).toSet()
+                val layers = repo.defaultLayers(list, taken, AppRepository.MAX_LAYERS)
+                pageKeys.value = listOf(pageKeys.value[0]) + layers
+                prefs.setLayers(layers)
+                layersSeeded = true
             }
         }
     }
 
-    override fun toggleFavorite(app: AppInfo): String? {
-        val keys = favoriteKeys.value
+    private fun capacity(page: Int) = if (page == 0) AppRepository.MAX_HOME else AppRepository.MAX_LAYER
+
+    private fun pageName(page: Int) = if (page == 0) "Home" else "Layer $page"
+
+    private fun setPage(page: Int, keys: List<String>) {
+        pageKeys.value = pageKeys.value.toMutableList().also { it[page] = keys }
+        if (page == 0) prefs.setFavorites(keys) else prefs.setLayers(pageKeys.value.drop(1))
+    }
+
+    override fun togglePin(app: AppInfo, page: Int): String? {
+        val keys = pageKeys.value.getOrNull(page) ?: return "That page doesn't exist."
         val updated = when {
             app.key in keys -> keys - app.key
-            keys.size >= AppRepository.MAX_HOME -> return "Home screen is full. Unpin an app first."
+            keys.size >= capacity(page) -> return "${pageName(page)} is full. Unpin an app first."
             else -> keys + app.key
         }
-        favoriteKeys.value = updated
-        prefs.setFavorites(updated)
+        setPage(page, updated)
         return null
+    }
+
+    override fun moveToPage(app: AppInfo, from: Int, to: Int): String? {
+        if (from == to) return null
+        val target = pageKeys.value.getOrNull(to) ?: return "That page doesn't exist."
+        if (app.key in target) {
+            setPage(from, pageKeys.value[from] - app.key)
+            return "Already on ${pageName(to)}"
+        }
+        if (target.size >= capacity(to)) return "${pageName(to)} is full."
+        setPage(from, pageKeys.value[from] - app.key)
+        setPage(to, target + app.key)
+        return "Moved to ${pageName(to)}"
+    }
+
+    override fun setSwipeApp(app: AppInfo?) {
+        swipeKey.value = app?.key
+        prefs.swipeApp = app?.key
+    }
+
+    override fun shouldAskForHome(): Boolean {
+        if (prefs.askedForHome || _isDefaultLauncher.value) return false
+        prefs.askedForHome = true
+        return true
     }
 
     override fun toggleDock(app: AppInfo): String? {
@@ -113,6 +169,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     override fun onResumed() {
         _isDefaultLauncher.value = SystemActions.isDefaultLauncher(getApplication())
+        _notificationAccess.value = NotificationCounts.hasAccess(getApplication())
     }
 
     override fun onDrawerOpened() {

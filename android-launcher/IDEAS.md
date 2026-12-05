@@ -3,6 +3,31 @@
 These ideas build on your *Chrome Launcher* idea book; I left out what it already covers.
 Each one is rated by how hard it is to build on top of this code.
 
+## Status: what's built (version 0.2)
+
+From idea book 2 and your requests:
+- **Done:**
+  - All 10 presets.
+  - 13 clock fonts (4 living) and 11 text fonts.
+  - Five clock styles.
+  - Crits and combos.
+  - Notification weather with drip badges.
+  - New tap styles and screen overlays.
+  - Rich haptics.
+  - Drip cheering on charge.
+  - Version 2 share codes.
+- **Done, from your messages:**
+  - Layers to the left of home, three by default and up to five.
+  - Swipe left to open an app of your choice.
+  - A first-run prompt to become the home app.
+  - Cover-flow and jukebox-wheel drawers with an A–Z rail.
+  - Living icons that animate what each app does.
+- **Next up:**
+  - Drag to rearrange icons, then folders and widgets.
+  - Melt-launch.
+  - Visitors and petting for Drip.
+  - Setup cards with QR codes.
+
 ## 1. Interactions only a liquid-metal launcher can do
 
 | Idea | What happens | Effort |
@@ -11,7 +36,7 @@ Each one is rated by how hard it is to build on top of this code.
 | **Puddle folders** | Drag one icon onto another and they merge into one wobbling blob. Tap it and the blob splits open into the apps. | Medium |
 | **Taffy drag** | Icons stretch like taffy while you drag them and snap into the grid with a "clink" haptic. Neighbors lean away to make room. | Medium |
 | **Liquid battery dock** | The dock fills with chrome up to your battery level and sloshes when you tilt the phone. It glows while charging. | Easy |
-| **Drip badges** | Unread notifications hang off the icon as droplets, about one per message. Open the app and they fall and splash. | Medium (needs notification access) |
+| **Drip badges** *(built: a droplet with the count)* | Next step: about one droplet per message, and they fall and splash when you open the app. | Easy now |
 | **Freeze to focus** | Turning on Focus or Do Not Disturb freezes the screen into Ice. Apps you mark as distracting freeze solid, and opening one takes a long-press to crack the ice. Unfreezing melts the screen back to your material. | Medium |
 | **Rainbow drawer** | Sort the drawer by icon color. The app already measures every icon's color, and a hue-sorted grid of neon rims makes a striking screenshot. | Easy |
 | **Stretchy overscroll** | Pulling past the end of a list stretches the content like liquid metal instead of the stock glow. | Easy |
@@ -49,7 +74,7 @@ Each one is rated by how hard it is to build on top of this code.
 Most people uninstall a launcher because something basic is missing, not because of the
 looks. In rough order:
 
-1. Notification badges.
+1. Notification badges *(built)*.
 2. Home screen widgets (`AppWidgetHost`).
 3. Folders.
 4. Hidden apps.
