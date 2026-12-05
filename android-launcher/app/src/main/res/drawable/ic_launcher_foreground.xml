@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Big four-point sparkle -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M52,30 C53.6,45 59,50.4 74,52 C59,53.6 53.6,59 52,74 C50.4,59 45,53.6 30,52 C45,50.4 50.4,45 52,30 Z" />
+    <!-- Small companion sparkle -->
+    <path
+        android:fillColor="#FF7DFFE0"
+        android:pathData="M70,32 C70.5,36 72,37.5 76,38 C72,38.5 70.5,40 70,44 C69.5,40 68,38.5 64,38 C68,37.5 69.5,36 70,32 Z" />
+</vector>

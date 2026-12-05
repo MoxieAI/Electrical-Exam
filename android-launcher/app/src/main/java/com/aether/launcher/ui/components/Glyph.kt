@@ -1,0 +1,113 @@
+package com.aether.launcher.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+enum class GlyphType { OPEN, STAR, STAR_OUTLINE, DOCK, UNDOCK, INFO, TRASH, SEARCH, GEAR, CLOSE, CHEVRON_UP, BOLT, SPARKLE }
+
+/** Small line icons drawn in code, so the app needs no icon library. */
+@Composable
+fun Glyph(type: GlyphType, color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) { drawGlyph(type, color) }
+}
+
+fun DrawScope.drawGlyph(type: GlyphType, color: Color) {
+    val s = size.minDimension
+    val sw = s * 0.09f
+    val stroke = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    fun p(x: Float, y: Float) = Offset(x * s, y * s)
+    fun line(x0: Float, y0: Float, x1: Float, y1: Float, width: Float = sw) =
+        drawLine(color, p(x0, y0), p(x1, y1), strokeWidth = width, cap = StrokeCap.Round)
+    fun poly(vararg pts: Float, close: Boolean = false): Path = Path().apply {
+        moveTo(pts[0] * s, pts[1] * s)
+        var i = 2
+        while (i < pts.size) {
+            lineTo(pts[i] * s, pts[i + 1] * s)
+            i += 2
+        }
+        if (close) close()
+    }
+
+    when (type) {
+        GlyphType.OPEN -> {
+            line(0.28f, 0.72f, 0.72f, 0.28f)
+            drawPath(poly(0.40f, 0.28f, 0.72f, 0.28f, 0.72f, 0.60f), color, style = stroke)
+        }
+        GlyphType.STAR, GlyphType.STAR_OUTLINE -> {
+            val path = Path()
+            for (i in 0 until 10) {
+                val r = if (i % 2 == 0) 0.44f else 0.19f
+                val a = -PI / 2 + i * PI / 5
+                val x = (0.5f + r * cos(a).toFloat()) * s
+                val y = (0.53f + r * sin(a).toFloat()) * s
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            path.close()
+            if (type == GlyphType.STAR) drawPath(path, color) else drawPath(path, color, style = stroke)
+        }
+        GlyphType.DOCK, GlyphType.UNDOCK -> {
+            drawRoundRect(color, topLeft = p(0.14f, 0.60f), size = Size(0.72f * s, 0.2f * s), cornerRadius = CornerRadius(0.08f * s), style = stroke)
+            for (i in 0..2) drawCircle(color, radius = 0.06f * s, center = p(0.32f + i * 0.18f, 0.40f))
+            if (type == GlyphType.UNDOCK) line(0.14f, 0.14f, 0.86f, 0.86f)
+        }
+        GlyphType.INFO -> {
+            drawCircle(color, radius = 0.4f * s, center = p(0.5f, 0.5f), style = stroke)
+            drawCircle(color, radius = 0.06f * s, center = p(0.5f, 0.31f))
+            line(0.5f, 0.45f, 0.5f, 0.70f)
+        }
+        GlyphType.TRASH -> {
+            line(0.2f, 0.28f, 0.8f, 0.28f)
+            line(0.4f, 0.17f, 0.6f, 0.17f)
+            drawPath(poly(0.27f, 0.36f, 0.32f, 0.84f, 0.68f, 0.84f, 0.73f, 0.36f), color, style = stroke)
+            line(0.44f, 0.46f, 0.45f, 0.72f, sw * 0.8f)
+            line(0.56f, 0.46f, 0.55f, 0.72f, sw * 0.8f)
+        }
+        GlyphType.SEARCH -> {
+            drawCircle(color, radius = 0.27f * s, center = p(0.43f, 0.43f), style = stroke)
+            line(0.63f, 0.63f, 0.84f, 0.84f)
+        }
+        GlyphType.GEAR -> {
+            val c = p(0.5f, 0.5f)
+            for (i in 0 until 8) {
+                val a = i * PI / 4
+                val dir = Offset(cos(a).toFloat(), sin(a).toFloat())
+                drawLine(color, c + dir * (0.26f * s), c + dir * (0.43f * s), strokeWidth = sw * 1.4f, cap = StrokeCap.Round)
+            }
+            drawCircle(color, radius = 0.27f * s, center = c, style = stroke)
+            drawCircle(color, radius = 0.1f * s, center = c, style = Stroke(sw))
+        }
+        GlyphType.CLOSE -> {
+            line(0.25f, 0.25f, 0.75f, 0.75f)
+            line(0.75f, 0.25f, 0.25f, 0.75f)
+        }
+        GlyphType.CHEVRON_UP -> drawPath(poly(0.2f, 0.64f, 0.5f, 0.36f, 0.8f, 0.64f), color, style = stroke)
+        GlyphType.BOLT -> drawPath(
+            poly(0.58f, 0.06f, 0.2f, 0.56f, 0.47f, 0.56f, 0.4f, 0.94f, 0.8f, 0.42f, 0.53f, 0.42f, close = true),
+            color,
+        )
+        GlyphType.SPARKLE -> {
+            val path = Path().apply {
+                moveTo(0.5f * s, 0.06f * s)
+                cubicTo(0.55f * s, 0.38f * s, 0.62f * s, 0.45f * s, 0.94f * s, 0.5f * s)
+                cubicTo(0.62f * s, 0.55f * s, 0.55f * s, 0.62f * s, 0.5f * s, 0.94f * s)
+                cubicTo(0.45f * s, 0.62f * s, 0.38f * s, 0.55f * s, 0.06f * s, 0.5f * s)
+                cubicTo(0.38f * s, 0.45f * s, 0.45f * s, 0.38f * s, 0.5f * s, 0.06f * s)
+                close()
+            }
+            drawPath(path, color)
+        }
+    }
+}
