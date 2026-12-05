@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -59,8 +60,16 @@ import com.aether.launcher.system.PhoneEventsEffect
 import com.aether.launcher.system.SystemActions
 import com.aether.launcher.system.rememberBattery
 import com.aether.launcher.system.rememberNowPlaying
+import com.aether.launcher.data.Growth
+import com.aether.launcher.data.LifeSignals
+import com.aether.launcher.ui.buddy.BuddyHouse
+import com.aether.launcher.ui.buddy.BuddyLook
+import com.aether.launcher.ui.buddy.BuddyMoments
+import com.aether.launcher.ui.buddy.BuddyPlatforms
 import com.aether.launcher.ui.buddy.DripBuddy
-import com.aether.launcher.ui.buddy.rememberBuddyState
+import com.aether.launcher.ui.buddy.LifeEvent
+import com.aether.launcher.ui.buddy.LocalPlatforms
+import com.aether.launcher.ui.buddy.rememberBuddyLife
 import com.aether.launcher.ui.drawer.AppDrawer
 import com.aether.launcher.ui.drawer.DrawerController
 import com.aether.launcher.ui.fx.DynamicBackground
@@ -155,7 +164,23 @@ fun LauncherScreen(vm: LauncherModel) {
     val songColor = nowPlaying?.takeIf { it.playing }?.color
     val palette = rememberAnimatedPalette(paletteFor(settings.theme, hour).let { if (songColor != null) it.tintedBy(songColor) else it })
     val battery = rememberBattery()
-    val buddy = rememberBuddyState()
+    val life = rememberBuddyLife()
+    val buddy = life.states[0]
+    val platforms = remember { BuddyPlatforms() }
+    // The crew on screen: your buddy, up to two more, and a visitor if a slot is free.
+    val visitor = life.journal.visitor?.takeIf { it.until > System.currentTimeMillis() }
+    val crew = remember(settings.buddySpecies, settings.crew2, settings.crew3, settings.buddyArt, visitor) {
+        val slots = mutableListOf<Pair<com.aether.launcher.data.BuddySpecies, com.aether.launcher.data.BuddyArt>?>(
+            settings.buddySpecies to settings.buddyArt,
+            settings.crew2?.let { it to settings.buddyArt },
+            settings.crew3?.let { it to settings.buddyArt },
+        )
+        if (visitor != null) {
+            val free = slots.indexOfFirst { it == null }.takeIf { it > 0 } ?: 2
+            slots[free] = visitor.species to visitor.art
+        }
+        slots.toList()
+    }
     val dockCoords = remember { arrayOfNulls<LayoutCoordinates>(1) }
 
     val drawer = remember { DrawerController(scope) }
@@ -193,7 +218,12 @@ fun LauncherScreen(vm: LauncherModel) {
             toast("${app.label} is in the focus puddle for $mins more min. Long-press it and tap Open to use it anyway")
             return
         }
-        if (!SystemActions.launch(context, view, app, bounds)) toast("Couldn't open ${app.label}") else vm.onAppLaunched(app)
+        if (!SystemActions.launch(context, view, app, bounds)) {
+            toast("Couldn't open ${app.label}")
+        } else {
+            vm.onAppLaunched(app)
+            life.appOpened(app.key, app.label, currentHour().toInt())
+        }
     }
 
     val roleRequest = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -239,7 +269,10 @@ fun LauncherScreen(vm: LauncherModel) {
             intro.animateTo(1f, tween(900, easing = LinearEasing))
         }
     }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { life.resumed(System.currentTimeMillis(), settings.buddySpecies) }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { life.paused(System.currentTimeMillis()) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        life.houseOpen = false
         drawer.snapClosed()
         quick = null
         settingsOpen = false
@@ -258,7 +291,7 @@ fun LauncherScreen(vm: LauncherModel) {
                 val origin = Offset(view.width / 2f, view.height.toFloat())
                 shockwaves.emit(origin, time.value, 1.3f)
                 fx.wave(origin, palette.value.accent)
-                buddy.startle()
+                life.states.forEach { it.startle() }
                 view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
             }
         }
@@ -315,7 +348,7 @@ fun LauncherScreen(vm: LauncherModel) {
             PhoneEventKind.SHAKE -> {
                 // Everything tumbles.
                 shockwaves.emit(center, time.value, 2.2f)
-                buddy.startle()
+                life.states.forEach { it.startle() }
                 fx.rain(Rain.CONFETTI, accent, 30)
             }
             PhoneEventKind.LATE_NIGHT -> fx.moon("It's late. Sleep?")
@@ -361,6 +394,39 @@ fun LauncherScreen(vm: LauncherModel) {
         }
     }
 
+    SideEffect {
+        life.enabled = settings.buddy && settings.buddyLife
+        life.personality = settings.personality
+        life.names = crew.filterNotNull().map { it.first.label }
+        val b = battery.value
+        life.quiet = settings.quietHours && (hour >= 23 || hour < 7 || SystemActions.doNotDisturb(context))
+        life.signals = LifeSignals(
+            hour = hour.toInt(),
+            playing = nowPlaying?.playing == true,
+            charging = b.charging,
+            battery = b.percent,
+            unread = if (settings.notificationFx) notifications.values.sum() else 0,
+            crewmates = crew.count { it != null } - 1,
+            freedom = settings.freedom,
+            canClimb = settings.freedom == com.aether.launcher.data.Freedom.FREE_ROAM,
+        )
+    }
+    LaunchedEffect(life) {
+        life.events.collect { e ->
+            if (!onScreen()) return@collect
+            val accent = palette.value.accent
+            when (e) {
+                is LifeEvent.Banner -> fx.banner(e.text, accent, 4f)
+                is LifeEvent.Evolved -> {
+                    fx.fireworks(5)
+                    fx.banner("${e.name} grew into a ${Growth.stageNames[e.stage]}!", accent, 4f)
+                }
+                LifeEvent.Confetti -> fx.rain(Rain.CONFETTI, accent, 40)
+                is LifeEvent.Voice -> Unit
+            }
+        }
+    }
+
     PhoneEventsEffect(settings.phoneReactions) { e ->
         scope.launch {
             // Let the activity come to the front first after an unlock.
@@ -396,6 +462,7 @@ fun LauncherScreen(vm: LauncherModel) {
         LocalAppMaterials provides appMaterials,
         LocalShine provides shine,
         LocalMelted provides melted,
+        LocalPlatforms provides platforms,
     ) {
         Box(
             Modifier
@@ -498,22 +565,54 @@ fun LauncherScreen(vm: LauncherModel) {
                     },
                 )
                 if (settings.buddy && !drawerVisible) {
-                    DripBuddy(
-                        state = buddy,
-                        dock = { dockCoords[0] },
-                        sleepy = {
-                            val b = battery.value
-                            val night = hour < 6 || hour > 22
-                            night || (b.percent in 0..14 && !b.charging)
-                        },
-                        charging = { battery.value.charging },
-                        accent = { palette.value.accent },
-                        species = { settings.buddySpecies },
-                        art = { settings.buddyArt },
-                        unread = { if (settings.notificationFx) notifications.values.sum() else 0 },
-                        batteryPercent = { battery.value.percent },
-                        dancing = { nowPlaying?.playing == true },
-                    )
+                    val sleepy = {
+                        val b = battery.value
+                        val night = hour < 6 || hour > 22
+                        night || (b.percent in 0..14 && !b.charging) || (life.quiet && life.enabled)
+                    }
+                    crew.forEachIndexed { i, slot ->
+                        if (slot != null) key(i, slot.first) {
+                            val (species, art) = slot
+                            DripBuddy(
+                                state = life.states[i],
+                                dock = { dockCoords[0] },
+                                sleepy = sleepy,
+                                charging = { battery.value.charging },
+                                accent = { palette.value.accent },
+                                look = {
+                                    val j = life.journal
+                                    BuddyLook(
+                                        species = species,
+                                        art = art,
+                                        unread = if (settings.notificationFx) notifications.values.sum() else 0,
+                                        battery = battery.value.percent,
+                                        night = hour < 6 || hour >= 20,
+                                        playing = nowPlaying?.playing == true,
+                                        hour = hour.toInt(),
+                                        streak = j.streak,
+                                        idleMin = life.awayMinutes,
+                                        stage = if (i == 0 && settings.buddyLife) j.stage else 1,
+                                        shiny = i == 0 && settings.buddyLife && life.shinyToday,
+                                        fit = if (i == 0 && settings.buddyLife) j.worn else null,
+                                    )
+                                },
+                                dancing = { nowPlaying?.playing == true },
+                                life = life,
+                                index = i,
+                                platforms = platforms,
+                                freedom = { settings.freedom },
+                                onOpenHouse = {
+                                    if (settings.buddyLife) {
+                                        life.houseFor = i
+                                        life.houseOpen = true
+                                    } else {
+                                        toast("Turn on Buddy life in settings to open the Buddy House")
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    if (settings.buddyLife) BuddyMoments(life)
                 }
             }
 
@@ -606,6 +705,20 @@ fun LauncherScreen(vm: LauncherModel) {
                     vm.setFocus(minutes)
                     if (minutes != null) settingsOpen = false
                 },
+            )
+
+            BuddyHouse(
+                open = life.houseOpen,
+                life = life,
+                species = settings.buddySpecies,
+                art = settings.buddyArt,
+                personality = settings.personality,
+                accent = palette.value.accent,
+                habitLabel = remember(life.houseOpen, hour) {
+                    life.habit(hour.toInt(), dock.map { it.key }.toSet())?.let { key -> apps.firstOrNull { it.key == key }?.label }
+                },
+                onDismiss = { life.houseOpen = false },
+                onToast = ::toast,
             )
 
             TouchFxLayer(fx)

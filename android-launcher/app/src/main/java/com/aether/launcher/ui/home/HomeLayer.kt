@@ -30,6 +30,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.aether.launcher.ui.buddy.buddyPlatform
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -119,7 +120,7 @@ fun HomeLayer(
                                             style = settings.clockStyle,
                                             onTimeTap = onTimeTap,
                                             onDateTap = onDateTap,
-                                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+                                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp).buddyPlatform("clock"),
                                             drippingColon = settings.drippingColon,
                                         )
                                         NowPlayingChip(nowPlaying, { palette.value.accent }, Modifier.padding(horizontal = 24.dp))
@@ -205,7 +206,9 @@ private fun AppGrid(
         verticalArrangement = Arrangement.spacedBy(if (page == 0) 16.dp else 14.dp),
     ) {
         apps.chunked(COLUMNS).forEachIndexed { row, rowApps ->
-            Row(Modifier.fillMaxWidth()) {
+            // Rows on the main page double as ledges buddies can climb onto.
+            val ledge = if (page == 0 && rowApps.size >= 2) Modifier.buddyPlatform("row$row") else Modifier
+            Row(Modifier.fillMaxWidth().then(ledge)) {
                 for (col in 0 until COLUMNS) {
                     val app = rowApps.getOrNull(col)
                     val index = row * COLUMNS + col

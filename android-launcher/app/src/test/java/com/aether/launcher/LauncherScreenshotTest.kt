@@ -45,7 +45,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aether.launcher.data.AppInfo
 import com.aether.launcher.data.AppKind
+import com.aether.launcher.data.Activity
+import com.aether.launcher.data.Adventure
 import com.aether.launcher.data.BuddyArt
+import com.aether.launcher.data.BuddyJournal
+import com.aether.launcher.data.Fit
+import com.aether.launcher.data.Needs
+import com.aether.launcher.data.Personality
+import com.aether.launcher.ui.buddy.BuddyHouse
+import com.aether.launcher.ui.buddy.previewLife
 import com.aether.launcher.data.BuddySpecies
 import com.aether.launcher.data.ClickPack
 import com.aether.launcher.data.ClockFont
@@ -478,6 +486,7 @@ class LauncherScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "w411dp-h1560dp-xhdpi")
     fun buddies() {
         compose.setContent {
             AetherLook(LauncherSettings()) {
@@ -485,15 +494,10 @@ class LauncherScreenshotTest {
                     Modifier
                         .fillMaxSize()
                         .background(Brush.verticalGradient(listOf(Color(0xFF2A2F45), Color(0xFF0C0D14))))
-                        .padding(16.dp),
+                        .padding(horizontal = 6.dp, vertical = 10.dp),
                 ) {
-                    BasicText("12 BUDDIES", style = TextStyle(color = Color.White.copy(alpha = 0.6f)))
-                    PortraitGrid(BuddySpecies.entries.map { Triple(it.label, it, BuddyArt.CHROME) })
-                    BasicText("7 ART STYLES (DRIP AND NIGHT BUNNY)", style = TextStyle(color = Color.White.copy(alpha = 0.6f)), modifier = Modifier.padding(top = 14.dp))
-                    PortraitGrid(
-                        BuddyArt.entries.map { Triple(it.label, BuddySpecies.DRIP, it) } +
-                            BuddyArt.entries.map { Triple(it.label, BuddySpecies.NIGHT_BUNNY, it) },
-                    )
+                    BasicText("ALL ${BuddySpecies.entries.size} BUDDIES", style = TextStyle(color = Color.White.copy(alpha = 0.6f)))
+                    PortraitGrid(BuddySpecies.entries.map { Triple(it.label, it, BuddyArt.CHROME) }, small = true)
                 }
             }
         }
@@ -501,15 +505,104 @@ class LauncherScreenshotTest {
         snap("41-buddies")
     }
 
-    @Composable
-    private fun PortraitGrid(items: List<Triple<String, BuddySpecies, BuddyArt>>) {
-        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items.forEach { (label, species, art) ->
-                Column(Modifier.width(88.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(84.dp, 98.dp), contentAlignment = Alignment.TopCenter) {
-                        Box(Modifier.graphicsLayer { scaleX = 1.4f; scaleY = 1.4f; transformOrigin = TransformOrigin(0.5f, 0f) }) { BuddyPortrait(species, art) }
+    @Test
+    @Config(qualifiers = "w411dp-h1060dp-xhdpi")
+    fun buddyArtStyles() {
+        compose.setContent {
+            AetherLook(LauncherSettings()) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Brush.verticalGradient(listOf(Color(0xFF2A2F45), Color(0xFF0C0D14))))
+                        .padding(horizontal = 6.dp, vertical = 10.dp),
+                ) {
+                    BasicText("${BuddyArt.entries.size} ART STYLES", style = TextStyle(color = Color.White.copy(alpha = 0.6f)))
+                    PortraitGrid(
+                        BuddyArt.entries.mapIndexed { i, art ->
+                            val who = listOf(BuddySpecies.DRIP, BuddySpecies.KIT, BuddySpecies.TOASTY, BuddySpecies.AXO, BuddySpecies.HONK, BuddySpecies.JACK, BuddySpecies.LAVA)[i % 7]
+                            Triple(art.label, who, art)
+                        },
+                        small = true,
+                    )
+                }
+            }
+        }
+        advance(900)
+        snap("42-buddy-art")
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1180dp-xhdpi")
+    fun buddyActivities() {
+        val cast = listOf(BuddySpecies.DRIP, BuddySpecies.KIT, BuddySpecies.TOASTY, BuddySpecies.AXO, BuddySpecies.CAPY, BuddySpecies.NIGHT_BUNNY, BuddySpecies.HONK)
+        compose.setContent {
+            AetherLook(LauncherSettings()) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Brush.verticalGradient(listOf(Color(0xFF2A2F45), Color(0xFF0C0D14))))
+                        .padding(horizontal = 6.dp, vertical = 10.dp),
+                ) {
+                    BasicText("${Activity.entries.size} THINGS TO DO", style = TextStyle(color = Color.White.copy(alpha = 0.6f)))
+                    FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Activity.entries.forEachIndexed { i, a ->
+                            Column(Modifier.width(65.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(Modifier.size(64.dp, 74.dp), contentAlignment = Alignment.BottomCenter) {
+                                    Box(Modifier.graphicsLayer { scaleX = 0.92f; scaleY = 0.92f; transformOrigin = TransformOrigin(0.5f, 1f) }) {
+                                        BuddyPortrait(cast[i % cast.size], BuddyArt.CHROME, activity = a)
+                                    }
+                                }
+                                BasicText(a.label, style = TextStyle(color = Color.White, fontSize = 8.sp), maxLines = 1)
+                            }
+                        }
                     }
-                    BasicText(label, style = TextStyle(color = Color.White, fontSize = 11.sp))
+                }
+            }
+        }
+        advance(2600)
+        snap("43-buddy-activities")
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1500dp-xhdpi")
+    fun buddyHouse() {
+        val now = System.currentTimeMillis()
+        val journal = BuddyJournal(
+            needs = Needs(energy = 0.7f, fun_ = 0.25f, social = 0.55f, curiosity = 0.8f, tidy = 0.4f, snack = 0.9f),
+            xp = 640, beads = 47, streak = 6, bestStreak = 11,
+            owned = setOf(Fit.SHADES, Fit.BEANIE, Fit.CROWN), worn = Fit.CROWN,
+            log = listOf(
+                Adventure(now - 3_600_000L, "the Wi-Fi router", "made a new friend", "a tiny key"),
+                Adventure(now - 90_000_000L, "a ramen stand", "learned a dance", "12 chrome beads", beads = 12),
+            ),
+            memory = listOf(now - 600_000L to "You opened Music", now - 7_200_000L to "Day 6 in a row together", now - 9_000_000L to "Got a tiny crown"),
+            cards = mapOf(BuddySpecies.DRIP to now, BuddySpecies.KIT to now, BuddySpecies.AXO to now, BuddySpecies.TOASTY to now, BuddySpecies.LAVA to now),
+            trinkets = listOf("a tiny key", "a pressed flower", "a lucky penny"),
+        )
+        val life = previewLife(journal)
+        compose.setContent {
+            AetherLook(LauncherSettings()) {
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF2A2F45), Color(0xFF0C0D14))))) {
+                    BuddyHouse(
+                        open = true, life = life, species = BuddySpecies.DRIP, art = BuddyArt.CHROME, personality = Personality.HYPE_MAN,
+                        accent = Color(0xFF5CFFD0), habitLabel = "Music", onDismiss = {}, onToast = {},
+                    )
+                }
+            }
+        }
+        advance(1500)
+        snap("44-buddy-house")
+    }
+
+    @Composable
+    private fun PortraitGrid(items: List<Triple<String, BuddySpecies, BuddyArt>>, small: Boolean = false) {
+        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(if (small) 2.dp else 4.dp), verticalArrangement = Arrangement.spacedBy(if (small) 2.dp else 6.dp)) {
+            items.forEach { (label, species, art) ->
+                Column(Modifier.width(if (small) 65.dp else 88.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(if (small) 64.dp else 84.dp, if (small) 78.dp else 98.dp), contentAlignment = Alignment.BottomCenter) {
+                        Box(Modifier.graphicsLayer { val k = if (small) 1.05f else 1.4f; scaleX = k; scaleY = k; transformOrigin = TransformOrigin(0.5f, 1f) }) { BuddyPortrait(species, art) }
+                    }
+                    BasicText(label, style = TextStyle(color = Color.White, fontSize = if (small) 9.sp else 11.sp), maxLines = 1)
                 }
             }
         }

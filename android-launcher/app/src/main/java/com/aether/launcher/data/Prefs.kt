@@ -54,6 +54,16 @@ class Prefs(context: Context) {
             vibeFromSong = sp.getBoolean(KEY_VIBE_FROM_SONG, d.vibeFromSong),
             buddySpecies = enumOr(sp.getString(KEY_BUDDY_SPECIES, null), d.buddySpecies),
             buddyArt = enumOr(sp.getString(KEY_BUDDY_ART, null), d.buddyArt),
+            personality = enumOr(sp.getString(KEY_PERSONALITY, null), d.personality),
+            freedom = enumOr(sp.getString(KEY_FREEDOM, null), d.freedom),
+            crew2 = sp.getString(KEY_CREW2, null)?.let { n -> BuddySpecies.entries.firstOrNull { it.name == n } },
+            crew3 = sp.getString(KEY_CREW3, null)?.let { n -> BuddySpecies.entries.firstOrNull { it.name == n } },
+            voice = enumOr(sp.getString(KEY_VOICE, null), d.voice),
+            buddyLife = sp.getBoolean(KEY_BUDDY_LIFE, d.buddyLife),
+            sounds = sp.getBoolean(KEY_SOUNDS, d.sounds),
+            weatherFx = sp.getBoolean(KEY_WEATHER_FX, d.weatherFx),
+            beatSync = sp.getBoolean(KEY_BEAT_SYNC, d.beatSync),
+            quietHours = sp.getBoolean(KEY_QUIET_HOURS, d.quietHours),
         )
     }
 
@@ -94,6 +104,16 @@ class Prefs(context: Context) {
         putBoolean(KEY_VIBE_FROM_SONG, s.vibeFromSong)
         putString(KEY_BUDDY_SPECIES, s.buddySpecies.name)
         putString(KEY_BUDDY_ART, s.buddyArt.name)
+        putString(KEY_PERSONALITY, s.personality.name)
+        putString(KEY_FREEDOM, s.freedom.name)
+        putString(KEY_CREW2, s.crew2?.name)
+        putString(KEY_CREW3, s.crew3?.name)
+        putString(KEY_VOICE, s.voice.name)
+        putBoolean(KEY_BUDDY_LIFE, s.buddyLife)
+        putBoolean(KEY_SOUNDS, s.sounds)
+        putBoolean(KEY_WEATHER_FX, s.weatherFx)
+        putBoolean(KEY_BEAT_SYNC, s.beatSync)
+        putBoolean(KEY_QUIET_HOURS, s.quietHours)
     }
 
     /**
@@ -229,6 +249,16 @@ class Prefs(context: Context) {
         const val KEY_VIBE_FROM_SONG = "vibe_from_song"
         const val KEY_BUDDY_SPECIES = "buddy_species"
         const val KEY_BUDDY_ART = "buddy_art"
+        const val KEY_PERSONALITY = "personality"
+        const val KEY_FREEDOM = "freedom"
+        const val KEY_CREW2 = "crew2"
+        const val KEY_CREW3 = "crew3"
+        const val KEY_VOICE = "voice"
+        const val KEY_BUDDY_LIFE = "buddy_life"
+        const val KEY_SOUNDS = "sounds"
+        const val KEY_WEATHER_FX = "weather_fx"
+        const val KEY_BEAT_SYNC = "beat_sync"
+        const val KEY_QUIET_HOURS = "quiet_hours"
         const val KEY_VIPS = "vips"
         const val KEY_FOCUS_APPS = "focus_apps"
         const val KEY_FOCUS_UNTIL = "focus_until"

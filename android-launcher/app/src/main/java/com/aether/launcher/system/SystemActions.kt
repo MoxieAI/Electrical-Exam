@@ -155,4 +155,10 @@ object SystemActions {
             (bottom + location[1]).roundToInt(),
         )
     }
+
+    /** True while Do Not Disturb (or any filter stricter than "all") is on. */
+    fun doNotDisturb(context: Context): Boolean = runCatching {
+        val f = context.getSystemService(android.app.NotificationManager::class.java).currentInterruptionFilter
+        f != android.app.NotificationManager.INTERRUPTION_FILTER_ALL && f != android.app.NotificationManager.INTERRUPTION_FILTER_UNKNOWN
+    }.getOrDefault(false)
 }

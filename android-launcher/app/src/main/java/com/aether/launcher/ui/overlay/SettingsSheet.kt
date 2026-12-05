@@ -15,6 +15,8 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -65,6 +67,10 @@ import com.aether.launcher.data.AppInfo
 import com.aether.launcher.data.AppRepository
 import com.aether.launcher.data.BuddyArt
 import com.aether.launcher.data.BuddySpecies
+import com.aether.launcher.data.BuddySeries
+import com.aether.launcher.data.BuddyVoice
+import com.aether.launcher.data.Freedom
+import com.aether.launcher.data.Personality
 import com.aether.launcher.data.ClickPack
 import com.aether.launcher.data.ClockFont
 import com.aether.launcher.data.ClockStyle
@@ -460,32 +466,35 @@ fun SettingsSheet(
                 onChange(settings.copy(buddy = it))
             }
             if (settings.buddy) {
-                Spacer(Modifier.height(6.dp))
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    BuddySpecies.entries.forEach { sp ->
-                        BuddyCard(sp.label, settings.buddySpecies == sp, accent, onClick = { onChange(settings.copy(buddySpecies = sp)) }) {
-                            BuddyPortrait(sp, settings.buddyArt)
+                // 88 buddies in their series, one swipeable row each; rows only draw what's on screen.
+                BuddySeries.entries.forEach { series ->
+                    val members = BuddySpecies.entries.filter { it.series == series }
+                    if (members.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        BasicText("${series.label.uppercase()}  ·  ${members.size}", style = HintStyle.copy(letterSpacing = 1.sp))
+                        Spacer(Modifier.height(6.dp))
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(members, key = { it.name }) { sp ->
+                                BuddyCard(sp.label, settings.buddySpecies == sp, accent, onClick = { onChange(settings.copy(buddySpecies = sp)) }) {
+                                    BuddyPortrait(sp, settings.buddyArt)
+                                }
+                            }
                         }
                     }
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 BasicText("${settings.buddySpecies.label}: ${settings.buddySpecies.quirk}", style = HintStyle.copy(color = accent))
                 Spacer(Modifier.height(12.dp))
                 BasicText("Drawn as", style = BodyStyle)
                 Spacer(Modifier.height(8.dp))
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    BuddyArt.entries.forEach { art ->
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(BuddyArt.entries, key = { it.name }) { art ->
                         BuddyCard(art.label, settings.buddyArt == art, accent, onClick = { onChange(settings.copy(buddyArt = art)) }) {
                             BuddyPortrait(settings.buddySpecies, art)
                         }
                     }
                 }
+                BuddyLifeSettings(settings, accent, onChange)
             }
 
             Section("EXTRAS")
@@ -928,5 +937,69 @@ private fun SmallButton(label: String, accent: Color, onClick: () -> Unit) {
                 .border(1.dp, accent.copy(alpha = 0.7f), shape)
                 .padding(horizontal = 16.dp, vertical = 9.dp),
         )
+    }
+}
+
+/** Personality, freedom, the crew and voices: how the buddies live when you aren't poking them. */
+@Composable
+private fun BuddyLifeSettings(settings: LauncherSettings, accent: Color, onChange: (LauncherSettings) -> Unit) {
+    Spacer(Modifier.height(10.dp))
+    Toggle(
+        "Buddy life",
+        "They get bored, sleepy and hungry, pick their own things to do, go on adventures while you're away and grow up",
+        settings.buddyLife,
+        accent,
+    ) { onChange(settings.copy(buddyLife = it)) }
+    if (!settings.buddyLife) return
+    Spacer(Modifier.height(6.dp))
+    BasicText("Personality", style = BodyStyle)
+    Spacer(Modifier.height(8.dp))
+    Chips {
+        Personality.entries.forEach { p ->
+            Chip(p.label, settings.personality == p, accent) { onChange(settings.copy(personality = p)) }
+        }
+    }
+    Spacer(Modifier.height(6.dp))
+    BasicText("${settings.personality.label}: ${settings.personality.blurb}", style = HintStyle.copy(color = accent))
+    Spacer(Modifier.height(14.dp))
+    BasicText("Freedom", style = BodyStyle)
+    Spacer(Modifier.height(8.dp))
+    Chips {
+        Freedom.entries.forEach { f ->
+            Chip(f.label, settings.freedom == f, accent) { onChange(settings.copy(freedom = f)) }
+        }
+    }
+    Spacer(Modifier.height(6.dp))
+    BasicText(settings.freedom.blurb.replaceFirstChar { it.uppercase() }, style = HintStyle)
+    Spacer(Modifier.height(14.dp))
+    BasicText("Voice", style = BodyStyle)
+    Spacer(Modifier.height(8.dp))
+    Chips {
+        BuddyVoice.entries.forEach { v ->
+            Chip(v.label, settings.voice == v, accent) { onChange(settings.copy(voice = v)) }
+        }
+    }
+    Spacer(Modifier.height(4.dp))
+    BasicText("Heard only with Sounds on, and never on silent or during quiet hours", style = HintStyle)
+    for (slot in 2..3) {
+        val current = if (slot == 2) settings.crew2 else settings.crew3
+        Spacer(Modifier.height(14.dp))
+        BasicText(if (slot == 2) "Second buddy" else "Third buddy", style = BodyStyle)
+        Spacer(Modifier.height(2.dp))
+        BasicText(
+            if (current == null) "Crews play tag, high-five, gossip and nap in a pile" else "${current.label}: ${current.quirk}",
+            style = HintStyle,
+        )
+        Spacer(Modifier.height(8.dp))
+        val options = listOf<BuddySpecies?>(null) + BuddySpecies.entries.filter { it != settings.buddySpecies }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(options, key = { it?.name ?: "none" }) { sp ->
+                BuddyCard(sp?.label ?: "Nobody", current == sp, accent, onClick = {
+                    onChange(if (slot == 2) settings.copy(crew2 = sp) else settings.copy(crew3 = sp))
+                }) {
+                    if (sp == null) Spacer(Modifier.size(56.dp, 64.dp)) else BuddyPortrait(sp, settings.buddyArt)
+                }
+            }
+        }
     }
 }
