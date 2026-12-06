@@ -40,6 +40,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
@@ -778,6 +779,180 @@ class LauncherScreenshotTest {
             advance(700)
         }
         snap("65-buddy-friends")
+    }
+
+    private val worlds get() = Preset.entries.filter { it.isWorld }
+
+    private fun half(): Bitmap {
+        val full = compose.onRoot().captureToImage().asAndroidBitmap()
+        return Bitmap.createScaledBitmap(full, full.width / 2, full.height / 2, true)
+    }
+
+    @Test
+    fun themedWorlds() {
+        val tiles = mutableListOf<Bitmap>()
+        show(worlds.first().applyTo(LauncherSettings()))
+        worlds.forEachIndexed { i, w ->
+            if (i > 0) {
+                model.settings.value = w.applyTo(LauncherSettings())
+                advance(1800)
+            }
+            compose.onRoot().performTouchInput { click(Offset(width * 0.5f, height * 0.42f)) }
+            advance(150)
+            snap("70-world-${w.name.lowercase().replace('_', '-')}")
+            tiles += half()
+        }
+        saveGrid("70-worlds", tiles, 3)
+    }
+
+    /** Drags a wavy line to the right without letting go, so the trail and the page turn both show. */
+    private fun dragMidSwipe() {
+        compose.onRoot().performTouchInput {
+            down(Offset(width * 0.1f, height * 0.5f))
+            moveBy(Offset(width * 0.06f, 0f), delayMillis = 16)
+            repeat(7) { k -> moveBy(Offset(width * 0.055f, (if (k % 2 == 0) -1f else 1f) * height * 0.02f), delayMillis = 16) }
+        }
+        advance(32)
+    }
+
+    private fun releaseBackHome() {
+        compose.onRoot().performTouchInput {
+            repeat(4) { moveBy(Offset(-width * 0.12f, 0f), delayMillis = 40) }
+            up()
+        }
+        advance(1600)
+    }
+
+    @Test
+    fun worldSwipesShowTrailsAndPageTurns() {
+        val tiles = mutableListOf<Bitmap>()
+        show(worlds.first().applyTo(LauncherSettings()))
+        worlds.forEachIndexed { i, w ->
+            if (i > 0) {
+                model.settings.value = w.applyTo(LauncherSettings())
+                advance(1800)
+            }
+            dragMidSwipe()
+            snap("71-swipe-${w.name.lowercase().replace('_', '-')}")
+            tiles += half()
+            releaseBackHome()
+        }
+        saveGrid("71-world-swipes", tiles, 3)
+    }
+
+    @Test
+    fun moreTrailsAndPageTurns() {
+        val pairs = listOf(
+            com.aether.launcher.data.TrailFx.COMET to com.aether.launcher.data.PageFx.SLIDE,
+            com.aether.launcher.data.TrailFx.NEON to com.aether.launcher.data.PageFx.CUBE,
+            com.aether.launcher.data.TrailFx.RAINBOW to com.aether.launcher.data.PageFx.FLIP,
+            com.aether.launcher.data.TrailFx.FIRE to com.aether.launcher.data.PageFx.STACK,
+            com.aether.launcher.data.TrailFx.LIGHTNING to com.aether.launcher.data.PageFx.ZOOM,
+            com.aether.launcher.data.TrailFx.MATCH to com.aether.launcher.data.PageFx.ACCORDION,
+        )
+        val tiles = mutableListOf<Bitmap>()
+        show(LauncherSettings(trailFx = pairs.first().first, pageFx = pairs.first().second))
+        pairs.forEachIndexed { i, (trail, page) ->
+            if (i > 0) {
+                model.settings.value = LauncherSettings(trailFx = trail, pageFx = page)
+                advance(600)
+            }
+            dragMidSwipe()
+            tiles += half()
+            releaseBackHome()
+        }
+        saveGrid("72-trails-and-page-turns", tiles, 3)
+    }
+
+    private fun seedNotifications() {
+        val now = System.currentTimeMillis()
+        com.aether.launcher.system.NotificationCenter.show(
+            listOf(
+                com.aether.launcher.system.NotificationCard("1", "com.example.messages", "Maya", "are you coming tonight?? we saved you a seat", now - 60_000L, true, true, null),
+                com.aether.launcher.system.NotificationCard("2", "com.example.mail", "Weekly digest", "Your three most-read stories and a recipe for later", now - 25 * 60_000L, true, true, null),
+                com.aether.launcher.system.NotificationCard("3", "com.example.calendar", "Dentist in 30 min", "Main St clinic, room 4", now - 2 * 3_600_000L, false, false, null),
+                com.aether.launcher.system.NotificationCard("4", "com.example.music", "Now playing", "Night Drive by Neon Coast", now - 3 * 3_600_000L, false, false, null),
+                com.aether.launcher.system.NotificationCard("5", "com.example.photos", "New memories", "Your trip from last summer", now - 26 * 3_600_000L, true, true, null),
+            ),
+        )
+    }
+
+    private fun pullDown() {
+        compose.onRoot().performTouchInput {
+            swipe(Offset(width * 0.5f, height * 0.3f), Offset(width * 0.5f, height * 0.62f), durationMillis = 260)
+        }
+        advance(1100)
+    }
+
+    @Test
+    fun notificationCenterSkins() {
+        seedNotifications()
+        try {
+            val looks = listOf(LauncherSettings()) + worlds.map { it.applyTo(LauncherSettings()) }
+            val tiles = mutableListOf<Bitmap>()
+            show(looks.first())
+            looks.forEachIndexed { i, look ->
+                if (i > 0) {
+                    model.settings.value = look
+                    advance(1600)
+                }
+                pullDown()
+                compose.onNodeWithContentDescription("Notification center").assertExists()
+                if (i == 0) snap("73-notification-center")
+                if (i == 1) snap("73b-notification-center-wizard")
+                tiles += half()
+                model.homePresses.tryEmit(Unit)
+                advance(1200)
+            }
+            saveGrid("74-notification-skins", tiles, 5)
+        } finally {
+            com.aether.launcher.system.NotificationCenter.clear()
+        }
+    }
+
+    @Test
+    fun notificationCardsSwipeAway() {
+        seedNotifications()
+        try {
+            show(Preset.PUNK.applyTo(LauncherSettings()))
+            pullDown()
+            compose.onNodeWithText("Maya").performTouchInput {
+                down(center)
+                repeat(5) { moveBy(Offset(60f, 0f), delayMillis = 16) }
+            }
+            advance(48)
+            snap("75-notification-swipe")
+            compose.onNodeWithText("Maya").performTouchInput {
+                repeat(6) { moveBy(Offset(90f, 0f), delayMillis = 16) }
+                up()
+            }
+            advance(900)
+            assertEquals(4, com.aether.launcher.system.NotificationCenter.cards.value.size)
+            // The calendar reminder can't be cleared: Clear all leaves it and the music card.
+            compose.onNodeWithText("Clear all").performClick()
+            advance(1600)
+            snap("76-notification-cleared")
+            assertEquals(2, com.aether.launcher.system.NotificationCenter.cards.value.size)
+        } finally {
+            com.aether.launcher.system.NotificationCenter.clear()
+        }
+    }
+
+    @Test
+    fun settingsShowWorlds() {
+        show()
+        compose.onRoot().performTouchInput { longClick(Offset(width * 0.5f, height * 0.4f)) }
+        advance(1200)
+        compose.onRoot().performTouchInput {
+            swipe(Offset(width * 0.5f, height * 0.85f), Offset(width * 0.5f, height * 0.62f), durationMillis = 300)
+        }
+        advance(1200)
+        snap("77-settings-worlds")
+        compose.onNodeWithText("Wizard").performClick()
+        advance(1200)
+        assertEquals(ThemeMode.ARCANE, model.settings.value.theme)
+        assertEquals(BuddySpecies.WISP, model.settings.value.buddySpecies)
+        snap("77b-settings-wizard-picked")
     }
 
     /** The bottom of the screen, where the buddy sits on the dock, at half size. */

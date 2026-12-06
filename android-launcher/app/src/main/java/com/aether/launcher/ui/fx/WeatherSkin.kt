@@ -1,5 +1,6 @@
 package com.aether.launcher.ui.fx
 
+import com.aether.launcher.ui.theme.themed
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -170,7 +171,7 @@ fun WeatherChip(weather: WeatherNow?, accent: Color, modifier: Modifier = Modifi
         val place = weather.place.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
         BasicText(
             "${weather.tempC.roundToInt()}° · ${weather.sky.label}$place",
-            style = TextStyle(color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, fontWeight = FontWeight.Medium),
+            style = TextStyle(color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, fontWeight = FontWeight.Medium).themed,
             maxLines = 1,
         )
     }

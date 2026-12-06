@@ -1,5 +1,6 @@
 package com.aether.launcher.ui.overlay
 
+import com.aether.launcher.ui.theme.themed
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -228,7 +229,7 @@ fun QuickActionsOverlay(
                     }
                 }
                 Spacer(Modifier.height(5.dp))
-                BasicText(action.label, style = LabelStyle.copy(fontSize = 11.sp))
+                BasicText(action.label, style = LabelStyle.themed.copy(fontSize = 11.sp))
             }
         }
 
@@ -336,7 +337,7 @@ private fun ShortcutCard(
                     Spacer(Modifier.width(12.dp))
                     BasicText(
                         item.label,
-                        style = LabelStyle.copy(fontSize = 14.sp, textAlign = TextAlign.Start),
+                        style = LabelStyle.themed.copy(fontSize = 14.sp, textAlign = TextAlign.Start),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

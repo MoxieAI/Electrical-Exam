@@ -22,6 +22,27 @@ Manrope (OFL-1.1): Copyright 2019 The Manrope Project Authors (https://github.co
 Sora (OFL-1.1): Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)
 Lexend (OFL-1.1): Copyright 2019 The Lexend Project Authors (https://github.com/googlefonts/lexend)
 Rajdhani (OFL-1.1): Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com) Rajdhani-Regular.ttf: Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com) Rajdhani-Medium.ttf: Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com) Rajdhani-SemiBold.ttf: Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com) Rajdhani-Bold.ttf: Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com)
+Cinzel Decorative (OFL-1.1): Copyright © 2012 Natanael Gama (info@ndiscovered.com), with Reserved Font Name 'Cinzel'
+Uncial Antiqua (OFL-1.1): Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name "Uncial Antiqua"
+Black Ops One (OFL-1.1): Copyright 2022 The PinyonScript Project Authors (https://github.com/SorkinType/Black-Ops)
+Stardos Stencil (OFL-1.1): Copyright (c) 2011 by vernon adams. All rights reserved.
+Major Mono Display (OFL-1.1): Copyright 2018 The Major Mono Project Authors (https://github.com/googlefonts/majormono)
+Share Tech Mono (OFL-1.1): Copyright (c) 2012, Carrois Type Design, Ralph du Carrois (post@carrois.com www.carrois.com), with Reserved Font Name 'Share'
+Cherry Bomb One (OFL-1.1): Copyright 2019 The Cherry Bomb Project Authors (https://github.com/satsuyako/CherryBomb)
+Sniglet (OFL-1.1): Copyright (c) 2008, Haley Fiege (haley@kingdomofawesome.com), Copyright (c) 2012, Brenda Gallo (gbrenda1987@gmail.com) Copyright (c) 2013, Pablo Impallari (www.impallari.com|impallari@gmail.com), with no Reserved Font Name.
+Pacifico (OFL-1.1): Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)
+Quicksand (OFL-1.1): Copyright 2019 The Quicksand Project Authors (https://github.com/andrew-paglinawan/QuicksandFamily.git), with Reserved Font Name "Quicksand"
+Rubik Glitch (OFL-1.1): Copyright 2020 The Rubik Filtered Project Authors (https://github.com/NaN-xyz/Rubik-Filtered)
+Bebas Neue (OFL-1.1): Copyright 2019 The Bebas Neue Project Authors (https://github.com/dharmatype/Bebas-Neue)
+Bangers (OFL-1.1): Copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers)
+Luckiest Guy (Apache-2.0): Copyright (c) 2010 by Brian J. Bonislawsky DBA Astigmatic (AOETI). All rights reserved. See the Apache-2.0 text below.
+Chewy (Apache-2.0): Copyright (c) 2010 by Font Diner, Inc DBA Sideshow. All rights reserved. See the Apache-2.0 text below.
+Permanent Marker (Apache-2.0): Copyright (c) 2010 by Font Diner, Inc. All rights reserved. See the Apache-2.0 text below.
+Special Elite (Apache-2.0): Copyright (c) 2010 by Brian J. Bonislawsky DBA Astigmatic (AOETI). All rights reserved. See the Apache-2.0 text below.
+Metal Mania (OFL-1.1): Copyright (c) 2012 by Open Window (dathanboardman@gmail.com) with Reseved Font Name "Metal Mania"
+Pirata One (OFL-1.1): Copyright (c) 2012, Rodrigo Fuenzalida, Nicolas Massi (www.taip.com.ar / abc.taip.com.ar), with Reserved Font Name 'Pirata'
+UnifrakturMaguntia (OFL-1.1): Copyright (c) 2010 j. 'mach' wust with Reserved Font Name UnifrakturMaguntia. Copyright (c) 2009 Peter Wiegel. This Font Software is licensed under the SIL Open Font License, Version 1.1.
+Grenze Gotisch (OFL-1.1): Copyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)
 
 ==================== OFL-1.1 ====================
 

@@ -29,6 +29,11 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.ui.geometry.Rect
+import com.aether.launcher.data.PageFx
+import kotlin.math.PI
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -128,19 +133,111 @@ class HomePager(private val scope: CoroutineScope) {
     }
 }
 
-/** Places page [index] so the pages slide like stacked glass layers. */
-fun Modifier.pageLayer(pager: HomePager, index: Int): Modifier = graphicsLayer {
+/**
+ * Places page [index] for the page turn [fx]. In any turn between two pages, the lower page
+ * has d > 0 and the page drawn on top of it has d < 0, whichever way the finger goes.
+ */
+fun Modifier.pageLayer(pager: HomePager, index: Int, fx: PageFx = PageFx.SLIDE): Modifier = graphicsLayer {
     val d = pager.value - index // > 0: this page has moved right, < 0: moved left
-    // Pulling the swipe app in only nudges the main page aside.
-    translationX = (if (index == 0 && d < 0f) d * 0.35f else d) * size.width
-    val k = (if (index == 0 && d < 0f) abs(d) * 0.4f else abs(d)).coerceAtMost(1f)
-    // A page sliding away tips back a little and dims, like a layer sinking under the next.
-    rotationY = (d * 14f).coerceIn(-14f, 14f)
-    val s = 1f - 0.08f * k
-    scaleX = s
-    scaleY = s
-    alpha = 1f - 0.6f * k
-    cameraDistance = 14f * density
+    val w = size.width
+    // Pulling the swipe app in only nudges the main page aside, whatever the page turn.
+    if (index == 0 && d < 0f || fx == PageFx.SLIDE) {
+        translationX = (if (index == 0 && d < 0f) d * 0.35f else d) * w
+        val k = (if (index == 0 && d < 0f) abs(d) * 0.4f else abs(d)).coerceAtMost(1f)
+        // A page sliding away tips back a little and dims, like a layer sinking under the next.
+        rotationY = (d * 14f).coerceIn(-14f, 14f)
+        val s = 1f - 0.08f * k
+        scaleX = s
+        scaleY = s
+        alpha = 1f - 0.6f * k
+        cameraDistance = 14f * density
+        return@graphicsLayer
+    }
+    val u = d.coerceIn(-1f, 1f)
+    val k = abs(u)
+    val top = u < 0f
+    cameraDistance = 22f * density
+    when (fx) {
+        PageFx.SLIDE -> Unit
+        // The pages are faces of a cube turning on its edge.
+        PageFx.CUBE -> {
+            translationX = u * w
+            transformOrigin = TransformOrigin(if (u < 0f) 1f else 0f, 0.5f)
+            rotationY = 90f * u
+            alpha = 1f - 0.3f * k
+        }
+        // One card flips over to show the next on its back.
+        PageFx.FLIP -> {
+            rotationY = 180f * u
+            alpha = if (k < 0.5f) 1f else 0f
+            val s = 1f - 0.12f * sin(k * PI.toFloat())
+            scaleX = s
+            scaleY = s
+        }
+        // A deck: the top card slides over (or off), the one under it sinks back.
+        PageFx.STACK -> if (top) {
+            translationX = u * w * 1.05f
+            rotationZ = u * 9f
+            transformOrigin = TransformOrigin(0.5f, 1.2f)
+        } else {
+            val s = 1f - 0.1f * k
+            scaleX = s
+            scaleY = s
+            alpha = 1f - 0.55f * k
+        }
+        // Fly through: the old page rushes past you, the new one comes up from the distance.
+        PageFx.ZOOM -> {
+            val s = if (top) 1f - 0.45f * k else 1f + 0.7f * k
+            scaleX = s
+            scaleY = s
+            alpha = (1f - k * 1.2f).coerceIn(0f, 1f)
+        }
+        // A round portal opens on the new page; the old one swirls away.
+        PageFx.PORTAL -> if (top) {
+            val r = (1f - k) * size.maxDimension * 0.75f
+            clip = true
+            shape = GenericShape { sz, _ -> addOval(Rect(Offset(sz.width / 2f, sz.height * 0.45f), r.coerceAtLeast(0.5f))) }
+        } else {
+            rotationZ = k * 40f
+            val s = 1f - 0.35f * k
+            scaleX = s
+            scaleY = s
+            alpha = 1f - k
+        }
+        // Pages ride a big wheel below the screen.
+        PageFx.ROTATE -> {
+            transformOrigin = TransformOrigin(0.5f, 2.2f)
+            rotationZ = u * 32f
+            alpha = 1f - 0.35f * k
+        }
+        // Pages fold up toward the far edge like an accordion.
+        PageFx.ACCORDION -> {
+            transformOrigin = TransformOrigin(if (top) 0f else 1f, 0.5f)
+            scaleX = (1f - k).coerceAtLeast(0.001f)
+            alpha = 1f - 0.4f * k
+        }
+        // The old page melts down the screen; the new one drops in from above.
+        PageFx.MELT -> if (top) {
+            translationY = -k * size.height * 0.35f
+            alpha = 1f - k
+        } else {
+            transformOrigin = TransformOrigin(0.5f, 0f)
+            translationY = k * k * size.height * 0.6f
+            scaleY = 1f + 0.5f * k
+            scaleX = 1f - 0.12f * k
+            alpha = 1f - 0.9f * k
+        }
+        // The page jumps between frames, flickers and tears.
+        PageFx.GLITCH -> {
+            val step = kotlin.math.floor(u * 14f)
+            val jitter = (sin(step * 12.9898f) * 43758.547f).let { it - kotlin.math.floor(it) } - 0.5f
+            val shake = k * (1f - k) * 4f
+            translationX = u * w + jitter * 48f * density * shake
+            translationY = jitter * 10f * density * shake
+            scaleX = 1f + jitter * 0.08f * shake
+            alpha = if (abs(jitter) > 0.38f && shake > 0.3f) 0.35f else 1f - 0.3f * k
+        }
+    }
 }
 
 /**

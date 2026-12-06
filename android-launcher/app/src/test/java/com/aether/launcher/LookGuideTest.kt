@@ -38,6 +38,21 @@ class LookGuideTest {
     }
 
     @Test
+    fun themedWorlds() {
+        assertTrue(Preset.WIZARD.matches(ask("make me a wizard").settings!!))
+        assertTrue(Preset.MAGICAL_GIRL.matches(ask("magical girl vibes").settings!!))
+        assertTrue(Preset.GOTH.matches(ask("goth").settings!!))
+        assertTrue(Preset.MILITARY.matches(ask("something tactical").settings!!))
+        assertTrue(Preset.MATH.matches(ask("nerdy math").settings!!))
+        assertTrue(Preset.GIRLY.matches(ask("super girly").settings!!))
+        assertTrue(Preset.EDGY.matches(ask("edgy").settings!!))
+        assertTrue(Preset.CARTOON.matches(ask("cartoon").settings!!))
+        assertTrue(Preset.PUNK.matches(ask("punk").settings!!))
+        assertEquals(ThemeMode.GOTHIC, ask("vampire").settings!!.theme)
+        assertEquals(BuddySpecies.VOID, ask("goth").settings!!.buddySpecies)
+    }
+
+    @Test
     fun buddies() {
         ask("pixel frog").settings!!.let {
             assertEquals(BuddySpecies.TOXIE, it.buddySpecies)

@@ -47,6 +47,24 @@ data class Palette(
     val rgb: Float = 0f,
     /** 0..1 falling green code. */
     val matrix: Float = 0f,
+    /** 0..1 a turning magic circle of runes. */
+    val arcane: Float = 0f,
+    /** 0..1 a radar sweep over a tactical map. */
+    val radar: Float = 0f,
+    /** 0..1 graph paper with live plots. */
+    val blueprint: Float = 0f,
+    /** 0..1 a magical-girl moon, ribbons and twinkles. */
+    val sparkle: Float = 0f,
+    /** 0..1 pink satin folds and polka dots. */
+    val silk: Float = 0f,
+    /** 0..1 cracked black glass and barbed wire. */
+    val shatter: Float = 0f,
+    /** 0..1 a cartoon sunburst with puffy clouds. */
+    val toon: Float = 0f,
+    /** 0..1 a punk collage of torn paper and spray paint. */
+    val zine: Float = 0f,
+    /** 0..1 a gothic night: moon, spires, bats and fog. */
+    val gothic: Float = 0f,
 )
 
 fun lerp(a: Palette, b: Palette, t: Float) = Palette(
@@ -66,6 +84,15 @@ fun lerp(a: Palette, b: Palette, t: Float) = Palette(
     lava = mix(a.lava, b.lava, t),
     rgb = mix(a.rgb, b.rgb, t),
     matrix = mix(a.matrix, b.matrix, t),
+    arcane = mix(a.arcane, b.arcane, t),
+    radar = mix(a.radar, b.radar, t),
+    blueprint = mix(a.blueprint, b.blueprint, t),
+    sparkle = mix(a.sparkle, b.sparkle, t),
+    silk = mix(a.silk, b.silk, t),
+    shatter = mix(a.shatter, b.shatter, t),
+    toon = mix(a.toon, b.toon, t),
+    zine = mix(a.zine, b.zine, t),
+    gothic = mix(a.gothic, b.gothic, t),
 )
 
 object Palettes {
@@ -153,6 +180,51 @@ object Palettes {
         Color(0xFF00FF66), Color(0xFF00B347), Color(0xFF66FF99),
         accent = Color(0xFF66FF99), stars = 0f, aurora = 0f, matrix = 1f,
     )
+    val Arcane = Palette(
+        Color(0xFF0B0620), Color(0xFF1E0F3D),
+        Color(0xFF8A5CFF), Color(0xFFFFC857), Color(0xFF3DD6FF),
+        accent = Color(0xFFFFD27A), stars = 0.9f, aurora = 0.15f, arcane = 1f,
+    )
+    val Radar = Palette(
+        Color(0xFF040805), Color(0xFF0C1A0F),
+        Color(0xFF3DFF7A), Color(0xFF1F7A3A), Color(0xFFB5A642),
+        accent = Color(0xFF7CFF9E), stars = 0.1f, aurora = 0f, radar = 1f,
+    )
+    val Blueprint = Palette(
+        Color(0xFF0B2A5C), Color(0xFF051634),
+        Color(0xFF7FC8FF), Color(0xFF3D7BD9), Color(0xFFFFD166),
+        accent = Color(0xFFBFE6FF), stars = 0f, aurora = 0f, blueprint = 1f,
+    )
+    val Sparkle = Palette(
+        Color(0xFF2E1660), Color(0xFFC0569E),
+        Color(0xFFFF7EDB), Color(0xFF9AE6FF), Color(0xFFFFF07A),
+        accent = Color(0xFFFFB8EC), stars = 0.8f, aurora = 0f, sparkle = 1f,
+    )
+    val Silk = Palette(
+        Color(0xFF4A1230), Color(0xFFC94F86),
+        Color(0xFFFFB3D1), Color(0xFFFF6FA8), Color(0xFFFFE3EE),
+        accent = Color(0xFFFFC2DC), stars = 0.15f, aurora = 0f, silk = 1f,
+    )
+    val Shatter = Palette(
+        Color(0xFF080808), Color(0xFF170004),
+        Color(0xFFFF1E3C), Color(0xFF5A0010), Color(0xFF8A8A8A),
+        accent = Color(0xFFFF2E4D), stars = 0f, aurora = 0f, shatter = 1f,
+    )
+    val Toon = Palette(
+        Color(0xFF1560C8), Color(0xFF4CB8F5),
+        Color(0xFFFFE066), Color(0xFFFF6B6B), Color(0xFF6BFFB8),
+        accent = Color(0xFFFFD84F), stars = 0f, aurora = 0f, toon = 1f,
+    )
+    val Zine = Palette(
+        Color(0xFF141414), Color(0xFF242424),
+        Color(0xFFFF2FA0), Color(0xFFCCFF00), Color(0xFF00E1FF),
+        accent = Color(0xFFFF2FA0), stars = 0f, aurora = 0f, zine = 1f,
+    )
+    val Gothic = Palette(
+        Color(0xFF06030C), Color(0xFF1A0B24),
+        Color(0xFF7A1FA2), Color(0xFFB0102A), Color(0xFF4B3B78),
+        accent = Color(0xFFC9A9FF), stars = 0.7f, aurora = 0f, gothic = 1f,
+    )
     val Wallpaper = Night.copy(stars = 0.3f, aurora = 0.15f, wallpaper = 1f, accent = Color(0xFFE6F0FF))
 }
 
@@ -194,6 +266,15 @@ fun paletteFor(mode: ThemeMode, hour: Float): Palette = when (mode) {
     ThemeMode.LAVA_LAMP -> Palettes.LavaLamp
     ThemeMode.RGB -> Palettes.Rgb
     ThemeMode.MATRIX -> Palettes.Matrix
+    ThemeMode.ARCANE -> Palettes.Arcane
+    ThemeMode.RADAR -> Palettes.Radar
+    ThemeMode.BLUEPRINT -> Palettes.Blueprint
+    ThemeMode.SPARKLE -> Palettes.Sparkle
+    ThemeMode.SILK -> Palettes.Silk
+    ThemeMode.SHATTER -> Palettes.Shatter
+    ThemeMode.TOON -> Palettes.Toon
+    ThemeMode.ZINE -> Palettes.Zine
+    ThemeMode.GOTHIC -> Palettes.Gothic
 }
 
 fun currentHour(): Float = LocalTime.now().let { it.hour + it.minute / 60f }

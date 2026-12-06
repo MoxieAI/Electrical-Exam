@@ -1,5 +1,6 @@
 package com.aether.launcher.ui.fx
 
+import com.aether.launcher.ui.theme.themed
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -199,7 +200,7 @@ fun DripBadge(count: Int, material: ChromeMaterial, rim: Color, modifier: Modifi
         }
         BasicText(
             if (count > 99) "99+" else count.toString(),
-            style = TextStyle(color = Color(0xFF111318), fontSize = if (count > 9) 8.sp else 10.sp, fontWeight = FontWeight.Black),
+            style = TextStyle(color = Color(0xFF111318), fontSize = if (count > 9) 8.sp else 10.sp, fontWeight = FontWeight.Black).themed,
         )
     }
 }

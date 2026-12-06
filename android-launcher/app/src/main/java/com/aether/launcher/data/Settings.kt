@@ -127,6 +127,15 @@ enum class ThemeMode(val label: String) {
     LAVA_LAMP("Lava lamp"),
     RGB("RGB wave"),
     MATRIX("Code rain"),
+    ARCANE("Arcane tower"),
+    RADAR("Radar ops"),
+    BLUEPRINT("Blueprint math"),
+    SPARKLE("Magical sparkle"),
+    SILK("Pink silk"),
+    SHATTER("Shatter"),
+    TOON("Toon sunburst"),
+    ZINE("Punk zine"),
+    GOTHIC("Gothic night"),
 }
 
 /** Idle animation every app icon plays. */
@@ -169,6 +178,15 @@ enum class TouchFx(val label: String) {
     NOTES("Music notes"),
     PORTAL("Portal"),
     COMIC("POW!"),
+    SPELL("Spell circle"),
+    TARGET("Target lock"),
+    EQUATION("Equations"),
+    WAND("Magic wand"),
+    BOWS("Bows and hearts"),
+    SLASH("Claw slash"),
+    BOING("Boing!"),
+    SPRAY("Spray splat"),
+    BAT_SWARM("Bat swarm"),
 }
 
 /**
@@ -190,6 +208,18 @@ enum class ClockFont(val label: String, val living: String? = null) {
     MONOTON("Monoton"),
     ORBITRON("Orbitron"),
     UNBOUNDED("Unbounded", "bolder as it charges"),
+    CINZEL_DECORATIVE("Spellbook"),
+    UNIFRAKTUR("Blackletter"),
+    BLACK_OPS("Black Ops"),
+    MAJOR_MONO("Major Mono"),
+    CHERRY_BOMB("Cherry Bomb"),
+    PACIFICO("Pacifico"),
+    RUBIK_GLITCH("Glitch"),
+    BANGERS("Bangers"),
+    LUCKIEST_GUY("Luckiest Guy"),
+    PERMANENT_MARKER("Marker"),
+    METAL_MANIA("Metal Mania"),
+    PIRATA_ONE("Pirata"),
 }
 
 /** Text font for labels, the date line, search and settings. */
@@ -205,6 +235,15 @@ enum class TextFont(val label: String) {
     SORA("Sora"),
     LEXEND("Lexend"),
     RAJDHANI("Rajdhani"),
+    UNCIAL_ANTIQUA("Uncial (wizard)"),
+    STARDOS_STENCIL("Stencil (military)"),
+    SHARE_TECH_MONO("Terminal (math)"),
+    SNIGLET("Sniglet (magic)"),
+    QUICKSAND("Quicksand (girly)"),
+    BEBAS_NEUE("Bebas (edgy)"),
+    CHEWY("Chewy (cartoon)"),
+    SPECIAL_ELITE("Typewriter (punk)"),
+    GRENZE_GOTISCH("Gotisch (goth)"),
 }
 
 /** How the clock's letters move. */
@@ -245,6 +284,15 @@ enum class ScreenFx(val label: String) {
     FILM_GRAIN("Film grain"),
     CONFETTI("Confetti"),
     RGB_GLOW("RGB edge glow"),
+    RUNES("Floating runes"),
+    HUD("Tactical HUD"),
+    FORMULAS("Formulas"),
+    SPARKLES("Magic sparkles"),
+    BOWS("Falling bows"),
+    CRACKED("Cracked glass"),
+    ACTION_LINES("Action lines"),
+    SPRAY_PAINT("Spray paint"),
+    BATS("Bats and fog"),
 }
 
 /**
@@ -423,6 +471,55 @@ enum class DrawerLayout(val label: String) {
     ORBIT("Orbit"),
 }
 
+/** What a dragging finger leaves behind. [MATCH] follows the tap style. */
+enum class TrailFx(val label: String) {
+    MATCH("Match taps"),
+    OFF("Off"),
+    COMET("Comet"),
+    NEON("Neon ribbon"),
+    RAINBOW("Rainbow ribbon"),
+    FIRE("Fire"),
+    LIGHTNING("Lightning"),
+    MAGIC("Magic dust"),
+    RUNES("Rune trail"),
+    TRACERS("Tracers"),
+    CHALK("Chalk"),
+    SPRAY("Spray paint"),
+    INK("Ink brush"),
+    BATS("Bat swarm"),
+    HEARTS("Heart string"),
+    SLASH("Blade slash"),
+}
+
+/** How home pages turn when you swipe between them. */
+enum class PageFx(val label: String) {
+    SLIDE("Slide"),
+    CUBE("Cube"),
+    FLIP("Card flip"),
+    STACK("Card stack"),
+    ZOOM("Zoom"),
+    PORTAL("Portal"),
+    ROTATE("Wheel"),
+    ACCORDION("Accordion"),
+    MELT("Melt"),
+    GLITCH("Glitch"),
+}
+
+/** The look of cards in the notification center. [AUTO] follows the sky. */
+enum class CardSkin(val label: String) {
+    AUTO("Match the world"),
+    GLASS("Glass"),
+    SCROLL("Spell scroll"),
+    DOSSIER("Field dossier"),
+    GRAPH("Graph paper"),
+    SPARKLE("Sparkle"),
+    SATIN("Satin"),
+    SHARD("Shard"),
+    COMIC("Comic panel"),
+    ZINE("Zine cutout"),
+    GOTHIC("Gothic"),
+}
+
 data class LauncherSettings(
     val material: IconMaterial = IconMaterial.LIQUID_CHROME,
     val theme: ThemeMode = ThemeMode.GRAPHITE,
@@ -489,6 +586,15 @@ data class LauncherSettings(
     val beatSync: Boolean = false,
     /** 11 pm to 7 am and whenever Do Not Disturb is on: no sounds, no surprises, buddies sleep. */
     val quietHours: Boolean = true,
+    /** A second overlay stacked on the first. */
+    val screenFx2: ScreenFx = ScreenFx.NONE,
+    /** Overlays draw over everything, icons and app drawer included, instead of behind the icons. */
+    val overlayFront: Boolean = false,
+    val trailFx: TrailFx = TrailFx.MATCH,
+    val pageFx: PageFx = PageFx.SLIDE,
+    /** Pulling down on the home screen opens Aether's own notification center instead of the system shade. */
+    val notificationCenter: Boolean = true,
+    val cardSkin: CardSkin = CardSkin.AUTO,
 )
 
 /**
@@ -512,6 +618,12 @@ enum class Preset(
     val fx: Set<IconFx> = emptySet(),
     val pack: ClickPack = ClickPack.NONE,
     val dock: DockStyle = DockStyle.GLASS,
+    /** The themed worlds also move in a buddy and set the trail, page turn and a second overlay. */
+    val buddy: BuddySpecies? = null,
+    val art: BuddyArt? = null,
+    val screenFx2: ScreenFx = ScreenFx.NONE,
+    val trail: TrailFx = TrailFx.MATCH,
+    val page: PageFx = PageFx.SLIDE,
 ) {
     LIQUID_CHROME(
         "Liquid Chrome", IconMaterial.LIQUID_CHROME, ThemeMode.GRAPHITE, IconMotion.WAVE, TouchFx.CHROME,
@@ -593,12 +705,73 @@ enum class Preset(
         ClockFont.WORKBENCH, TextFont.EXO_2, ClockStyle.GLITCH, ScreenFx.CODE_RAIN, drips = false,
         shape = IconShape.HEXAGON, fx = setOf(IconFx.HOLOGRAM, IconFx.LASER_SCAN), pack = ClickPack.COSMIC, dock = DockStyle.GLASS,
     ),
+
+    // ---- The nine themed worlds ----
+    WIZARD(
+        "Wizard", IconMaterial.GALAXY, ThemeMode.ARCANE, IconMotion.FLOAT, TouchFx.SPELL,
+        ClockFont.CINZEL_DECORATIVE, TextFont.UNCIAL_ANTIQUA, ClockStyle.CHROME, ScreenFx.RUNES, drips = false,
+        shape = IconShape.HEXAGON, fx = setOf(IconFx.HALO, IconFx.STARDUST), dock = DockStyle.FLOATING,
+        buddy = BuddySpecies.WISP, art = BuddyArt.STAINED_GLASS, screenFx2 = ScreenFx.FIREFLIES, trail = TrailFx.RUNES, page = PageFx.PORTAL,
+    ),
+    MILITARY(
+        "Military", IconMaterial.CARBON, ThemeMode.RADAR, IconMotion.NONE, TouchFx.TARGET,
+        ClockFont.BLACK_OPS, TextFont.STARDOS_STENCIL, ClockStyle.SPLIT_FLAP, ScreenFx.HUD, drips = false, sparkles = false,
+        shape = IconShape.SHARP, fx = setOf(IconFx.PULSE), dock = DockStyle.GLASS,
+        buddy = BuddySpecies.DRONE, art = BuddyArt.LOW_POLY, trail = TrailFx.TRACERS, page = PageFx.STACK,
+    ),
+    MATH(
+        "Math Lab", IconMaterial.ICE, ThemeMode.BLUEPRINT, IconMotion.ORBIT, TouchFx.EQUATION,
+        ClockFont.MAJOR_MONO, TextFont.SHARE_TECH_MONO, ClockStyle.TYPEWRITER, ScreenFx.FORMULAS, drips = false,
+        shape = IconShape.DIAMOND, fx = setOf(IconFx.LASER_TRACE, IconFx.SATURN), dock = DockStyle.GLASS,
+        buddy = BuddySpecies.PRISM, art = BuddyArt.SKETCH, trail = TrailFx.CHALK, page = PageFx.CUBE,
+    ),
+    MAGICAL_GIRL(
+        "Magical Girl", IconMaterial.PEARL, ThemeMode.SPARKLE, IconMotion.FLOAT, TouchFx.WAND,
+        ClockFont.CHERRY_BOMB, TextFont.SNIGLET, ClockStyle.RAINBOW, ScreenFx.SPARKLES, drips = false,
+        shape = IconShape.CIRCLE, fx = setOf(IconFx.HALO, IconFx.GLITTER, IconFx.HEARTS), dock = DockStyle.FLOATING,
+        buddy = BuddySpecies.LUNA, art = BuddyArt.CHIBI, screenFx2 = ScreenFx.HEARTS, trail = TrailFx.MAGIC, page = PageFx.FLIP,
+    ),
+    GIRLY(
+        "Pink Silk", IconMaterial.ROSE_GOLD, ThemeMode.SILK, IconMotion.BREATHE, TouchFx.BOWS,
+        ClockFont.PACIFICO, TextFont.QUICKSAND, ClockStyle.ROLL, ScreenFx.BOWS, drips = false,
+        shape = IconShape.SOFT, fx = setOf(IconFx.HEARTS, IconFx.SHINE), dock = DockStyle.CHROME_PILL,
+        buddy = BuddySpecies.MOCHI, art = BuddyArt.FELT, screenFx2 = ScreenFx.GLITTER, trail = TrailFx.HEARTS, page = PageFx.ZOOM,
+    ),
+    EDGY(
+        "Edgy", IconMaterial.OBSIDIAN, ThemeMode.SHATTER, IconMotion.GLITCH, TouchFx.SLASH,
+        ClockFont.RUBIK_GLITCH, TextFont.BEBAS_NEUE, ClockStyle.GLITCH, ScreenFx.CRACKED, drips = false, sparkles = false,
+        shape = IconShape.SHARP, fx = setOf(IconFx.CRACKED, IconFx.LIGHTNING), dock = DockStyle.INVISIBLE,
+        buddy = BuddySpecies.FANG, art = BuddyArt.TATTOO, screenFx2 = ScreenFx.FILM_GRAIN, trail = TrailFx.SLASH, page = PageFx.GLITCH,
+    ),
+    CARTOON(
+        "Cartoon", IconMaterial.BUBBLEGUM, ThemeMode.TOON, IconMotion.BOUNCE, TouchFx.BOING,
+        ClockFont.BANGERS, TextFont.CHEWY, ClockStyle.BOUNCE, ScreenFx.ACTION_LINES, drips = false,
+        shape = IconShape.BLOB, fx = setOf(IconFx.EXTRUDE), dock = DockStyle.CHROME_PILL,
+        buddy = BuddySpecies.BEAN, art = BuddyArt.RUBBER_HOSE, trail = TrailFx.INK, page = PageFx.ACCORDION,
+    ),
+    PUNK(
+        "Punk", IconMaterial.TOXIC, ThemeMode.ZINE, IconMotion.SHAKE, TouchFx.SPRAY,
+        ClockFont.PERMANENT_MARKER, TextFont.SPECIAL_ELITE, ClockStyle.GLITCH, ScreenFx.SPRAY_PAINT,
+        shape = IconShape.PILL, fx = setOf(IconFx.CRACKED), dock = DockStyle.MELTING,
+        buddy = BuddySpecies.BANDIT, art = BuddyArt.GRAFFITI, screenFx2 = ScreenFx.FILM_GRAIN, trail = TrailFx.SPRAY, page = PageFx.MELT,
+    ),
+    GOTH(
+        "Goth", IconMaterial.PLASMA, ThemeMode.GOTHIC, IconMotion.SWING, TouchFx.BAT_SWARM,
+        ClockFont.UNIFRAKTUR, TextFont.GRENZE_GOTISCH, ClockStyle.DRIP, ScreenFx.BATS,
+        shape = IconShape.DROP, fx = setOf(IconFx.SMOKE), dock = DockStyle.MELTING,
+        buddy = BuddySpecies.VOID, art = BuddyArt.SHADOW, trail = TrailFx.BATS, page = PageFx.ROTATE,
+    ),
     ;
+
+    /** One of the nine themed worlds (they bring a buddy along). */
+    val isWorld get() = buddy != null
 
     fun applyTo(s: LauncherSettings) = s.copy(
         material = material, theme = theme, iconMotion = motion, touchFx = touchFx, drips = drips, sparkles = sparkles,
         clockFont = clockFont, textFont = textFont, clockStyle = clockStyle, screenFx = screenFx,
         iconShape = shape, iconFx = fx, clickPack = pack, dockStyle = dock,
+        screenFx2 = screenFx2, trailFx = trail, pageFx = page,
+        buddySpecies = buddy ?: s.buddySpecies, buddyArt = art ?: s.buddyArt,
     )
 
     fun matches(s: LauncherSettings) = s.material == material && s.theme == theme && s.iconMotion == motion &&
@@ -628,6 +801,9 @@ fun LauncherSettings.surprise(random: kotlin.random.Random = kotlin.random.Rando
         dockStyle = DockStyle.entries.random(random),
         buddySpecies = BuddySpecies.entries.random(random),
         buddyArt = BuddyArt.entries.random(random),
+        screenFx2 = if (random.nextInt(3) == 0) ScreenFx.entries.random(random) else ScreenFx.NONE,
+        trailFx = TrailFx.entries.random(random),
+        pageFx = PageFx.entries.random(random),
         drips = random.nextBoolean(),
         sparkles = random.nextBoolean(),
         mood = random.nextInt(4, 13) / SetupCode.MOOD_STEPS.toFloat(),

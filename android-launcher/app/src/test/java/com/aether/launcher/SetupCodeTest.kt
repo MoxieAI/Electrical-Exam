@@ -14,6 +14,9 @@ import com.aether.launcher.data.IconShape
 import com.aether.launcher.data.LauncherSettings
 import com.aether.launcher.data.Preset
 import com.aether.launcher.data.ScreenFx
+import com.aether.launcher.data.TrailFx
+import com.aether.launcher.data.PageFx
+import com.aether.launcher.data.CardSkin
 import com.aether.launcher.data.SetupCode
 import com.aether.launcher.data.TextFont
 import com.aether.launcher.data.ThemeMode
@@ -139,6 +142,50 @@ class SetupCodeTest {
         )
         // Version 2 had no icon studio, packs, dock or buddy choices: those come back as defaults.
         assertEquals(old, SetupCode.decode(SetupCode.encodeV2(old)))
+    }
+
+    @Test
+    fun roundTripsTrailsPageTurnsOverlaysAndCards() {
+        for (trail in TrailFx.entries) for (page in PageFx.entries) {
+            val i = trail.ordinal + page.ordinal
+            val s = LauncherSettings(
+                trailFx = trail, pageFx = page,
+                screenFx2 = ScreenFx.entries[i % ScreenFx.entries.size],
+                cardSkin = CardSkin.entries[i % CardSkin.entries.size],
+                overlayFront = i % 2 == 0, notificationCenter = i % 3 != 0,
+            )
+            assertEquals(s, SetupCode.decode(SetupCode.encode(s)))
+        }
+    }
+
+    @Test
+    fun fourthVersionCodesStillWork() {
+        val old = LauncherSettings(
+            material = IconMaterial.OBSIDIAN, theme = ThemeMode.GRAPHITE, touchFx = TouchFx.LIGHTNING,
+            clockFont = ClockFont.MONOTON, buddySpecies = BuddySpecies.AXO, gravity = true, vibeFromSong = false,
+        )
+        // Version 4 had no second overlay, trails, page turns or notification center: those come back as defaults,
+        // and the notification center comes back on.
+        val back = SetupCode.decode(SetupCode.encodeV4(old))!!
+        assertEquals(old, back)
+        assertTrue(back.notificationCenter)
+    }
+
+    @Test
+    fun worldsMoveInTheirBuddyAndSwipeEffects() {
+        val worlds = Preset.entries.filter { it.isWorld }
+        assertEquals(9, worlds.size)
+        for (w in worlds) {
+            val s = w.applyTo(LauncherSettings())
+            assertEquals(w.buddy, s.buddySpecies)
+            assertEquals(w.art, s.buddyArt)
+            assertEquals(w.trail, s.trailFx)
+            assertEquals(w.page, s.pageFx)
+            assertEquals(w.screenFx2, s.screenFx2)
+            assertEquals(s, SetupCode.decode(SetupCode.encode(s)))
+        }
+        // Each world turns pages its own way.
+        assertEquals(worlds.size, worlds.map { it.page }.toSet().size)
     }
 
     @Test

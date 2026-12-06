@@ -115,7 +115,7 @@ fun HomeLayer(
                         // Only pages on (or sliding onto) the screen are composed.
                         val near by remember(pager) { derivedStateOf { abs(pager.value - index) < 1.02f } }
                         if (near) {
-                            Box(Modifier.fillMaxSize().pageLayer(pager, index)) {
+                            Box(Modifier.fillMaxSize().pageLayer(pager, index, settings.pageFx)) {
                                 if (index == 0) {
                                     Column(Modifier.fillMaxSize()) {
                                         ClockWidget(
@@ -132,7 +132,14 @@ fun HomeLayer(
                                             com.aether.launcher.ui.fx.WeatherChip(weather, palette.value.accent, Modifier.padding(start = 24.dp, top = 6.dp))
                                         }
                                         // Added widgets fill the space between the clock and the apps, scrolling if there are many.
-                                        Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 10.dp)) { widgets() }
+                                        // Only scrollable when they overflow: otherwise this empty sky would swallow the
+                                        // swipe up to the drawer and the pull down to notifications.
+                                        val widgetScroll = rememberScrollState()
+                                        Box(
+                                            Modifier.weight(1f).fillMaxWidth()
+                                                .verticalScroll(widgetScroll, enabled = widgetScroll.maxValue > 0)
+                                                .padding(top = 10.dp),
+                                        ) { widgets() }
                                         AppGrid(apps, 0, settings, appear, onLaunch, onLongPress)
                                     }
                                 } else {

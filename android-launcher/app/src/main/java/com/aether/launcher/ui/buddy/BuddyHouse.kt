@@ -1,5 +1,6 @@
 package com.aether.launcher.ui.buddy
 
+import com.aether.launcher.ui.theme.themed
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -118,13 +119,13 @@ fun BuddyHouse(
                 }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    BasicText(species.label, style = Title)
-                    BasicText("${Growth.stageNames[j.stage]} · ${personality.label} · ${species.series.label}", style = Hint)
+                    BasicText(species.label, style = Title.themed)
+                    BasicText("${Growth.stageNames[j.stage]} · ${personality.label} · ${species.series.label}", style = Hint.themed)
                     Spacer(Modifier.height(8.dp))
                     Bar(Growth.progress(j.xp), accent)
                     Spacer(Modifier.height(4.dp))
                     val next = Growth.nextAt(j.xp)
-                    BasicText(if (next == null) "${j.xp} XP · fully grown" else "${j.xp} / $next XP to ${Growth.stageNames[j.stage + 1]}", style = Hint)
+                    BasicText(if (next == null) "${j.xp} XP · fully grown" else "${j.xp} / $next XP to ${Growth.stageNames[j.stage + 1]}", style = Hint.themed)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -134,14 +135,14 @@ fun BuddyHouse(
                 Stat("${j.beads}", "chrome beads", accent)
             }
             Spacer(Modifier.height(10.dp))
-            BasicText("Right now: ${life.doing(0)} · feels ${j.needs.mood.lowercase()}", style = Body.copy(color = accent))
+            BasicText("Right now: ${life.doing(0)} · feels ${j.needs.mood.lowercase()}", style = Body.themed.copy(color = accent))
 
             Header("NEEDS")
             Need.entries.chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     pair.forEach { n ->
                         Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
-                            BasicText(n.label, style = Hint)
+                            BasicText(n.label, style = Hint.themed)
                             Spacer(Modifier.height(3.dp))
                             Bar(j.needs[n], needColor(j.needs[n]))
                         }
@@ -158,10 +159,10 @@ fun BuddyHouse(
 
             Header("NOTICED")
             if (habitLabel != null) {
-                BasicText("You usually open $habitLabel around now. Long-press it and tap Dock to keep it close.", style = Body)
+                BasicText("You usually open $habitLabel around now. Long-press it and tap Dock to keep it close.", style = Body.themed)
                 Spacer(Modifier.height(6.dp))
             }
-            if (j.memory.isEmpty()) BasicText("Nothing yet. Give it a day.", style = Hint)
+            if (j.memory.isEmpty()) BasicText("Nothing yet. Give it a day.", style = Hint.themed)
             j.memory.take(6).forEach { (at, what) -> Line(what, ago(at)) }
 
             Header("CLOSET")
@@ -170,7 +171,7 @@ fun BuddyHouse(
                 Fit.entries.filter { it in j.owned }.forEach { f -> Pill(f.label, j.worn == f, accent) { life.wear(f) } }
             }
             Spacer(Modifier.height(10.dp))
-            BasicText("Fit shop", style = Body)
+            BasicText("Fit shop", style = Body.themed)
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Fit.entries.filter { it.beads > 0 && it !in j.owned }.forEach { f ->
@@ -178,14 +179,14 @@ fun BuddyHouse(
                 }
             }
             Spacer(Modifier.height(4.dp))
-            BasicText("Beads come from days together, adventures and gifts. Nothing here costs real money.", style = Hint)
+            BasicText("Beads come from days together, adventures and gifts. Nothing here costs real money.", style = Hint.themed)
 
             Header("ADVENTURES")
-            if (j.log.isEmpty()) BasicText("Leave the phone for half an hour or more and it might go exploring.", style = Hint)
+            if (j.log.isEmpty()) BasicText("Leave the phone for half an hour or more and it might go exploring.", style = Hint.themed)
             j.log.take(8).forEach { a -> Line(a.text, ago(a.at)) }
             if (j.trinkets.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
-                BasicText("Shelf: ${j.trinkets.take(10).joinToString(", ")}${if (j.trinkets.size > 10) " and ${j.trinkets.size - 10} more" else ""}", style = Hint)
+                BasicText("Shelf: ${j.trinkets.take(10).joinToString(", ")}${if (j.trinkets.size > 10) " and ${j.trinkets.size - 10} more" else ""}", style = Hint.themed)
             }
 
             Header("CARDS · ${j.cards.size} OF ${BuddySpecies.entries.size}")
@@ -193,12 +194,12 @@ fun BuddyHouse(
                 items(j.cards.keys.sortedBy { it.ordinal }, key = { it.name }) { sp ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         BuddyPortrait(sp, art)
-                        BasicText(sp.label, style = Hint.copy(fontSize = 10.sp), maxLines = 1)
+                        BasicText(sp.label, style = Hint.themed.copy(fontSize = 10.sp), maxLines = 1)
                     }
                 }
             }
             Spacer(Modifier.height(4.dp))
-            BasicText("A card for every buddy that has lived with you or come to visit.", style = Hint)
+            BasicText("A card for every buddy that has lived with you or come to visit.", style = Hint.themed)
 
             extra()
             Spacer(Modifier.height(18.dp))
@@ -209,7 +210,7 @@ fun BuddyHouse(
 @Composable
 private fun Header(text: String) {
     Spacer(Modifier.height(20.dp))
-    BasicText(text, style = Section)
+    BasicText(text, style = Section.themed)
     Spacer(Modifier.height(8.dp))
 }
 
@@ -235,17 +236,17 @@ private fun androidx.compose.foundation.layout.RowScope.Stat(value: String, labe
         Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.06f)).padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BasicText(value, style = Title.copy(fontSize = 18.sp, color = accent))
-        BasicText(label, style = Hint.copy(fontSize = 10.5.sp))
+        BasicText(value, style = Title.themed.copy(fontSize = 18.sp, color = accent))
+        BasicText(label, style = Hint.themed.copy(fontSize = 10.5.sp))
     }
 }
 
 @Composable
 private fun Line(text: String, at: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        BasicText(text, style = Body.copy(fontSize = 13.sp, fontWeight = FontWeight.Normal), modifier = Modifier.weight(1f))
+        BasicText(text, style = Body.themed.copy(fontSize = 13.sp, fontWeight = FontWeight.Normal), modifier = Modifier.weight(1f))
         Spacer(Modifier.width(8.dp))
-        BasicText(at, style = Hint.copy(fontSize = 11.sp))
+        BasicText(at, style = Hint.themed.copy(fontSize = 11.sp))
     }
 }
 
@@ -255,7 +256,7 @@ internal fun Pill(label: String, selected: Boolean, accent: Color, onClick: () -
     Pressable(onClick = onClick, burstColor = accent) {
         BasicText(
             label,
-            style = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
+            style = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal).themed,
             modifier = Modifier
                 .clip(shape)
                 .background(if (selected) accent.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.07f))
@@ -271,7 +272,7 @@ internal fun Button(label: String, accent: Color, onClick: () -> Unit) {
     Pressable(onClick = onClick, burstColor = accent) {
         BasicText(
             label,
-            style = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+            style = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold).themed,
             modifier = Modifier.clip(shape).background(accent.copy(alpha = 0.22f)).border(1.dp, accent.copy(alpha = 0.6f), shape).padding(horizontal = 14.dp, vertical = 9.dp),
         )
     }

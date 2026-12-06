@@ -1,5 +1,6 @@
 package com.aether.launcher.ui.drawer
 
+import com.aether.launcher.ui.theme.themed
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -229,7 +230,7 @@ fun AppDrawer(
             if (results.isEmpty()) {
                 BasicText(
                     "No apps match “$query”",
-                    style = LabelStyle.copy(fontSize = 14.sp, color = Color.White.copy(alpha = 0.7f)),
+                    style = LabelStyle.themed.copy(fontSize = 14.sp, color = Color.White.copy(alpha = 0.7f)),
                     modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
                 )
             }
@@ -358,12 +359,12 @@ private fun SearchBar(
             Spacer(Modifier.width(10.dp))
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (state.text.isEmpty()) {
-                    BasicText("Search apps", style = TextStyle(color = Color.White.copy(alpha = 0.5f), fontSize = 16.sp))
+                    BasicText("Search apps", style = TextStyle(color = Color.White.copy(alpha = 0.5f), fontSize = 16.sp).themed)
                 }
                 BasicTextField(
                     state = state,
                     lineLimits = TextFieldLineLimits.SingleLine,
-                    textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
+                    textStyle = TextStyle(color = Color.White, fontSize = 16.sp).themed,
                     cursorBrush = SolidColor(accent),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                     onKeyboardAction = { onGo() },

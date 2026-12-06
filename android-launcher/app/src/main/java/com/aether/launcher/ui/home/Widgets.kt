@@ -1,5 +1,6 @@
 package com.aether.launcher.ui.home
 
+import com.aether.launcher.ui.theme.themed
 import android.appwidget.AppWidgetProviderInfo
 import android.os.Build
 import android.os.Bundle
@@ -135,13 +136,13 @@ fun WidgetPicker(open: Boolean, host: WidgetHost, accent: Color, onPick: (AppWid
         ) {
             Box(Modifier.align(Alignment.CenterHorizontally).size(width = 40.dp, height = 4.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.35f)))
             Spacer(Modifier.height(14.dp))
-            BasicText("Add a widget", style = Title)
-            BasicText("It goes on your first page, above the apps. Remove it in Settings.", style = Hint)
+            BasicText("Add a widget", style = Title.themed)
+            BasicText("It goes on your first page, above the apps. Remove it in Settings.", style = Hint.themed)
             Spacer(Modifier.height(12.dp))
-            if (groups.isEmpty()) BasicText("Looking for widgets…", style = Hint)
+            if (groups.isEmpty()) BasicText("Looking for widgets…", style = Hint.themed)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((app, list) in groups) {
-                    item(key = "h-$app") { BasicText(app.uppercase(), style = Group, modifier = Modifier.padding(top = 10.dp)) }
+                    item(key = "h-$app") { BasicText(app.uppercase(), style = Group.themed, modifier = Modifier.padding(top = 10.dp)) }
                     items(list, key = { it.provider.flattenToString() }) { info -> PickerRow(host, info, accent) { onPick(info) } }
                 }
             }
@@ -179,8 +180,8 @@ private fun PickerRow(host: WidgetHost, info: AppWidgetProviderInfo, accent: Col
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                BasicText(host.label(info), style = Body)
-                BasicText("$cellsW × $cellsH", style = Hint)
+                BasicText(host.label(info), style = Body.themed)
+                BasicText("$cellsW × $cellsH", style = Hint.themed)
             }
         }
     }

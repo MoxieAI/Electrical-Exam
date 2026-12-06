@@ -33,7 +33,7 @@ object LookGuide {
             }
     }
 
-    val examples = listOf("make it gold", "cozy night", "cute pink", "cyberpunk", "pixel frog", "calmer", "no sparkles", "focus 25", "hide games till 5", "surprise me")
+    val examples = listOf("make it gold", "wizard", "goth", "magical girl", "cozy night", "cute pink", "cyberpunk", "punk", "pixel frog", "calmer", "no sparkles", "focus 25", "hide games till 5", "surprise me")
 
     fun interpret(text: String, s: LauncherSettings, now: Calendar = Calendar.getInstance()): Result {
         val clean = text.lowercase().replace(Regex("[^a-z0-9:' ]"), " ").replace(Regex("\\s+"), " ").trim()
@@ -236,9 +236,19 @@ object LookGuide {
     private data class Vibe(val preset: Preset?, val extra: (LauncherSettings) -> LauncherSettings, val name: String)
 
     private fun vibe(t: String): Vibe? = when {
+        // The themed worlds come first, so "magical girl" beats "magic" and "goth" beats "spooky".
+        has(t, "magical girl", "magic girl", "magical girls", "henshin", "sparkly", "transformation") -> Vibe(Preset.MAGICAL_GIRL, { it }, "magical girl: sparkle sky, wand taps and a moon buddy")
+        has(t, "wizard", "wizards", "magic", "magical", "spell", "spells", "sorcery", "sorcerer", "mage", "arcane", "fantasy", "potion") -> Vibe(Preset.WIZARD, { it }, "wizard: spell circles, runes and portals")
+        has(t, "goth", "gothic", "vampire", "vampires", "bats", "victorian", "darkwave", "crypt") -> Vibe(Preset.GOTH, { it }, "goth: moonlit cathedral and bats")
+        has(t, "military", "army", "tactical", "camo", "soldier", "combat", "navy", "special ops", "mil spec") -> Vibe(Preset.MILITARY, { it }, "military: radar, HUD and stencil type")
+        has(t, "math", "maths", "nerd", "nerdy", "geek", "geeky", "science", "calculus", "algebra", "physics nerd") -> Vibe(Preset.MATH, { it }, "math lab: blueprint grid and live graphs")
+        has(t, "girly", "girlie", "princess", "coquette", "bows", "feminine", "pink silk", "dollhouse") -> Vibe(Preset.GIRLY, { it }, "girly: pink silk, bows and hearts")
+        has(t, "edgy", "emo", "edgelord", "angsty", "shattered", "broken glass", "scene kid") -> Vibe(Preset.EDGY, { it }, "edgy: shattered glass and claw slashes")
+        has(t, "cartoon", "cartoons", "toon", "toons", "comic book", "comics", "animated", "saturday morning") -> Vibe(Preset.CARTOON, { it }, "cartoon: toon sky, action lines and boings")
+        has(t, "punk", "punk rock", "grunge", "rebel", "anarchy", "graffiti", "skater", "zine", "diy") -> Vibe(Preset.PUNK, { it }, "punk: zine collage and spray paint")
         has(t, "cozy", "cosy", "warm", "hygge", "comfy") -> Vibe(Preset.LAVA_LAMP, { it.copy(mood = 0.35f, screenFx = ScreenFx.FIREFLIES) }, "cozy: lava lamp and fireflies")
         has(t, "cute", "kawaii", "adorable", "sweet") -> Vibe(Preset.BUBBLEGUM, { it.copy(buddyArt = BuddyArt.CHIBI) }, "cute: bubblegum and chibi buddy")
-        has(t, "spooky", "halloween", "creepy", "goth", "witchy") -> Vibe(Preset.TOXIC_DRIP, { it.copy(clockFont = ClockFont.CREEPSTER, buddySpecies = BuddySpecies.NIGHT_BUNNY, screenFx = ScreenFx.FIREFLIES) }, "spooky: toxic drip and Night Bunny")
+        has(t, "spooky", "halloween", "creepy", "witchy") -> Vibe(Preset.TOXIC_DRIP, { it.copy(clockFont = ClockFont.CREEPSTER, buddySpecies = BuddySpecies.NIGHT_BUNNY, screenFx = ScreenFx.FIREFLIES) }, "spooky: toxic drip and Night Bunny")
         has(t, "cyberpunk", "cyber", "hacker", "matrix", "techy") -> Vibe(Preset.CYBER_PLASMA, { it }, "cyberpunk: code rain and plasma")
         has(t, "gamer", "gaming", "rgb", "esports") -> Vibe(Preset.RGB_GAMER, { it }, "gamer: RGB everything")
         has(t, "luxury", "luxe", "rich", "boss", "fancy", "expensive", "bougie", "drip") -> Vibe(Preset.DRIP_GOLD, { it }, "luxury: drip gold")

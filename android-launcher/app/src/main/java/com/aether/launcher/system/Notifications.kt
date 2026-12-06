@@ -1,6 +1,9 @@
 package com.aether.launcher.system
 
+import android.app.ActivityOptions
 import android.app.Notification
+import android.app.PendingIntent
+import android.os.Build
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -95,12 +98,107 @@ object NotificationCounts {
     }
 }
 
+/** One notification as Aether's notification center shows it. Held in memory only, never stored or sent. */
+data class NotificationCard(
+    val key: String,
+    val packageName: String,
+    val title: String,
+    val text: String,
+    val time: Long,
+    val clearable: Boolean,
+    val autoCancel: Boolean,
+    val intent: PendingIntent?,
+)
+
+/**
+ * The live list behind Aether's own notification center. While notification access is on,
+ * the listener keeps it in step with the system shade. Cards live in memory: closing the app
+ * forgets them, and nothing is written to disk or sent anywhere.
+ */
+object NotificationCenter {
+    private val _cards = MutableStateFlow<List<NotificationCard>>(emptyList())
+    val cards: StateFlow<List<NotificationCard>> = _cards.asStateFlow()
+
+    @Volatile
+    internal var listener: java.lang.ref.WeakReference<NotificationListener>? = null
+
+    internal fun publish(active: Array<StatusBarNotification>?, own: String) {
+        _cards.value = active.orEmpty()
+            .filter { it.packageName != own && it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }
+            .mapNotNull { sbn ->
+                val n = sbn.notification
+                val extras = n.extras
+                val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+                val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
+                if (title.isBlank() && text.isBlank()) return@mapNotNull null
+                NotificationCard(
+                    key = sbn.key,
+                    packageName = sbn.packageName,
+                    title = title,
+                    text = text,
+                    time = sbn.postTime,
+                    clearable = sbn.isClearable,
+                    autoCancel = n.flags and Notification.FLAG_AUTO_CANCEL != 0,
+                    intent = n.contentIntent,
+                )
+            }
+            .sortedByDescending { it.time }
+    }
+
+    /** Puts cards up directly, for previews and tests. */
+    internal fun show(cards: List<NotificationCard>) {
+        _cards.value = cards.sortedByDescending { it.time }
+    }
+
+    internal fun clear() {
+        _cards.value = emptyList()
+    }
+
+    /** Opens what the notification points at, like tapping it in the shade. */
+    fun open(context: Context, card: NotificationCard): Boolean {
+        val pi = card.intent ?: return false
+        val ok = runCatching {
+            val options = ActivityOptions.makeBasic()
+            if (Build.VERSION.SDK_INT >= 36) {
+                options.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS)
+            } else if (Build.VERSION.SDK_INT >= 34) {
+                @Suppress("DEPRECATION")
+                options.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+            }
+            pi.send(context, 0, null, null, null, null, options.toBundle())
+        }.isSuccess
+        if (ok && card.autoCancel) dismiss(card)
+        return ok
+    }
+
+    /** Swipes one notification away, everywhere. */
+    fun dismiss(card: NotificationCard) {
+        if (!card.clearable) return
+        _cards.value = _cards.value.filter { it.key != card.key }
+        runCatching { listener?.get()?.cancelNotification(card.key) }
+    }
+
+    /** Clears every notification that can be cleared. */
+    fun clearAll() {
+        _cards.value = _cards.value.filter { !it.clearable }
+        runCatching { listener?.get()?.cancelAllNotifications() }
+    }
+}
+
 class NotificationListener : NotificationListenerService() {
     /** Keys already reacted to, so an updated notification doesn't fire twice. */
     private val seen = LinkedHashSet<String>()
 
-    override fun onListenerConnected() = refresh()
-    override fun onListenerDisconnected() = NotificationCounts.clear()
+    override fun onListenerConnected() {
+        NotificationCenter.listener = java.lang.ref.WeakReference(this)
+        refresh()
+    }
+
+    override fun onListenerDisconnected() {
+        NotificationCounts.clear()
+        NotificationCenter.clear()
+        NotificationCenter.listener = null
+    }
     override fun onNotificationRemoved(sbn: StatusBarNotification?) = refresh()
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
@@ -126,6 +224,8 @@ class NotificationListener : NotificationListenerService() {
     }
 
     private fun refresh() {
-        NotificationCounts.publish(runCatching { activeNotifications }.getOrNull())
+        val active = runCatching { activeNotifications }.getOrNull()
+        NotificationCounts.publish(active)
+        NotificationCenter.publish(active, packageName)
     }
 }

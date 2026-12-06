@@ -9,9 +9,10 @@ import kotlin.math.roundToInt
  * Every version packs its choices into fixed-width bit fields followed by an 8-bit
  * checksum, written in Crockford base32 (no I, L, O or U, so it survives being typed by
  * hand). Version 3 added the icon shape, the stack of icon effects, labels, the mood dial,
- * the click pack, the dock and the buddy. Version 4 (the current one) widens the buddy fields
- * for the whole cast and adds the buddy's personality, freedom, crew and voice. Codes from
- * earlier builds still decode; values a newer version adds fall back to the defaults.
+ * the click pack, the dock and the buddy. Version 4 widens the buddy fields for the whole
+ * cast and adds the buddy's personality, freedom, crew and voice. Version 5 (the current one)
+ * adds the second overlay, the finger trail, the page turn and the notification card skin.
+ * Codes from earlier builds still decode; values a newer version adds fall back to the defaults.
  */
 object SetupCode {
     private const val PREFIX = "DRIP"
@@ -39,6 +40,9 @@ object SetupCode {
     )
     private const val W_FLAGS4 = 32
 
+    // Version 5: the second overlay, trail, page turn and card skin join.
+    private val V5_WIDTHS = V4_WIDTHS + intArrayOf(5, 5, 4, 4)
+
     /** The mood dial is shared in 14 steps, so the middle (0.5) comes back exactly. */
     const val MOOD_STEPS = 14
     private const val W_ICON_FX = 32
@@ -51,16 +55,35 @@ object SetupCode {
             bits = bits.shiftLeft(width).or(java.math.BigInteger.valueOf(value))
             count += width
         }
-        put(4, W_VERSION)
-        val fields = intArrayOf(
-            s.material.ordinal, s.theme.ordinal, s.iconMotion.ordinal, s.touchFx.ordinal,
-            s.clockFont.ordinal, s.textFont.ordinal, s.clockStyle.ordinal, s.screenFx.ordinal,
-            s.iconShape.ordinal, s.labelStyle.ordinal, s.labelSize.coerceIn(0, 2), (s.mood.coerceIn(0f, 1f) * MOOD_STEPS).roundToInt(),
-            s.clickPack.ordinal, s.dockStyle.ordinal, s.buddySpecies.ordinal, s.buddyArt.ordinal,
-            s.personality.ordinal, s.freedom.ordinal, (s.crew2?.ordinal ?: -1) + 1, (s.crew3?.ordinal ?: -1) + 1, s.voice.ordinal,
-        )
-        fields.forEachIndexed { i, v -> put(v.toLong(), V4_WIDTHS[i]) }
+        put(5, W_VERSION)
+        val fields = v4Fields(s) + intArrayOf(s.screenFx2.ordinal, s.trailFx.ordinal, s.pageFx.ordinal, s.cardSkin.ordinal)
+        fields.forEachIndexed { i, v -> put(v.toLong(), V5_WIDTHS[i]) }
         put(flagsOf(s).toLong() and 0xFFFFFFFFL, W_FLAGS4)
+        put(s.iconFx.fold(0L) { acc, fx -> acc or (1L shl fx.ordinal) }, W_ICON_FX)
+        put(checksum(bits, count).toLong(), 8)
+        return PREFIX + "-" + toBase32(bits, count).chunked(4).joinToString("-")
+    }
+
+    private fun v4Fields(s: LauncherSettings) = intArrayOf(
+        s.material.ordinal, s.theme.ordinal, s.iconMotion.ordinal, s.touchFx.ordinal,
+        s.clockFont.ordinal, s.textFont.ordinal, s.clockStyle.ordinal, s.screenFx.ordinal,
+        s.iconShape.ordinal, s.labelStyle.ordinal, s.labelSize.coerceIn(0, 2), (s.mood.coerceIn(0f, 1f) * MOOD_STEPS).roundToInt(),
+        s.clickPack.ordinal, s.dockStyle.ordinal, s.buddySpecies.ordinal, s.buddyArt.ordinal,
+        s.personality.ordinal, s.freedom.ordinal, (s.crew2?.ordinal ?: -1) + 1, (s.crew3?.ordinal ?: -1) + 1, s.voice.ordinal,
+    )
+
+    /** The version 4 code for [s], kept so tests can check those codes still decode. */
+    internal fun encodeV4(s: LauncherSettings): String {
+        var bits = java.math.BigInteger.ZERO
+        var count = 0
+        fun put(value: Long, width: Int) {
+            require(value in 0 until (1L shl width)) { "value $value doesn't fit in $width bits" }
+            bits = bits.shiftLeft(width).or(java.math.BigInteger.valueOf(value))
+            count += width
+        }
+        put(4, W_VERSION)
+        v4Fields(s).forEachIndexed { i, v -> put(v.toLong(), V4_WIDTHS[i]) }
+        put(flagsOf(s).toLong() and 0x1FFFFFL, W_FLAGS4)
         put(s.iconFx.fold(0L) { acc, fx -> acc or (1L shl fx.ordinal) }, W_ICON_FX)
         put(checksum(bits, count).toLong(), 8)
         return PREFIX + "-" + toBase32(bits, count).chunked(4).joinToString("-")
@@ -108,11 +131,16 @@ object SetupCode {
             2 -> if (cleaned.length == 12) decodeV2(cleaned) else null
             3 -> if (cleaned.length == wideLength(3)) decodeWide(cleaned, 3) else null
             4 -> if (cleaned.length == wideLength(4)) decodeWide(cleaned, 4) else null
+            5 -> if (cleaned.length == wideLength(5)) decodeWide(cleaned, 5) else null
             else -> null
         }
     }
 
-    private fun widths(version: Int) = if (version == 3) V3_WIDTHS else V4_WIDTHS
+    private fun widths(version: Int) = when (version) {
+        3 -> V3_WIDTHS
+        4 -> V4_WIDTHS
+        else -> V5_WIDTHS
+    }
     private fun flagWidth(version: Int) = if (version == 3) W_FLAGS3 else W_FLAGS4
     private fun wideTotal(version: Int) = W_VERSION + widths(version).sum() + flagWidth(version) + W_ICON_FX + 8
     private fun wideLength(version: Int) = (wideTotal(version) + 4) / 5
@@ -140,7 +168,10 @@ object SetupCode {
         val f = IntArray(w.size) { take(w[it]).toInt() }
         var flags = take(flagWidth(version))
         // Version 3 carried 16 flags: newer ones keep their defaults.
-        if (version == 3) flags = flags or (flagsOf(LauncherSettings()).toLong() and 0xFFFFFFFFL and 0xFFFF.toLong().inv())
+        val defaults = flagsOf(LauncherSettings()).toLong() and 0xFFFFFFFFL
+        if (version == 3) flags = flags or (defaults and 0xFFFF.toLong().inv())
+        // Version 4 carried 21 flags.
+        if (version == 4) flags = (flags and 0x1FFFFFL) or (defaults and 0x1FFFFF.toLong().inv())
         val fxBits = take(W_ICON_FX)
         val d = LauncherSettings()
         fun crew(v: Int) = if (v == 0) null else BuddySpecies.entries.getOrNull(v - 1)
@@ -167,6 +198,10 @@ object SetupCode {
                 crew2 = if (version >= 4) crew(f[18]) else null,
                 crew3 = if (version >= 4) crew(f[19]) else null,
                 voice = if (version >= 4) BuddyVoice.entries.getOrNull(f[20]) ?: d.voice else d.voice,
+                screenFx2 = if (version >= 5) ScreenFx.entries.getOrNull(f[21]) ?: d.screenFx2 else d.screenFx2,
+                trailFx = if (version >= 5) TrailFx.entries.getOrNull(f[22]) ?: d.trailFx else d.trailFx,
+                pageFx = if (version >= 5) PageFx.entries.getOrNull(f[23]) ?: d.pageFx else d.pageFx,
+                cardSkin = if (version >= 5) CardSkin.entries.getOrNull(f[24]) ?: d.cardSkin else d.cardSkin,
                 iconFx = IconFx.entries.filter { fxBits and (1L shl it.ordinal) != 0L }.toSet(),
             ),
             flags.toInt(),
@@ -241,6 +276,7 @@ object SetupCode {
         s.crits, s.notificationFx, s.richHaptics, s.useShine, s.drippingColon, s.gravity,
         s.phoneReactions, s.messageReactions, s.vibeFromSong,
         s.buddyLife, s.sounds, s.weatherFx, s.beatSync, s.quietHours,
+        s.overlayFront, s.notificationCenter,
     )
 
     /** The default values of flags 10 and up, which version 1 and 2 codes don't carry. */
@@ -257,6 +293,7 @@ object SetupCode {
             useShine = flag(10), drippingColon = flag(11), gravity = flag(12),
             phoneReactions = flag(13), messageReactions = flag(14), vibeFromSong = flag(15),
             buddyLife = flag(16), sounds = flag(17), weatherFx = flag(18), beatSync = flag(19), quietHours = flag(20),
+            overlayFront = flag(21), notificationCenter = flag(22),
         )
     }
 

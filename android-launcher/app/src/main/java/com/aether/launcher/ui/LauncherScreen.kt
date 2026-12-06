@@ -10,6 +10,10 @@ import com.aether.launcher.system.Inbox
 import com.aether.launcher.system.Share
 import com.aether.launcher.data.LookGuide
 import com.aether.launcher.data.SetupCode
+import com.aether.launcher.data.ScreenFx
+import com.aether.launcher.system.NotificationCenter
+import com.aether.launcher.ui.overlay.NotificationPanel
+import com.aether.launcher.ui.overlay.cardSkinFor
 import com.aether.launcher.data.Social
 import com.aether.launcher.ui.overlay.FriendsPanel
 import com.aether.launcher.ui.overlay.ImportSheet
@@ -146,6 +150,7 @@ private class HomeDrag {
 @Composable
 fun LauncherScreen(vm: LauncherModel) {
     val apps by vm.apps.collectAsStateWithLifecycle()
+    val appsByPackage = remember(apps) { apps.associateBy { it.packageName } }
     val pages by vm.pages.collectAsStateWithLifecycle()
     val dock by vm.dock.collectAsStateWithLifecycle()
     val swipeApp by vm.swipeApp.collectAsStateWithLifecycle()
@@ -200,6 +205,7 @@ fun LauncherScreen(vm: LauncherModel) {
         sounds.voice = settings.voice
         sounds.pack = settings.clickPack
         fx.pack = settings.clickPack
+        fx.trailFx = settings.trailFx
         fx.energy = look.energy
         fx.onPack = if (settings.richHaptics) haptics::pack else null
     }
@@ -239,6 +245,8 @@ fun LauncherScreen(vm: LauncherModel) {
     SideEffect { pager.layers = (pages.size - 1).coerceAtLeast(0) }
     var quick by remember { mutableStateOf<QuickTarget?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var notifOpen by remember { mutableStateOf(false) }
+    val notifCards by NotificationCenter.cards.collectAsStateWithLifecycle()
     var styleTarget by remember { mutableStateOf<AppInfo?>(null) }
     val appMaterials by vm.appMaterials.collectAsStateWithLifecycle()
     val shine by vm.shine.collectAsStateWithLifecycle()
@@ -256,7 +264,7 @@ fun LauncherScreen(vm: LauncherModel) {
     val melted = if (focusOn) focusApps else emptySet()
     val intro = remember { Animatable(0f) }
     val homeDrag = remember { HomeDrag() }
-    val homeGesturesEnabled by remember { derivedStateOf { !drawer.isOpen && quick == null && !settingsOpen && styleTarget == null } }
+    val homeGesturesEnabled by remember { derivedStateOf { !drawer.isOpen && quick == null && !settingsOpen && styleTarget == null && !notifOpen } }
     val drawerVisible by remember { derivedStateOf { drawer.isOpen || drawer.value > 0.001f } }
 
     fun toast(message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
@@ -430,13 +438,15 @@ fun LauncherScreen(vm: LauncherModel) {
         drawer.snapClosed()
         quick = null
         settingsOpen = false
+        notifOpen = false
     }
 
     LaunchedEffect(vm) {
         vm.homePresses.collect {
-            if (quick != null || settingsOpen || drawer.isOpen || drawer.value > 0.01f) {
+            if (quick != null || settingsOpen || notifOpen || drawer.isOpen || drawer.value > 0.01f) {
                 quick = null
                 settingsOpen = false
+                notifOpen = false
                 drawer.close()
             } else if (pager.current != 0 || pager.value != 0f) {
                 // Home from a layer goes back to the main page first.
@@ -661,7 +671,11 @@ fun LauncherScreen(vm: LauncherModel) {
                     state = pagerDragState,
                     orientation = Orientation.Horizontal,
                     enabled = homeGesturesEnabled,
-                    onDragStopped = { velocity -> pager.settle(velocity, onOpen = ::openSwipeApp) },
+                    onDragStopped = { velocity ->
+                        // A hard flick between pages leaves speed lines behind.
+                        if (kotlin.math.abs(velocity) > 1500f && settings.trails && pager.value > 0.05f) fx.swoosh(if (velocity > 0f) 1f else -1f, palette.value.accent)
+                        pager.settle(velocity, onOpen = ::openSwipeApp)
+                    },
                 )
                 .draggable(
                     state = homeDragState,
@@ -675,7 +689,12 @@ fun LauncherScreen(vm: LauncherModel) {
                         when (homeDrag.mode) {
                             1 -> drawer.settle(velocity)
                             2 -> if (homeDrag.pullDown > pullThresholdPx || velocity > 1800f) {
-                                SystemActions.expandNotifications(context)
+                                if (settings.notificationCenter) {
+                                    notifOpen = true
+                                    view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                                } else {
+                                    SystemActions.expandNotifications(context)
+                                }
                             }
                         }
                         homeDrag.mode = 0
@@ -684,7 +703,10 @@ fun LauncherScreen(vm: LauncherModel) {
                 ),
         ) {
             DynamicBackground(palette, tilt)
-            ScreenOverlay(settings.screenFx, palette, material, front = false)
+            val overlays = remember(settings.screenFx, settings.screenFx2) {
+                listOf(settings.screenFx, settings.screenFx2).filter { it != ScreenFx.NONE }.distinct()
+            }
+            if (!settings.overlayFront) overlays.forEach { ScreenOverlay(it, palette, material, front = false) }
             if (settings.notificationFx) NotificationWeather(notifications.values.sum(), palette, material)
             if (settings.weatherFx) WeatherSkin(weather)
 
@@ -791,7 +813,7 @@ fun LauncherScreen(vm: LauncherModel) {
                 }
             }
 
-            ScreenOverlay(settings.screenFx, palette, material, front = true)
+            if (!settings.overlayFront) overlays.forEach { ScreenOverlay(it, palette, material, front = true) }
 
             // Low battery: the metal dulls under a gray film until you plug in.
             val dull = settings.phoneReactions && battery.value.percent in 0..15 && !battery.value.charging
@@ -809,6 +831,9 @@ fun LauncherScreen(vm: LauncherModel) {
                     onLayoutChange = { vm.updateSettings(settings.copy(drawerLayout = it)) },
                 )
             }
+
+            // "Over everything": every overlay sits on top of the icons and the drawer.
+            if (settings.overlayFront) overlays.forEach { ScreenOverlay(it, palette, material, front = null) }
 
             QuickActionsOverlay(
                 target = quick,
@@ -963,6 +988,34 @@ fun LauncherScreen(vm: LauncherModel) {
                 accent = palette.value.accent,
                 onPick = { widgetStep(widgetHost.begin(it)) },
                 onDismiss = { widgetPicker = false },
+            )
+
+            NotificationPanel(
+                open = notifOpen,
+                cards = notifCards,
+                skin = cardSkinFor(settings.cardSkin, settings.theme),
+                accent = palette.value.accent,
+                hasAccess = notificationAccess,
+                appFor = { pkg -> appsByPackage[pkg] },
+                onOpenCard = { card, at ->
+                    fx.burst(at, palette.value.accent, 0.8f, poke = false)
+                    if (NotificationCenter.open(context, card)) notifOpen = false else toast("This one can't be opened from here")
+                },
+                onDismissCard = { card, at ->
+                    fx.burst(at, palette.value.accent, 1f, poke = false)
+                    NotificationCenter.dismiss(card)
+                },
+                onArrive = { at -> fx.burst(at, palette.value.accent, 0.6f, poke = false) },
+                onClearAll = {
+                    NotificationCenter.clearAll()
+                    fx.edgeBursts(palette.value.accent, settings.touchFx, 6)
+                },
+                onSystemShade = {
+                    notifOpen = false
+                    if (!SystemActions.expandNotifications(context)) toast("This phone won't let apps open quick settings")
+                },
+                onGrantAccess = { NotificationCounts.openAccessSettings(context) },
+                onClose = { notifOpen = false },
             )
 
             TouchFxLayer(fx)

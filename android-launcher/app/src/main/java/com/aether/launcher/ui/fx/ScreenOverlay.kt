@@ -42,10 +42,11 @@ fun ScreenOverlay(
     fx: ScreenFx,
     palette: State<Palette>,
     material: ChromeMaterial,
-    front: Boolean,
+    /** True for the layer over the icons, false for the one behind, null to draw it wherever it is placed. */
+    front: Boolean?,
     modifier: Modifier = Modifier,
 ) {
-    if (fx == ScreenFx.NONE || front != fx.inFront) return
+    if (fx == ScreenFx.NONE || (front != null && front != fx.inFront)) return
     val time = LocalAnimTime.current
     val seeds = remember { Random(23).let { r -> List(COUNT) { FloatArray(5) { r.nextFloat() } } } }
     Canvas(modifier.fillMaxSize()) {
@@ -69,13 +70,23 @@ fun ScreenOverlay(
             ScreenFx.FILM_GRAIN -> filmGrain(t)
             ScreenFx.CONFETTI -> confetti(seeds, t)
             ScreenFx.RGB_GLOW -> rgbGlow(t)
+            ScreenFx.RUNES -> runes(seeds, t, palette.value)
+            ScreenFx.HUD -> hud(t, palette.value)
+            ScreenFx.FORMULAS -> formulas(seeds, t, palette.value)
+            ScreenFx.SPARKLES -> sparkles(seeds, t)
+            ScreenFx.BOWS -> bows(seeds, t)
+            ScreenFx.CRACKED -> cracked(t)
+            ScreenFx.ACTION_LINES -> actionLines(t)
+            ScreenFx.SPRAY_PAINT -> sprayPaint(t, palette.value)
+            ScreenFx.BATS -> batsAndFog(seeds, t, palette.value)
             ScreenFx.NONE -> Unit
         }
     }
 }
 
 /** Effects that sit over the icons instead of behind them. */
-private val ScreenFx.inFront get() = this == ScreenFx.SCANLINES || this == ScreenFx.FILM_GRAIN || this == ScreenFx.RGB_GLOW
+val ScreenFx.inFront get() = this == ScreenFx.SCANLINES || this == ScreenFx.FILM_GRAIN || this == ScreenFx.RGB_GLOW ||
+    this == ScreenFx.HUD || this == ScreenFx.CRACKED || this == ScreenFx.ACTION_LINES
 
 private fun DrawScope.stardust(seeds: List<FloatArray>, t: Float, accent: Color) {
     val d = density

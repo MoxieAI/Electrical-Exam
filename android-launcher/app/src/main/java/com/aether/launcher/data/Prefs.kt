@@ -64,6 +64,12 @@ class Prefs(context: Context) {
             weatherFx = sp.getBoolean(KEY_WEATHER_FX, d.weatherFx),
             beatSync = sp.getBoolean(KEY_BEAT_SYNC, d.beatSync),
             quietHours = sp.getBoolean(KEY_QUIET_HOURS, d.quietHours),
+            screenFx2 = enumOr(sp.getString(KEY_SCREEN_FX2, null), d.screenFx2),
+            overlayFront = sp.getBoolean(KEY_OVERLAY_FRONT, d.overlayFront),
+            trailFx = enumOr(sp.getString(KEY_TRAIL_FX, null), d.trailFx),
+            pageFx = enumOr(sp.getString(KEY_PAGE_FX, null), d.pageFx),
+            notificationCenter = sp.getBoolean(KEY_NOTIFICATION_CENTER, d.notificationCenter),
+            cardSkin = enumOr(sp.getString(KEY_CARD_SKIN, null), d.cardSkin),
         )
     }
 
@@ -114,6 +120,12 @@ class Prefs(context: Context) {
         putBoolean(KEY_WEATHER_FX, s.weatherFx)
         putBoolean(KEY_BEAT_SYNC, s.beatSync)
         putBoolean(KEY_QUIET_HOURS, s.quietHours)
+        putString(KEY_SCREEN_FX2, s.screenFx2.name)
+        putBoolean(KEY_OVERLAY_FRONT, s.overlayFront)
+        putString(KEY_TRAIL_FX, s.trailFx.name)
+        putString(KEY_PAGE_FX, s.pageFx.name)
+        putBoolean(KEY_NOTIFICATION_CENTER, s.notificationCenter)
+        putString(KEY_CARD_SKIN, s.cardSkin.name)
     }
 
     /**
@@ -259,6 +271,12 @@ class Prefs(context: Context) {
         const val KEY_WEATHER_FX = "weather_fx"
         const val KEY_BEAT_SYNC = "beat_sync"
         const val KEY_QUIET_HOURS = "quiet_hours"
+        const val KEY_SCREEN_FX2 = "screen_fx2"
+        const val KEY_OVERLAY_FRONT = "overlay_front"
+        const val KEY_TRAIL_FX = "trail_fx"
+        const val KEY_PAGE_FX = "page_fx"
+        const val KEY_NOTIFICATION_CENTER = "notification_center"
+        const val KEY_CARD_SKIN = "card_skin"
         const val KEY_VIPS = "vips"
         const val KEY_FOCUS_APPS = "focus_apps"
         const val KEY_FOCUS_UNTIL = "focus_until"

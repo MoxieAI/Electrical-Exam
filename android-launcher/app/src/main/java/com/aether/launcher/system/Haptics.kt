@@ -84,6 +84,17 @@ class Haptics(context: Context) {
                 TouchFx.NOTES -> listOf(Triple(tick, 0.5f, 0), Triple(tick, 0.5f, 120), Triple(tick, 0.7f, 120))
                 TouchFx.PORTAL -> listOf(Triple(rise, 0.5f, 0), Triple(low, 0.5f, 40))
                 TouchFx.COMIC -> listOf(Triple(thud, 0.7f, 0))
+                // A rising hum, then the circle locks.
+                TouchFx.SPELL -> listOf(Triple(rise, 0.5f, 0), Triple(click, 0.6f, 90))
+                // Two quick ticks as the brackets close, a hard click on lock.
+                TouchFx.TARGET -> listOf(Triple(tick, 0.5f, 0), Triple(tick, 0.5f, 50), Triple(click, 1f, 70))
+                TouchFx.EQUATION -> listOf(Triple(tick, 0.4f, 0), Triple(tick, 0.4f, 40), Triple(tick, 0.4f, 40), Triple(click, 0.5f, 40))
+                TouchFx.WAND -> listOf(Triple(rise, 0.45f, 0), Triple(tick, 0.5f, 40), Triple(tick, 0.3f, 60))
+                TouchFx.BOWS -> listOf(Triple(low, 0.5f, 0), Triple(tick, 0.3f, 80))
+                TouchFx.SLASH -> listOf(Triple(click, 0.8f, 0), Triple(click, 0.7f, 40), Triple(click, 0.6f, 40))
+                TouchFx.BOING -> listOf(Triple(thud, 0.6f, 0), Triple(low, 0.5f, 90), Triple(low, 0.3f, 90))
+                TouchFx.SPRAY -> listOf(Triple(tick, 0.3f, 0), Triple(tick, 0.3f, 20), Triple(tick, 0.3f, 20), Triple(thud, 0.5f, 30))
+                TouchFx.BAT_SWARM -> listOf(Triple(tick, 0.4f, 0), Triple(tick, 0.4f, 35), Triple(tick, 0.4f, 35), Triple(tick, 0.4f, 35))
                 TouchFx.NONE -> return null
             }
         }

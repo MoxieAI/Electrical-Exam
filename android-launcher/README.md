@@ -52,6 +52,24 @@ liquid-chrome board.
 |---|
 | ![](docs/settings-buddy.jpg) |
 
+**New in 0.5: themed worlds**
+
+| Wizard | Military | Math Lab | Magical Girl | Pink Silk |
+|---|---|---|---|---|
+| ![](docs/world-wizard.jpg) | ![](docs/world-military.jpg) | ![](docs/world-math.jpg) | ![](docs/world-magical-girl.jpg) | ![](docs/world-girly.jpg) |
+
+| Edgy | Cartoon | Punk | Goth |
+|---|---|---|---|
+| ![](docs/world-edgy.jpg) | ![](docs/world-cartoon.jpg) | ![](docs/world-punk.jpg) | ![](docs/world-goth.jpg) |
+
+| Mid-swipe in every world: its finger trail and its page turn | More trails and page turns |
+|---|---|
+| ![](docs/world-swipes.jpg) | ![](docs/trails-page-turns.jpg) |
+
+| Notification center (pull down) | Swiping a card away (Punk) | Card skins: default and the nine worlds | Settings: Worlds |
+|---|---|---|---|
+| ![](docs/notification-center.jpg) | ![](docs/notification-swipe.jpg) | ![](docs/notification-skins.jpg) | ![](docs/settings-worlds.jpg) |
+
 **New in 0.4**
 
 | 88 buddies in 12 series | 21 art styles | Things buddies do on their own | The Buddy House |
@@ -72,6 +90,66 @@ Honk (the Molten clock) without their color layers; phones on Android 13+ show t
 full color.
 
 ## What's in it
+
+### New in 0.5: themed worlds, swipe effects and a notification center
+
+**Nine worlds** (Settings → Worlds). One tap sets everything to match: the sky, the clock
+and text fonts, one or two screen overlays, the tap effect, the finger trail, the page
+turn, the icons, the dock, and a buddy who lives there in a matching art style.
+
+| World | Sky | Overlays | Taps | Trail | Page turn | Buddy |
+|---|---|---|---|---|---|---|
+| Wizard | A turning spell circle of runes and a hexagram, constellations | Floating runes, fireflies | A spell circle locks on | Runes | Portal | Wisp, stained glass |
+| Military | Radar sweep over a contour map, contacts lighting up | Targeting HUD with readouts | Brackets close and lock | Tracer fire | Stack | Drone, low-poly |
+| Math Lab | Blueprint grid, a unit circle drawing a sine wave, a Lissajous knot, a golden spiral | Drifting formulas | An equation pops out | Chalk dust | Cube | Prism, sketch |
+| Magical Girl | Pastel ribbons, a crescent moon, hearts and twinkles | Sparkles, hearts | Wand twinkles | Pastel magic | Card flip | Luna, chibi |
+| Pink Silk | Satin folds, polka dots and bows | Bows, glitter | Bows | Hearts | Zoom | Mochi, felt |
+| Edgy | Cobwebs, barbed wire, claw slashes, glitch bars | Cracks, film grain | Claw slash | Blade slash | Glitch | Fang, tattoo |
+| Cartoon | Sunburst rays, halftone dots, outlined clouds | Speed lines | BOING!, SPROING!, ZOINK! | Ink | Accordion | Bean, rubber hose |
+| Punk | Torn paper, tape, spray splats that drip, scribbles | Spray paint drips, film grain | Spray tag | Spray paint | Melt | Bandit, graffiti |
+| Goth | A big moon with wisps, bats, a skyline of spires, fog | Bats and fog | A swarm of bats | Bats | Rotate | Void, shadow |
+
+Each world has its own fonts: 12 new clock faces (Spellbook, Blackletter, Black Ops,
+Major Mono, Cherry Bomb, Pacifico, Glitch, Bangers, Luckiest Guy, Marker, Metal Mania,
+Pirata) and 9 new text fonts (Uncial, Stardos Stencil, Share Tech Mono, Sniglet,
+Quicksand, Bebas Neue, Chewy, Special Elite, Grenze Gotisch). The text font now reaches
+everything: settings, the drawer, menus, the dock, widgets and the Buddy House.
+
+Any part of a world also works on its own. The look guide understands the words too:
+"wizard", "magic", "tactical", "nerdy math", "magical girl", "girly", "princess", "emo",
+"cartoon", "punk", "grunge", "goth" and "vampire".
+
+**Overlays that cover the whole screen.** Stack a second overlay on the first (Settings →
+Screen overlay → Stack a second one). With **Over everything** on, overlays draw on top
+of the icons, the dock and the app drawer too, not just the sky.
+
+**Swipe effects.**
+- **Finger trails** (Settings → Finger trail): a ribbon that follows your finger and
+  throws themed particles along the whole path. Comet, neon, rainbow, fire, lightning,
+  magic, runes, tracers, chalk, spray paint, ink, bats, hearts and blade slash, or Match
+  to use your tap effect.
+- **Page turns** (Settings → Page turn): how home pages change as you swipe. Slide, cube,
+  card flip, stack, zoom, portal (the next page opens through a growing circle), rotate,
+  accordion, melt and glitch.
+- A hard flick between pages leaves speed lines behind.
+
+**Notification center.** Pull down on home for Aether's own notification panel, skinned
+to the world: spell scrolls, intel dossiers, graph paper proofs, sparkle mail, satin love
+notes, a clawed "DAMAGE REPORT", comic panels, photocopied flyers with tape, and
+arched gothic whispers.
+- Cards cascade in. Swipe one sideways to dismiss it everywhere; ongoing ones resist and
+  spring back. Tap one to open it, as you would in the phone's shade.
+- **Clear all** throws the cards off one by one, with a burst from the screen edges.
+- **Quick settings** opens the phone's own shade. Switch the center off in Settings →
+  Notifications to go back to the phone's shade on pull-down.
+- It needs notification access, like notification weather. It reads titles and text to
+  show them, in memory only, and never saves or sends them.
+
+**Fixed.** The empty sky between the clock and the apps used to swallow drags, so swiping
+up for the drawer or pulling down only worked from below the apps or above the clock. It
+now works from anywhere on home.
+
+Share codes are version 5, with the new choices included. Version 1 to 4 codes still open.
 
 ### New in 0.4: buddies that live, and everything that needed a server
 
@@ -397,8 +475,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 Open Aether once and accept Android's prompt to make it your home app (or press Home and
 choose **Aether**). Settings → Apps → Default apps → Home app switches back at any time.
 
-To get the notification weather and drip badges, open settings → **Notifications** →
-**Allow notification access** and switch Aether on.
+To get the notification center, notification weather and drip badges, open settings →
+**Notifications** → **Allow notification access** and switch Aether on.
 
 The minimum version is Android 8.0 (API 26). Glyph extraction works best on Android 13+,
 where apps ship monochrome icons.
@@ -417,6 +495,13 @@ share codes (every icon effect, pack, dock and buddy round-trips; old-format cod
 typo detection), keyword matching, the keyboard (typing and delete) and the focus
 puddle (a melted app won't open with a tap).
 
+New in 0.5: every world sets its buddy, trail and page turn and survives a share code;
+version 4 codes still open with the new options at their defaults; the look guide
+picks the right world ("goth" is the Goth world, "spooky" is still Toxic Drip). The UI
+tests tap in all nine worlds, swipe mid-page in each to show its trail and page turn,
+pull down the notification center in every skin, swipe a card away, press Clear all
+(which leaves the cards that can't be cleared) and pick a world in settings.
+
 New in 0.4: visit and gift codes (every buddy round-trips, typos are caught), taking one
 layer of a look, the look guide (colors, vibes, buddies, toggles, "till 5" at different
 times of day), the buddy's brain (a worn-out buddy rests; it never does what its freedom
@@ -431,7 +516,7 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | Path | What |
 |---|---|
 | `ui/LauncherScreen.kt` | Root: layers, gestures, overlays, wiring |
-| `ui/home/HomePager.kt` | Swiping between layers, page dots, the swipe-to-open bulge |
+| `ui/home/HomePager.kt` | Swiping between layers, the ten page turns, page dots, the swipe-to-open bulge |
 | `ui/drawer/Carousels.kt` | Cover flow, jukebox wheel and app cards |
 | `ui/drawer/AlphabetRail.kt` | The A–Z rail |
 | `ui/components/AppScene.kt` | Living icons: an animated scene for each kind of app |
@@ -457,11 +542,14 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | `ui/home/Dock.kt`, `ui/home/ClockWidget.kt` | Dock styles, clock styles |
 | `ui/home/FocusPuddle.kt`, `ui/home/NowPlayingChip.kt` | Focus puddle, now playing |
 | `ui/fx/ScreenOverlay.kt` | Screen overlays |
+| `ui/fx/WorldSkies.kt`, `ui/fx/WorldOverlays.kt`, `ui/fx/WorldArt.kt` | The nine worlds' skies, overlays and shared shapes (runes, bats, bows, splats) |
+| `ui/overlay/NotificationPanel.kt` | The notification center and its card skins |
+| `ui/overlay/WorldCards.kt` | The world picker cards in settings |
 | `system/PhoneEvents.kt` | Charger, battery, unlock, airplane, headphones, shake |
 | `system/NowPlaying.kt` | The song playing and its album color |
 | `ui/keyboard/ChromeKeyboard.kt`, `system/ChromeKeysService.kt` | Chrome Keys |
 | `ui/nightstand/Nightstand.kt`, `system/NightstandDream.kt` | Nightstand |
-| `ui/fx/TouchFx.kt` | Particle system: tap styles, click packs, whole-screen moments |
+| `ui/fx/TouchFx.kt` | Particle system: tap styles, click packs, finger-trail ribbons, whole-screen moments |
 | `ui/fx/DynamicBackground.kt` | Animated sky |
 | `ui/theme/Materials.kt` | The metals |
 | `data/Settings.kt`, `data/SetupCode.kt` | Options, presets, share codes |

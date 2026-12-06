@@ -1,5 +1,6 @@
 package com.aether.launcher.ui.overlay
 
+import com.aether.launcher.ui.theme.themed
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -100,7 +101,7 @@ fun LookGuideBox(settings: LauncherSettings, accent: Color, onChange: (LauncherS
         value = text,
         onValueChange = { text = it.take(120) },
         singleLine = true,
-        textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
+        textStyle = TextStyle(color = Color.White, fontSize = 16.sp).themed,
         cursorBrush = SolidColor(accent),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
         keyboardActions = KeyboardActions(onGo = { if (text.isNotBlank()) go(text) }),
@@ -111,14 +112,14 @@ fun LookGuideBox(settings: LauncherSettings, accent: Color, onChange: (LauncherS
             .border(1.dp, accent.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
             .padding(horizontal = 14.dp, vertical = 12.dp),
         decorationBox = { inner ->
-            if (text.isEmpty()) BasicText("Say what you want: \"make it gold\", \"cozy\"…", style = Hint)
+            if (text.isEmpty()) BasicText("Say what you want: \"make it gold\", \"cozy\"…", style = Hint.themed)
             inner()
         },
     )
     Spacer(Modifier.height(8.dp))
     if (reply.isNotEmpty()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText(reply, style = Body.copy(fontSize = 13.sp, color = accent), modifier = Modifier.weight(1f))
+            BasicText(reply, style = Body.themed.copy(fontSize = 13.sp, color = accent), modifier = Modifier.weight(1f))
             undo?.let { before ->
                 Spacer(Modifier.width(8.dp))
                 Pill("Undo", false, accent) {
@@ -134,7 +135,7 @@ fun LookGuideBox(settings: LauncherSettings, accent: Color, onChange: (LauncherS
         for (e in LookGuide.examples) Pill(e, false, accent) { go(e) }
     }
     Spacer(Modifier.height(6.dp))
-    BasicText("Rules, not AI: it knows every option by name, plus colors, vibes and a few commands. Works offline.", style = Hint)
+    BasicText("Rules, not AI: it knows every option by name, plus colors, vibes and a few commands. Works offline.", style = Hint.themed)
 }
 
 /** What arrives in a link, a shared message or a QR picture. */
@@ -187,17 +188,17 @@ fun ImportSheet(
                         Portrait(s.buddySpecies, s.buddyArt)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            BasicText("A friend's look", style = Hint)
-                            BasicText(name, style = Title)
-                            BasicText("${s.clockFont.label} clock, ${s.iconShape.label.lowercase()} icons, ${s.buddySpecies.label} in ${s.buddyArt.label.lowercase()}", style = Hint)
+                            BasicText("A friend's look", style = Hint.themed)
+                            BasicText(name, style = Title.themed)
+                            BasicText("${s.clockFont.label} clock, ${s.iconShape.label.lowercase()} icons, ${s.buddySpecies.label} in ${s.buddyArt.label.lowercase()}", style = Hint.themed)
                         }
                     }
                     Spacer(Modifier.height(14.dp))
                     for (layer in LookLayer.entries) {
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                BasicText(layer.label, style = Body)
-                                BasicText(layer.blurb, style = Hint)
+                                BasicText(layer.label, style = Body.themed)
+                                BasicText(layer.blurb, style = Hint.themed)
                             }
                             Spacer(Modifier.width(8.dp))
                             Button("Take", accent) {
@@ -214,9 +215,9 @@ fun ImportSheet(
                         Portrait(v.species, v.art, v.stage, v.fit)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            BasicText("Knock knock", style = Hint)
-                            BasicText("${v.name} the ${v.species.label}", style = Title)
-                            BasicText("wants to hang out with your crew for ${Social.VISIT_HOURS} hours. ${v.personality.label}, ${v.art.label.lowercase()} style.", style = Hint)
+                            BasicText("Knock knock", style = Hint.themed)
+                            BasicText("${v.name} the ${v.species.label}", style = Title.themed)
+                            BasicText("wants to hang out with your crew for ${Social.VISIT_HOURS} hours. ${v.personality.label}, ${v.art.label.lowercase()} style.", style = Hint.themed)
                         }
                     }
                     Spacer(Modifier.height(14.dp))
@@ -233,9 +234,9 @@ fun ImportSheet(
                 }
                 is Social.Found.BuddyGift -> {
                     val g = item.gift
-                    BasicText("A gift!", style = Hint)
-                    BasicText(g.label.replaceFirstChar { it.uppercase() }, style = Title)
-                    BasicText("From a friend's buddy to yours. Each gift opens once per phone.", style = Hint)
+                    BasicText("A gift!", style = Hint.themed)
+                    BasicText(g.label.replaceFirstChar { it.uppercase() }, style = Title.themed)
+                    BasicText("From a friend's buddy to yours. Each gift opens once per phone.", style = Hint.themed)
                     Spacer(Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button("Open it", accent) {
@@ -268,22 +269,22 @@ fun FriendsPanel(life: BuddyLife, accent: Color, onInvite: () -> Unit, onGift: (
     var beads by remember { mutableIntStateOf(0) }
     val j = life.journal
     Spacer(Modifier.height(20.dp))
-    BasicText("FRIENDS", style = TextStyle(color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp))
+    BasicText("FRIENDS", style = TextStyle(color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp).themed)
     Spacer(Modifier.height(8.dp))
-    BasicText("No accounts and no server: visits and gifts travel as a code or a QR card in any chat.", style = Hint)
+    BasicText("No accounts and no server: visits and gifts travel as a code or a QR card in any chat.", style = Hint.themed)
     Spacer(Modifier.height(10.dp))
     Button("Send my buddy to visit", accent, onInvite)
     Spacer(Modifier.height(12.dp))
-    BasicText("Wrap a gift", style = Body)
+    BasicText("Wrap a gift", style = Body.themed)
     Spacer(Modifier.height(6.dp))
     val giveable = j.owned.filter { it != Fit.UMBRELLA }.sortedBy { it.ordinal }
-    if (giveable.isEmpty()) BasicText("No fits to give yet. Beads work too.", style = Hint)
+    if (giveable.isEmpty()) BasicText("No fits to give yet. Beads work too.", style = Hint.themed)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         for (f in giveable) Pill(f.label, giftFit == f, accent) { giftFit = if (giftFit == f) null else f }
     }
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
-        BasicText("Beads: $beads of ${j.beads}", style = Body, modifier = Modifier.weight(1f))
+        BasicText("Beads: $beads of ${j.beads}", style = Body.themed, modifier = Modifier.weight(1f))
         Pill("−5", false, accent) { beads = (beads - 5).coerceAtLeast(0) }
         Spacer(Modifier.width(6.dp))
         Pill("+5", false, accent) { beads = (beads + 5).coerceAtMost(minOf(j.beads, 255)) }

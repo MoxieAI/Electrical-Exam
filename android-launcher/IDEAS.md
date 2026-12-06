@@ -3,7 +3,24 @@
 These ideas build on your *Chrome Launcher* idea book; I left out what it already covers.
 Each one is rated by how hard it is to build on top of this code.
 
-## Status: what's built (version 0.4)
+## Status: what's built (version 0.5)
+
+New in 0.5, themed worlds:
+- **Done:**
+  - Nine worlds (Wizard, Military, Math Lab, Magical Girl, Pink Silk, Edgy, Cartoon,
+    Punk, Goth), each with its own sky, overlays, tap effect, finger trail, page turn,
+    fonts and a resident buddy. The look guide knows their words.
+  - 12 clock fonts and 9 text fonts; the text font now reaches every sheet and menu.
+  - A second stacked overlay, and overlays that can draw over everything.
+  - Finger-trail ribbons (14 kinds) and 10 page turns; speed lines on a hard flick.
+  - Aether's own notification center with 10 card skins: swipe to dismiss, tap to open,
+    clear all.
+  - Fixed: drags on the empty sky between the clock and the apps now reach the drawer
+    and the notification pull-down.
+- **Not built:**
+  - Notification actions (reply, mark as read) and grouped conversations in the center.
+    Cards open the notification or dismiss it; the phone's shade is one tap away.
+  - A per-app choice of page turn or trail: they are one setting for the whole home.
 
 New in 0.4, finishing the Blueprint:
 - **Done:**

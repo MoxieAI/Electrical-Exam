@@ -1,5 +1,6 @@
 package com.aether.launcher.ui.overlay
 
+import com.aether.launcher.ui.theme.themed
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
@@ -84,6 +85,9 @@ import com.aether.launcher.data.IconShape
 import com.aether.launcher.data.LauncherSettings
 import com.aether.launcher.data.Preset
 import com.aether.launcher.data.ScreenFx
+import com.aether.launcher.data.TrailFx
+import com.aether.launcher.data.PageFx
+import com.aether.launcher.data.CardSkin
 import com.aether.launcher.data.SetupCode
 import com.aether.launcher.data.TextFont
 import com.aether.launcher.data.ThemeMode
@@ -196,18 +200,33 @@ fun SettingsSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Glyph(GlyphType.SPARKLE, accent, Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
-                BasicText("Make it yours", style = TitleStyle)
+                BasicText("Make it yours", style = TitleStyle.themed)
             }
 
             Section("LOOK GUIDE")
             LookGuideBox(settings, accent, onChange, onLookAction)
+
+            Section("WORLDS")
+            BasicText(
+                "A whole world in one tap: sky, fonts, overlays, tap and swipe effects, page turns and a buddy who lives there.",
+                style = HintStyle.themed,
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Preset.entries.filter { it.isWorld }.forEach { world ->
+                    WorldCard(world, world.matches(settings), accent, hour) { onChange(world.applyTo(settings)) }
+                }
+            }
 
             Section("PRESETS")
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Preset.entries.forEach { preset ->
+                Preset.entries.filter { !it.isWorld }.forEach { preset ->
                     PresetCard(preset, preset.matches(settings), accent) { onChange(preset.applyTo(settings)) }
                 }
             }
@@ -215,7 +234,7 @@ fun SettingsSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SmallButton("Surprise me", accent) { onChange(settings.surprise()) }
                 Spacer(Modifier.width(10.dp))
-                BasicText("Rolls a random look. Tap again until one sticks.", style = HintStyle)
+                BasicText("Rolls a random look. Tap again until one sticks.", style = HintStyle.themed)
             }
 
             Section("MATERIAL")
@@ -235,7 +254,7 @@ fun SettingsSheet(
             }
 
             Section("ICON EFFECTS")
-            BasicText("Stack as many as you like. Tap again to take one off.", style = HintStyle)
+            BasicText("Stack as many as you like. Tap again to take one off.", style = HintStyle.themed)
             Spacer(Modifier.height(8.dp))
             Chips {
                 IconFx.entries.forEach { fx ->
@@ -266,7 +285,7 @@ fun SettingsSheet(
             Section("MOOD")
             MoodDial(settings.mood, accent) { onChange(settings.copy(mood = it)) }
             Spacer(Modifier.height(6.dp))
-            BasicText("One dial for everything: how far icons move and how big taps go.", style = HintStyle)
+            BasicText("One dial for everything: how far icons move and how big taps go.", style = HintStyle.themed)
 
             Section("BACKGROUND")
             Chips {
@@ -288,7 +307,7 @@ fun SettingsSheet(
             }
             settings.clockFont.living?.let { living ->
                 Spacer(Modifier.height(8.dp))
-                BasicText("Living font: $living", style = HintStyle.copy(color = accent))
+                BasicText("Living font: $living", style = HintStyle.themed.copy(color = accent))
             }
 
             Section("CLOCK STYLE")
@@ -349,13 +368,50 @@ fun SettingsSheet(
                 } else {
                     "${settings.clickPack.label}: ${settings.clickPack.blurb}. Hold anywhere to charge, let go to blast; double-tap for its second move."
                 },
-                style = HintStyle.copy(color = if (settings.clickPack == ClickPack.NONE) HintStyle.color else accent),
+                style = HintStyle.themed.copy(color = if (settings.clickPack == ClickPack.NONE) HintStyle.color else accent),
             )
 
             Section("SCREEN OVERLAY")
             Chips {
                 ScreenFx.entries.forEach { fx ->
                     Chip(fx.label, settings.screenFx == fx, accent) { onChange(settings.copy(screenFx = fx)) }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            BasicText("Stack a second one", style = BodyStyle.themed)
+            Spacer(Modifier.height(8.dp))
+            Chips {
+                ScreenFx.entries.forEach { fx ->
+                    Chip(fx.label, settings.screenFx2 == fx, accent) { onChange(settings.copy(screenFx2 = fx)) }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Toggle(
+                "Over everything",
+                "Overlays draw on top of icons, the dock and the app drawer too, not just the sky",
+                settings.overlayFront,
+                accent,
+            ) { onChange(settings.copy(overlayFront = it)) }
+
+            Section("FINGER TRAIL")
+            BasicText("What follows your finger when you drag or swipe. Match uses your tap effect.", style = HintStyle.themed)
+            Spacer(Modifier.height(8.dp))
+            Chips {
+                TrailFx.entries.forEach { trail ->
+                    Chip(trail.label, settings.trailFx == trail, accent) { onChange(settings.copy(trailFx = trail)) }
+                }
+            }
+            if (!settings.trails) {
+                Spacer(Modifier.height(6.dp))
+                BasicText("Finger trails are switched off in Extras below. Switch them on to see these.", style = HintStyle.themed.copy(color = accent))
+            }
+
+            Section("PAGE TURN")
+            BasicText("How home pages change when you swipe between them.", style = HintStyle.themed)
+            Spacer(Modifier.height(8.dp))
+            Chips {
+                PageFx.entries.forEach { page ->
+                    Chip(page.label, settings.pageFx == page, accent) { onChange(settings.copy(pageFx = page)) }
                 }
             }
 
@@ -384,7 +440,7 @@ fun SettingsSheet(
             }
 
             Section("HOME SCREEN")
-            BasicText("Layers to the left of home", style = BodyStyle)
+            BasicText("Layers to the left of home", style = BodyStyle.themed)
             Spacer(Modifier.height(8.dp))
             Chips {
                 (1..AppRepository.MAX_LAYERS).forEach { n ->
@@ -394,7 +450,7 @@ fun SettingsSheet(
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    BasicText("Swipe left opens", style = BodyStyle)
+                    BasicText("Swipe left opens", style = BodyStyle.themed)
                     Spacer(Modifier.height(2.dp))
                     BasicText(
                         swipeApp?.label ?: "Nothing yet. Long-press any app and tap Swipe app",
@@ -411,7 +467,7 @@ fun SettingsSheet(
                 } else {
                     "$focusCount app${if (focusCount == 1) "" else "s"} will melt into the puddle. Long-press an app and tap Open to use it anyway."
                 },
-                style = HintStyle,
+                style = HintStyle.themed,
             )
             Spacer(Modifier.height(8.dp))
             Chips {
@@ -428,9 +484,31 @@ fun SettingsSheet(
                 }
             }
             Spacer(Modifier.height(6.dp))
-            BasicText("Every layout has an A–Z rail on the right: slide along it to jump.", style = HintStyle)
+            BasicText("Every layout has an A–Z rail on the right: slide along it to jump.", style = HintStyle.themed)
 
             Section("NOTIFICATIONS")
+            Toggle(
+                "Aether notification center",
+                "Pull down on home for a themed panel: swipe a card away, tap to open, clear all with a bang. Off uses the phone's shade",
+                settings.notificationCenter,
+                accent,
+            ) { onChange(settings.copy(notificationCenter = it)) }
+            if (settings.notificationCenter) {
+                Spacer(Modifier.height(4.dp))
+                BasicText("Card style", style = BodyStyle.themed)
+                Spacer(Modifier.height(8.dp))
+                Chips {
+                    CardSkin.entries.forEach { skin ->
+                        Chip(skin.label, settings.cardSkin == skin, accent) { onChange(settings.copy(cardSkin = skin)) }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                // Notification weather shows its own access button just below.
+                if (!notificationAccess && !settings.notificationFx) {
+                    SmallButton("Allow notification access", accent) { NotificationCounts.openAccessSettings(context) }
+                    Spacer(Modifier.height(6.dp))
+                }
+            }
             Toggle(
                 "Notification weather",
                 "Clouds, rain and storms as unread notifications pile up, drips on app icons, a rainbow when you clear them",
@@ -440,7 +518,7 @@ fun SettingsSheet(
             if (settings.notificationFx) {
                 Spacer(Modifier.height(4.dp))
                 if (notificationAccess) {
-                    BasicText("Notification access is on ✓", style = HintStyle.copy(color = accent))
+                    BasicText("Notification access is on ✓", style = HintStyle.themed.copy(color = accent))
                 } else {
                     SmallButton("Allow notification access", accent) { NotificationCounts.openAccessSettings(context) }
                 }
@@ -463,7 +541,7 @@ fun SettingsSheet(
                 } else {
                     "Aether only counts notifications per app. It never reads what they say."
                 },
-                style = HintStyle,
+                style = HintStyle.themed,
             )
 
             Toggle(
@@ -491,7 +569,7 @@ fun SettingsSheet(
                     val members = BuddySpecies.entries.filter { it.series == series }
                     if (members.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))
-                        BasicText("${series.label.uppercase()}  ·  ${members.size}", style = HintStyle.copy(letterSpacing = 1.sp))
+                        BasicText("${series.label.uppercase()}  ·  ${members.size}", style = HintStyle.themed.copy(letterSpacing = 1.sp))
                         Spacer(Modifier.height(6.dp))
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(members, key = { it.name }) { sp ->
@@ -503,9 +581,9 @@ fun SettingsSheet(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                BasicText("${settings.buddySpecies.label}: ${settings.buddySpecies.quirk}", style = HintStyle.copy(color = accent))
+                BasicText("${settings.buddySpecies.label}: ${settings.buddySpecies.quirk}", style = HintStyle.themed.copy(color = accent))
                 Spacer(Modifier.height(12.dp))
-                BasicText("Drawn as", style = BodyStyle)
+                BasicText("Drawn as", style = BodyStyle.themed)
                 Spacer(Modifier.height(8.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(BuddyArt.entries, key = { it.name }) { art ->
@@ -532,11 +610,11 @@ fun SettingsSheet(
                         value = cityDraft,
                         onValueChange = { cityDraft = it.take(60) },
                         singleLine = true,
-                        textStyle = BodyStyle,
+                        textStyle = BodyStyle.themed,
                         cursorBrush = androidx.compose.ui.graphics.SolidColor(accent),
                         modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.08f)).padding(horizontal = 12.dp, vertical = 10.dp),
                         decorationBox = { inner ->
-                            if (cityDraft.isEmpty()) BasicText(if (weatherCity.isEmpty()) "Using your location. Or type a city" else "City", style = HintStyle)
+                            if (cityDraft.isEmpty()) BasicText(if (weatherCity.isEmpty()) "Using your location. Or type a city" else "City", style = HintStyle.themed)
                             inner()
                         },
                     )
@@ -549,11 +627,11 @@ fun SettingsSheet(
                     Spacer(Modifier.width(10.dp))
                     BasicText(
                         weatherNow?.let { "Now: ${it.tempC.roundToInt()}° ${it.sky.label.lowercase()}${if (it.place.isNotBlank()) " in ${it.place}" else ""}" } ?: "Waiting for the forecast",
-                        style = HintStyle,
+                        style = HintStyle.themed,
                     )
                 }
                 Spacer(Modifier.height(4.dp))
-                BasicText("Your location is rounded to about a kilometer and only sent to Open-Meteo, every 30 minutes at most.", style = HintStyle)
+                BasicText("Your location is rounded to about a kilometer and only sent to Open-Meteo, every 30 minutes at most.", style = HintStyle.themed)
             }
 
             Section("SOUND AND BEAT")
@@ -585,11 +663,11 @@ fun SettingsSheet(
             ) { onChange(settings.copy(quietHours = it)) }
 
             Section("WIDGETS AND WALLPAPER")
-            BasicText("Widgets from your other apps sit on the first page, between the clock and your apps.", style = HintStyle)
+            BasicText("Widgets from your other apps sit on the first page, between the clock and your apps.", style = HintStyle.themed)
             Spacer(Modifier.height(8.dp))
             for ((id, name) in widgets) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    BasicText(name, style = BodyStyle, modifier = Modifier.weight(1f))
+                    BasicText(name, style = BodyStyle.themed, modifier = Modifier.weight(1f))
                     SmallButton("Up", accent) { onMoveWidget(id, -1) }
                     Spacer(Modifier.width(6.dp))
                     SmallButton("Remove", accent) { onRemoveWidget(id) }
@@ -598,7 +676,7 @@ fun SettingsSheet(
             Spacer(Modifier.height(6.dp))
             SmallButton("Add a widget", accent, onAddWidget)
             Spacer(Modifier.height(12.dp))
-            BasicText("Aether sky is a live wallpaper: your theme, the weather and your buddy, behind any app or on the lock screen. Aether also has two widgets for other home screens: your buddy, and a lava lamp that fills with your battery.", style = HintStyle)
+            BasicText("Aether sky is a live wallpaper: your theme, the weather and your buddy, behind any app or on the lock screen. Aether also has two widgets for other home screens: your buddy, and a lava lamp that fills with your battery.", style = HintStyle.themed)
             Spacer(Modifier.height(8.dp))
             SmallButton("Set Aether sky as wallpaper", accent, onLiveWallpaper)
 
@@ -616,9 +694,9 @@ fun SettingsSheet(
             Section("BEYOND THE HOME SCREEN")
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    BasicText("Chrome Keys keyboard", style = BodyStyle)
+                    BasicText("Chrome Keys keyboard", style = BodyStyle.themed)
                     Spacer(Modifier.height(2.dp))
-                    BasicText("Your material, font and tap effect in every app, with your buddy on the space bar", style = HintStyle)
+                    BasicText("Your material, font and tap effect in every app, with your buddy on the space bar", style = HintStyle.themed)
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -629,9 +707,9 @@ fun SettingsSheet(
                 }
             }
             Spacer(Modifier.height(14.dp))
-            BasicText("Nightstand", style = BodyStyle)
+            BasicText("Nightstand", style = BodyStyle.themed)
             Spacer(Modifier.height(2.dp))
-            BasicText("A dim clock, tonight's moon, your next alarm and a sleeping buddy while the phone charges. Pick Aether Nightstand as the screen saver.", style = HintStyle)
+            BasicText("A dim clock, tonight's moon, your next alarm and a sleeping buddy while the phone charges. Pick Aether Nightstand as the screen saver.", style = HintStyle.themed)
             Spacer(Modifier.height(8.dp))
             SmallButton("Screen saver settings", accent) { openSystem(context, android.provider.Settings.ACTION_DREAM_SETTINGS) }
 
@@ -652,7 +730,7 @@ fun SettingsSheet(
                 ) {
                     BasicText(
                         if (isDefault) "Aether is your home screen ✓  (change)" else "Set Aether as home screen",
-                        style = BodyStyle,
+                        style = BodyStyle.themed,
                     )
                 }
             }
@@ -663,7 +741,7 @@ fun SettingsSheet(
                     "Press Home on the home screen to send a shockwave. Tap with two fingers to call your buddy over; " +
                     "tap it three times fast for a flip. Pinch in for the drawer, out for settings. " +
                     "Hold anywhere with a click pack on to charge a blast.",
-                style = HintStyle,
+                style = HintStyle.themed,
             )
             Spacer(Modifier.height(10.dp))
         }
@@ -673,7 +751,7 @@ fun SettingsSheet(
 @Composable
 private fun Section(title: String) {
     Spacer(Modifier.height(22.dp))
-    BasicText(title, style = SectionStyle)
+    BasicText(title, style = SectionStyle.themed)
     Spacer(Modifier.height(10.dp))
 }
 
@@ -741,9 +819,9 @@ private fun Toggle(label: String, description: String, checked: Boolean, accent:
     Pressable(onClick = { onToggle(!checked) }, burstColor = accent, pressedScale = 0.98f, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                BasicText(label, style = BodyStyle)
+                BasicText(label, style = BodyStyle.themed)
                 Spacer(Modifier.height(2.dp))
-                BasicText(description, style = HintStyle)
+                BasicText(description, style = HintStyle.themed)
             }
             Canvas(Modifier.size(width = 46.dp, height = 26.dp)) {
                 val k = knob.coerceIn(0f, 1f)
@@ -776,7 +854,7 @@ private fun BuddyCard(label: String, selected: Boolean, accent: Color, onClick: 
             Spacer(Modifier.height(4.dp))
             BasicText(
                 label.uppercase(),
-                style = TextStyle(color = Color.White.copy(alpha = 0.8f), fontSize = 9.sp, letterSpacing = 0.6.sp, fontWeight = FontWeight.Medium),
+                style = TextStyle(color = Color.White.copy(alpha = 0.8f), fontSize = 9.sp, letterSpacing = 0.6.sp, fontWeight = FontWeight.Medium).themed,
                 maxLines = 1,
             )
         }
@@ -818,7 +896,7 @@ private fun PresetCard(preset: Preset, selected: Boolean, accent: Color, onClick
             Spacer(Modifier.height(8.dp))
             BasicText(
                 preset.label.uppercase(),
-                style = TextStyle(color = material.label, fontSize = 10.sp, letterSpacing = 0.8.sp, fontWeight = FontWeight.Medium),
+                style = TextStyle(color = material.label, fontSize = 10.sp, letterSpacing = 0.8.sp, fontWeight = FontWeight.Medium).themed,
             )
         }
     }
@@ -854,12 +932,12 @@ private fun FontCard(font: ClockFont, selected: Boolean, accent: Color, onClick:
             }
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BasicText(font.label.uppercase(), style = TextStyle(color = Color.White.copy(alpha = 0.75f), fontSize = 9.sp, letterSpacing = 0.6.sp))
+                BasicText(font.label.uppercase(), style = TextStyle(color = Color.White.copy(alpha = 0.75f), fontSize = 9.sp, letterSpacing = 0.6.sp).themed)
                 if (font.living != null) {
                     Spacer(Modifier.width(4.dp))
                     BasicText(
                         "LIVE",
-                        style = TextStyle(color = Color(0xFF111318), fontSize = 7.sp, fontWeight = FontWeight.Black),
+                        style = TextStyle(color = Color(0xFF111318), fontSize = 7.sp, fontWeight = FontWeight.Black).themed,
                         modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(accent).padding(horizontal = 3.dp, vertical = 1.dp),
                     )
                 }
@@ -875,9 +953,9 @@ private fun ShareCode(settings: LauncherSettings, accent: Color, onImportText: (
     val code = remember(settings) { SetupCode.encode(settings) }
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     val clipboard = remember(context) { context.getSystemService(ClipboardManager::class.java) }
-    BasicText(code, style = TextStyle(color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 2.sp))
+    BasicText(code, style = TextStyle(color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 2.sp).themed)
     Spacer(Modifier.height(4.dp))
-    BasicText("Send this to a friend; they paste it here, open the link, or scan the card's QR to get your look. They can take all of it or just one part.", style = HintStyle)
+    BasicText("Send this to a friend; they paste it here, open the link, or scan the card's QR to get your look. They can take all of it or just one part.", style = HintStyle.themed)
     Spacer(Modifier.height(10.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         SmallButton("Copy code", accent) {
@@ -939,7 +1017,7 @@ private fun MoodDial(value: Float, accent: Color, onChange: (Float) -> Unit) {
             drawCircle(lerp(calm, chaos, current), radius = r * 0.45f, center = Offset(x.coerceIn(r, size.width - r) + shake, y))
         }
         Row(Modifier.fillMaxWidth()) {
-            BasicText("Calm", style = HintStyle)
+            BasicText("Calm", style = HintStyle.themed)
             Spacer(Modifier.weight(1f))
             BasicText(
                 when {
@@ -949,10 +1027,10 @@ private fun MoodDial(value: Float, accent: Color, onChange: (Float) -> Unit) {
                     value < 0.85f -> "Hyped"
                     else -> "Chaos"
                 },
-                style = HintStyle.copy(color = accent, fontWeight = FontWeight.SemiBold),
+                style = HintStyle.themed.copy(color = accent, fontWeight = FontWeight.SemiBold),
             )
             Spacer(Modifier.weight(1f))
-            BasicText("Chaos", style = HintStyle)
+            BasicText("Chaos", style = HintStyle.themed)
         }
     }
 }
@@ -970,9 +1048,9 @@ private val VipColors = listOf(0xFFFF4D8D, 0xFF5CFFD0, 0xFFFFC21A, 0xFF8C6CFF, 0
 private fun VipEditor(vips: List<Vip>, accent: Color, onChange: (List<Vip>) -> Unit) {
     var name by remember { mutableStateOf("") }
     Column(Modifier.fillMaxWidth()) {
-        BasicText("VIPs", style = BodyStyle)
+        BasicText("VIPs", style = BodyStyle.themed)
         Spacer(Modifier.height(2.dp))
-        BasicText("Names as they appear in your message notifications.", style = HintStyle)
+        BasicText("Names as they appear in your message notifications.", style = HintStyle.themed)
         Spacer(Modifier.height(8.dp))
         vips.forEachIndexed { i, vip ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -983,14 +1061,14 @@ private fun VipEditor(vips: List<Vip>, accent: Color, onChange: (List<Vip>) -> U
                     Box(Modifier.size(22.dp).clip(CircleShape).background(Color(vip.color)).border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape))
                 }
                 Spacer(Modifier.width(10.dp))
-                BasicText(vip.name, style = BodyStyle, modifier = Modifier.weight(1f))
+                BasicText(vip.name, style = BodyStyle.themed, modifier = Modifier.weight(1f))
                 Chip(vip.fx.label, true, Color(vip.color)) {
                     val next = TouchFx.entries[(vip.fx.ordinal + 1) % TouchFx.entries.size]
                     onChange(vips.toMutableList().also { it[i] = vip.copy(fx = next) })
                 }
                 Spacer(Modifier.width(6.dp))
                 Pressable(onClick = { onChange(vips.filterIndexed { j, _ -> j != i }) }, burstColor = accent) {
-                    BasicText("✕", style = BodyStyle.copy(color = Color.White.copy(alpha = 0.6f)), modifier = Modifier.padding(8.dp))
+                    BasicText("✕", style = BodyStyle.themed.copy(color = Color.White.copy(alpha = 0.6f)), modifier = Modifier.padding(8.dp))
                 }
             }
         }
@@ -1004,12 +1082,12 @@ private fun VipEditor(vips: List<Vip>, accent: Color, onChange: (List<Vip>) -> U
                     .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(14.dp))
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
-                if (name.isEmpty()) BasicText("Add a name…", style = BodyStyle.copy(color = Color.White.copy(alpha = 0.4f)))
+                if (name.isEmpty()) BasicText("Add a name…", style = BodyStyle.themed.copy(color = Color.White.copy(alpha = 0.4f)))
                 BasicTextField(
                     name,
                     { name = it.take(40) },
                     singleLine = true,
-                    textStyle = BodyStyle,
+                    textStyle = BodyStyle.themed,
                     cursorBrush = androidx.compose.ui.graphics.SolidColor(accent),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -1033,7 +1111,7 @@ private fun SmallButton(label: String, accent: Color, onClick: () -> Unit) {
     Pressable(onClick = onClick, burstColor = accent, pressedScale = 0.95f) {
         BasicText(
             label,
-            style = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+            style = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold).themed,
             modifier = Modifier
                 .clip(shape)
                 .background(accent.copy(alpha = 0.22f))
@@ -1055,7 +1133,7 @@ private fun BuddyLifeSettings(settings: LauncherSettings, accent: Color, onChang
     ) { onChange(settings.copy(buddyLife = it)) }
     if (!settings.buddyLife) return
     Spacer(Modifier.height(6.dp))
-    BasicText("Personality", style = BodyStyle)
+    BasicText("Personality", style = BodyStyle.themed)
     Spacer(Modifier.height(8.dp))
     Chips {
         Personality.entries.forEach { p ->
@@ -1063,9 +1141,9 @@ private fun BuddyLifeSettings(settings: LauncherSettings, accent: Color, onChang
         }
     }
     Spacer(Modifier.height(6.dp))
-    BasicText("${settings.personality.label}: ${settings.personality.blurb}", style = HintStyle.copy(color = accent))
+    BasicText("${settings.personality.label}: ${settings.personality.blurb}", style = HintStyle.themed.copy(color = accent))
     Spacer(Modifier.height(14.dp))
-    BasicText("Freedom", style = BodyStyle)
+    BasicText("Freedom", style = BodyStyle.themed)
     Spacer(Modifier.height(8.dp))
     Chips {
         Freedom.entries.forEach { f ->
@@ -1073,9 +1151,9 @@ private fun BuddyLifeSettings(settings: LauncherSettings, accent: Color, onChang
         }
     }
     Spacer(Modifier.height(6.dp))
-    BasicText(settings.freedom.blurb.replaceFirstChar { it.uppercase() }, style = HintStyle)
+    BasicText(settings.freedom.blurb.replaceFirstChar { it.uppercase() }, style = HintStyle.themed)
     Spacer(Modifier.height(14.dp))
-    BasicText("Voice", style = BodyStyle)
+    BasicText("Voice", style = BodyStyle.themed)
     Spacer(Modifier.height(8.dp))
     Chips {
         BuddyVoice.entries.forEach { v ->
@@ -1083,15 +1161,15 @@ private fun BuddyLifeSettings(settings: LauncherSettings, accent: Color, onChang
         }
     }
     Spacer(Modifier.height(4.dp))
-    BasicText("Heard only with Sounds on, and never on silent or during quiet hours", style = HintStyle)
+    BasicText("Heard only with Sounds on, and never on silent or during quiet hours", style = HintStyle.themed)
     for (slot in 2..3) {
         val current = if (slot == 2) settings.crew2 else settings.crew3
         Spacer(Modifier.height(14.dp))
-        BasicText(if (slot == 2) "Second buddy" else "Third buddy", style = BodyStyle)
+        BasicText(if (slot == 2) "Second buddy" else "Third buddy", style = BodyStyle.themed)
         Spacer(Modifier.height(2.dp))
         BasicText(
             if (current == null) "Crews play tag, high-five, gossip and nap in a pile" else "${current.label}: ${current.quirk}",
-            style = HintStyle,
+            style = HintStyle.themed,
         )
         Spacer(Modifier.height(8.dp))
         val options = listOf<BuddySpecies?>(null) + BuddySpecies.entries.filter { it != settings.buddySpecies }

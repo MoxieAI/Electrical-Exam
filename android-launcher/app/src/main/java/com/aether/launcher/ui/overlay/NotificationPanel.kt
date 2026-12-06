@@ -1,0 +1,538 @@
+package com.aether.launcher.ui.overlay
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.aether.launcher.data.AppInfo
+import com.aether.launcher.data.CardSkin
+import com.aether.launcher.data.ThemeMode
+import com.aether.launcher.system.NotificationCard
+import com.aether.launcher.ui.fx.drawBow
+import com.aether.launcher.ui.fx.drawClaw
+import com.aether.launcher.ui.fx.drawRune
+import com.aether.launcher.ui.fx.twinklePath
+import com.aether.launcher.ui.theme.themed
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.random.Random
+
+/** The card skin a theme wears when the setting is "Match the world". */
+fun cardSkinFor(skin: CardSkin, theme: ThemeMode): CardSkin = if (skin != CardSkin.AUTO) skin else when (theme) {
+    ThemeMode.ARCANE -> CardSkin.SCROLL
+    ThemeMode.RADAR -> CardSkin.DOSSIER
+    ThemeMode.BLUEPRINT -> CardSkin.GRAPH
+    ThemeMode.SPARKLE -> CardSkin.SPARKLE
+    ThemeMode.SILK -> CardSkin.SATIN
+    ThemeMode.SHATTER -> CardSkin.SHARD
+    ThemeMode.TOON -> CardSkin.COMIC
+    ThemeMode.ZINE -> CardSkin.ZINE
+    ThemeMode.GOTHIC -> CardSkin.GOTHIC
+    else -> CardSkin.GLASS
+}
+
+/** Text colors and words for each skin. */
+private class Skin(val title: Color, val body: Color, val meta: Color, val heading: String, val empty: String)
+
+private fun skinOf(skin: CardSkin) = when (skin) {
+    CardSkin.SCROLL -> Skin(Color(0xFF3B2410), Color(0xFF4E3418), Color(0xFF8A6430), "Scrolls", "No scrolls today. The tower is quiet.")
+    CardSkin.DOSSIER -> Skin(Color(0xFFF2EDD5), Color(0xFFD8D2B4), Color(0xFFB5A642), "Intel", "No new intel. All quiet on the front.")
+    CardSkin.GRAPH -> Skin(Color(0xFF16305C), Color(0xFF2A4A80), Color(0xFF5A7AB0), "Proofs", "Inbox = 0. Q.E.D.")
+    CardSkin.SPARKLE -> Skin(Color.White, Color.White.copy(alpha = 0.92f), Color.White.copy(alpha = 0.8f), "Sparkle mail", "No new sparkles yet!")
+    CardSkin.SATIN -> Skin(Color(0xFF6A1238), Color(0xFF7E2A4E), Color(0xFFB0577E), "Love notes", "Nothing new, gorgeous.")
+    CardSkin.SHARD -> Skin(Color.White, Color(0xFFE0E0E0), Color(0xFFFF6B7F), "DAMAGE REPORT", "Nothing. Silence.")
+    CardSkin.COMIC -> Skin(Color(0xFF111111), Color(0xFF222222), Color(0xFF5A5A5A), "Panels", "Nothing to see here, folks!")
+    CardSkin.ZINE -> Skin(Color(0xFF111111), Color(0xFF2A2A2A), Color(0xFF7A2A5A), "Flyers", "No flyers. Go make some noise.")
+    CardSkin.GOTHIC -> Skin(Color(0xFFEADCFF), Color(0xFFD5C4EE), Color(0xFFB79BD8), "Whispers", "Only silence, and the bats.")
+    CardSkin.GLASS, CardSkin.AUTO -> Skin(Color.White, Color.White.copy(alpha = 0.85f), Color.White.copy(alpha = 0.6f), "Notifications", "All clear.")
+}
+
+/** "now", "5m", "2h", "3d". */
+fun timeAgo(time: Long, now: Long = System.currentTimeMillis()): String {
+    val min = ((now - time) / 60_000L).coerceAtLeast(0L)
+    return when {
+        min < 1 -> "now"
+        min < 60 -> "${min}m"
+        min < 60 * 24 -> "${min / 60}h"
+        else -> "${min / (60 * 24)}d"
+    }
+}
+
+/**
+ * Aether's own notification center: pull down on the home screen to open it. Cards wear the
+ * world's skin; tap one to open it, swipe it sideways to dismiss it, or clear them all.
+ */
+@Composable
+fun NotificationPanel(
+    open: Boolean,
+    cards: List<NotificationCard>,
+    skin: CardSkin,
+    accent: Color,
+    hasAccess: Boolean,
+    appFor: (String) -> AppInfo?,
+    onOpenCard: (NotificationCard, Offset) -> Unit,
+    onDismissCard: (NotificationCard, Offset) -> Unit,
+    onArrive: (Offset) -> Unit,
+    onClearAll: () -> Unit,
+    onSystemShade: () -> Unit,
+    onGrantAccess: () -> Unit,
+    onClose: () -> Unit,
+) {
+    BackHandler(enabled = open, onBack = onClose)
+    val look = skinOf(skin)
+    AnimatedVisibility(
+        visible = open,
+        enter = fadeIn(tween(220)) + slideInVertically(spring(dampingRatio = 0.8f, stiffness = 380f)) { -it / 4 },
+        exit = fadeOut(tween(180)) + slideOutVertically(tween(220)) { -it / 4 },
+    ) {
+        val scope = rememberCoroutineScope()
+        val pull = remember { Animatable(0f) }
+        val density = LocalDensity.current
+        var clearing by remember { mutableStateOf(false) }
+        val opened = remember { System.currentTimeMillis() }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.88f), Color.Black.copy(alpha = 0.66f), Color.Black.copy(alpha = 0.5f))))
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClose)
+                .draggable(
+                    rememberDraggableState { dy -> scope.launch { pull.snapTo((pull.value + dy).coerceAtMost(0f)) } },
+                    Orientation.Vertical,
+                    onDragStopped = { v ->
+                        if (pull.value < -with(density) { 70.dp.toPx() } || v < -1800f) onClose() else pull.animateTo(0f, spring())
+                    },
+                )
+                .graphicsLayer { translationY = pull.value },
+        ) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 14.dp)) {
+                Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 12.dp, start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // The heading shrinks to fit (some world fonts are wide or tall); the buttons never move off screen.
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        BasicText(
+                            look.heading,
+                            style = TextStyle(
+                                color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp,
+                                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+                            ).themed,
+                            maxLines = 1,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 26.sp),
+                            modifier = Modifier.weight(1f, fill = false).semantics { contentDescription = "Notification center" },
+                        )
+                        if (cards.isNotEmpty()) {
+                            Box(
+                                Modifier.padding(start = 8.dp, end = 8.dp).background(accent.copy(alpha = 0.28f), CircleShape).padding(horizontal = 9.dp, vertical = 3.dp),
+                            ) { BasicText("${cards.size}", style = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold).themed, maxLines = 1) }
+                        }
+                    }
+                    PanelButton("Quick settings", accent) { onSystemShade() }
+                    if (cards.any { it.clearable }) {
+                        Spacer(Modifier.width(8.dp))
+                        PanelButton("Clear all", accent) {
+                            if (!clearing) {
+                                clearing = true
+                                scope.launch {
+                                    delay(cards.size.coerceAtMost(10) * 45L + 280L)
+                                    onClearAll()
+                                    clearing = false
+                                }
+                            }
+                        }
+                    }
+                }
+                when {
+                    !hasAccess -> AccessCard(skin, look, accent, onGrantAccess)
+                    cards.isEmpty() -> EmptyCard(skin, look)
+                    else -> LazyColumn(
+                        Modifier.weight(1f, fill = false).padding(bottom = 22.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(bottom = 24.dp),
+                    ) {
+                        itemsIndexed(cards, key = { _, c -> c.key }) { index, card ->
+                            SwipeCard(
+                                card = card,
+                                index = index,
+                                skin = skin,
+                                look = look,
+                                accent = accent,
+                                app = appFor(card.packageName),
+                                fresh = card.time > opened - 10_000L,
+                                clearing = clearing,
+                                onOpen = onOpenCard,
+                                onDismiss = onDismissCard,
+                                onArrive = onArrive,
+                                modifier = Modifier.animateItem(),
+                            )
+                        }
+                    }
+                }
+            }
+            // A grab bar: swipe up anywhere to put the panel away.
+            Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 10.dp).size(44.dp, 5.dp).background(Color.White.copy(alpha = 0.4f), CircleShape))
+        }
+    }
+}
+
+@Composable
+private fun PanelButton(label: String, accent: Color, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color.White.copy(alpha = 0.1f))
+            .border(1.dp, accent.copy(alpha = 0.5f), RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+    ) { BasicText(label, style = TextStyle(color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Medium).themed, maxLines = 1, softWrap = false) }
+}
+
+@Composable
+private fun SwipeCard(
+    card: NotificationCard,
+    index: Int,
+    skin: CardSkin,
+    look: Skin,
+    accent: Color,
+    app: AppInfo?,
+    fresh: Boolean,
+    clearing: Boolean,
+    onOpen: (NotificationCard, Offset) -> Unit,
+    onDismiss: (NotificationCard, Offset) -> Unit,
+    onArrive: (Offset) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scope = rememberCoroutineScope()
+    val offset = remember { Animatable(0f) }
+    // The finger's part of the offset, applied the moment it moves; the Animatable takes over on release.
+    var dragX by remember { mutableFloatStateOf(0f) }
+    val appear = remember { Animatable(0f) }
+    var bounds by remember { mutableStateOf(Rect.Zero) }
+    var width by remember { mutableFloatStateOf(1080f) }
+    LaunchedEffect(card.key) {
+        delay(index.coerceAtMost(8) * 45L)
+        appear.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 320f))
+        if (fresh && bounds != Rect.Zero) onArrive(bounds.center)
+    }
+    LaunchedEffect(clearing) {
+        if (clearing && card.clearable) {
+            delay(index.coerceAtMost(10) * 45L)
+            offset.animateTo(if (index % 2 == 0) width * 1.3f else -width * 1.3f, tween(260))
+        }
+    }
+    val tilt = remember(card.key) { if (skin == CardSkin.ZINE) (Random(card.key.hashCode()).nextFloat() - 0.5f) * 3f else 0f }
+    Box(
+        modifier
+            .fillMaxWidth()
+            .onGloballyPositioned {
+                bounds = it.boundsInRoot()
+                width = it.size.width.toFloat()
+            }
+            .graphicsLayer {
+                val x = offset.value + dragX
+                translationX = x
+                translationY = (1f - appear.value) * -36.dp.toPx()
+                rotationZ = tilt + x / width.coerceAtLeast(1f) * 10f
+                alpha = (appear.value * (1f - abs(x) / (width * 1.2f))).coerceIn(0f, 1f)
+                val s = 0.92f + 0.08f * appear.value
+                scaleX = s
+                scaleY = s
+            }
+            .draggable(
+                rememberDraggableState { dx -> dragX += if (card.clearable) dx else dx * 0.25f },
+                Orientation.Horizontal,
+                onDragStarted = { offset.stop() },
+                onDragStopped = { v ->
+                    offset.snapTo(offset.value + dragX)
+                    dragX = 0f
+                    val gone = card.clearable && (abs(offset.value) > width * 0.35f || abs(v) > 1500f)
+                    if (gone) {
+                        val dir = if (offset.value + v * 0.1f >= 0f) 1f else -1f
+                        val at = bounds.center
+                        offset.animateTo(dir * width * 1.4f, tween(200))
+                        onDismiss(card, at)
+                    } else {
+                        offset.animateTo(0f, spring(dampingRatio = 0.6f))
+                    }
+                },
+            )
+            .clickable { onOpen(card, bounds.center) }
+            .semantics { contentDescription = "Notification from ${app?.label ?: card.packageName}: ${card.title}" },
+    ) {
+        SkinnedCard(skin, accent, seed = card.key.hashCode()) {
+            Row(verticalAlignment = Alignment.Top) {
+                AppBadge(app, card.packageName, accent)
+                Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BasicText(
+                            (app?.label ?: card.packageName.substringAfterLast('.')).let { if (skin == CardSkin.SHARD || skin == CardSkin.DOSSIER) it.uppercase() else it },
+                            style = TextStyle(color = look.meta, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp).themed,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                        )
+                        BasicText("  ·  " + timeAgo(card.time), style = TextStyle(color = look.meta, fontSize = 11.5.sp).themed)
+                    }
+                    if (card.title.isNotBlank()) {
+                        BasicText(
+                            card.title,
+                            style = TextStyle(color = look.title, fontSize = 15.5.sp, fontWeight = FontWeight.Bold).themed,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp),
+                        )
+                    }
+                    if (card.text.isNotBlank()) {
+                        BasicText(
+                            card.text,
+                            style = TextStyle(color = look.body, fontSize = 13.5.sp, lineHeight = 18.sp).themed,
+                            maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppBadge(app: AppInfo?, pkg: String, accent: Color) {
+    if (app != null) {
+        Image(app.icon, contentDescription = null, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)))
+    } else {
+        Box(Modifier.size(38.dp).background(accent.copy(alpha = 0.35f), RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
+            BasicText(pkg.substringAfterLast('.').take(1).uppercase(), style = TextStyle(color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold).themed)
+        }
+    }
+}
+
+@Composable
+private fun EmptyCard(skin: CardSkin, look: Skin) {
+    SkinnedCard(skin, Color.White, seed = 7) {
+        BasicText(
+            look.empty,
+            style = TextStyle(color = look.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold).themed,
+            modifier = Modifier.padding(vertical = 18.dp).fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun AccessCard(skin: CardSkin, look: Skin, accent: Color, onGrant: () -> Unit) {
+    SkinnedCard(skin, accent, seed = 11) {
+        Column {
+            BasicText("Let Aether see your notifications", style = TextStyle(color = look.title, fontSize = 16.sp, fontWeight = FontWeight.Bold).themed)
+            BasicText(
+                "Turn on notification access to read, open and clear notifications here. They stay on your phone and are never stored or sent.",
+                style = TextStyle(color = look.body, fontSize = 13.5.sp, lineHeight = 18.sp).themed,
+                modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
+            )
+            Box(Modifier.clip(RoundedCornerShape(50)).background(accent).clickable(onClick = onGrant).padding(horizontal = 16.dp, vertical = 9.dp)) {
+                BasicText("Allow access", style = TextStyle(color = Color(0xFF111318), fontSize = 14.sp, fontWeight = FontWeight.Bold).themed)
+            }
+        }
+    }
+}
+
+/** A card in [skin]: the backdrop is drawn behind [content], which is padded inside it. */
+@Composable
+private fun SkinnedCard(skin: CardSkin, accent: Color, seed: Int, content: @Composable () -> Unit) {
+    val pad = when (skin) {
+        CardSkin.SCROLL -> PaddingValues(start = 18.dp, end = 18.dp, top = 20.dp, bottom = 20.dp)
+        CardSkin.COMIC -> PaddingValues(start = 16.dp, end = 20.dp, top = 18.dp, bottom = 18.dp)
+        CardSkin.GOTHIC -> PaddingValues(start = 18.dp, end = 18.dp, top = 24.dp, bottom = 16.dp)
+        CardSkin.ZINE -> PaddingValues(start = 18.dp, end = 18.dp, top = 20.dp, bottom = 16.dp)
+        else -> PaddingValues(16.dp)
+    }
+    Box(Modifier.fillMaxWidth().drawBehind { drawSkin(skin, accent, seed) }.padding(pad)) { content() }
+}
+
+private fun DrawScope.drawSkin(skin: CardSkin, accent: Color, seed: Int) {
+    val d = density
+    val w = size.width
+    val h = size.height
+    when (skin) {
+        CardSkin.GLASS, CardSkin.AUTO -> {
+            drawRoundRect(Color.White.copy(alpha = 0.1f), cornerRadius = CornerRadius(20f * d))
+            drawRoundRect(Color.White.copy(alpha = 0.18f), cornerRadius = CornerRadius(20f * d), style = Stroke(1f * d))
+            drawRoundRect(accent.copy(alpha = 0.7f), topLeft = Offset(0f, 14f * d), size = Size(3f * d, h - 28f * d), cornerRadius = CornerRadius(2f * d))
+        }
+        CardSkin.SCROLL -> {
+            val roll = 9f * d
+            drawRect(Brush.verticalGradient(listOf(Color(0xFFF5E7C6), Color(0xFFE6CC97), Color(0xFFF0DDB0))), topLeft = Offset(6f * d, roll / 2f), size = Size(w - 12f * d, h - roll))
+            // Burnt edges.
+            drawRect(Color(0xFF8A5A20).copy(alpha = 0.25f), topLeft = Offset(6f * d, roll / 2f), size = Size(w - 12f * d, h - roll), style = Stroke(3f * d))
+            for (y in listOf(0f, h - roll)) {
+                drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFD9B57A), Color(0xFFA8783A), Color(0xFFD9B57A)), startY = y, endY = y + roll), topLeft = Offset(0f, y), size = Size(w, roll), cornerRadius = CornerRadius(roll / 2f))
+            }
+            drawRune(seed, Offset(w - 22f * d, h / 2f), 22f * d, Color(0xFF8A5A20), 0.35f, 1.6f * d)
+        }
+        CardSkin.DOSSIER -> {
+            drawRoundRect(Color(0xFF2F3B24), cornerRadius = CornerRadius(6f * d))
+            drawRoundRect(Color(0xFF3E4C30), topLeft = Offset(14f * d, -6f * d), size = Size(70f * d, 12f * d), cornerRadius = CornerRadius(4f * d))
+            drawRoundRect(Color(0xFFB5A642).copy(alpha = 0.6f), cornerRadius = CornerRadius(6f * d), style = Stroke(1f * d))
+            rotate(-14f, pivot = Offset(w - 52f * d, 22f * d)) {
+                drawRoundRect(Color(0xFFE04B3A).copy(alpha = 0.6f), topLeft = Offset(w - 92f * d, 12f * d), size = Size(80f * d, 20f * d), cornerRadius = CornerRadius(3f * d), style = Stroke(2f * d))
+            }
+            // Tape.
+            drawRect(Color(0xFFE8E0B0).copy(alpha = 0.35f), topLeft = Offset(-6f * d, h - 20f * d), size = Size(36f * d, 12f * d))
+        }
+        CardSkin.GRAPH -> {
+            drawRoundRect(Color(0xFFF4F8FF), cornerRadius = CornerRadius(10f * d))
+            val gap = 12f * d
+            var x = gap
+            while (x < w) {
+                drawLine(Color(0xFF3D7BD9).copy(alpha = 0.14f), Offset(x, 0f), Offset(x, h), strokeWidth = 0.8f * d)
+                x += gap
+            }
+            var y = gap
+            while (y < h) {
+                drawLine(Color(0xFF3D7BD9).copy(alpha = 0.14f), Offset(0f, y), Offset(w, y), strokeWidth = 0.8f * d)
+                y += gap
+            }
+            drawLine(Color(0xFFE04B6A).copy(alpha = 0.55f), Offset(60f * d, 0f), Offset(60f * d, h), strokeWidth = 1.2f * d)
+        }
+        CardSkin.SPARKLE -> {
+            drawRoundRect(Brush.linearGradient(listOf(Color(0xFFFF8AD0), Color(0xFFC29BFF), Color(0xFF8FD8FF)), start = Offset.Zero, end = Offset(w, h)), cornerRadius = CornerRadius(26f * d))
+            drawRoundRect(Color.White.copy(alpha = 0.55f), cornerRadius = CornerRadius(26f * d), style = Stroke(1.5f * d))
+            val tw = Path()
+            for ((o, r) in listOf(Offset(w - 18f * d, 14f * d) to 7f, Offset(w - 34f * d, 26f * d) to 4f, Offset(14f * d, h - 12f * d) to 5f)) {
+                drawPath(twinklePath(o, r * d, into = tw), Color.White, alpha = 0.95f)
+            }
+        }
+        CardSkin.SATIN -> {
+            drawRoundRect(Brush.linearGradient(listOf(Color(0xFFFFE0EC), Color(0xFFFFB8D2), Color(0xFFFFD6E6)), start = Offset.Zero, end = Offset(w, h)), cornerRadius = CornerRadius(22f * d))
+            drawRoundRect(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.45f), Color.Transparent), start = Offset(w * 0.2f, 0f), end = Offset(w * 0.5f, h)), cornerRadius = CornerRadius(22f * d))
+            drawBow(Offset(w - 22f * d, 6f * d), 11f * d, Color(0xFFFF4F8E), 1f)
+        }
+        CardSkin.SHARD -> {
+            val cut = 16f * d
+            val p = Path().apply {
+                moveTo(cut, 0f); lineTo(w, 0f); lineTo(w, h - cut); lineTo(w - cut, h); lineTo(0f, h); lineTo(0f, cut); close()
+            }
+            drawPath(p, Color(0xFF0D0D0D))
+            drawPath(p, Color(0xFFFF2E4D).copy(alpha = 0.35f), style = Stroke(4f * d, join = StrokeJoin.Miter))
+            drawPath(p, Color(0xFFFF2E4D), style = Stroke(1.2f * d, join = StrokeJoin.Miter))
+            drawClaw(Offset(w - 34f * d, h / 2f), 46f * d, 1f, Color(0xFFFF2E4D), 0.28f, d)
+        }
+        CardSkin.COMIC -> {
+            val shadow = 5f * d
+            drawRect(Color.Black, topLeft = Offset(shadow, shadow), size = Size(w - shadow, h - shadow))
+            drawRect(Color.White, size = Size(w - shadow, h - shadow))
+            drawRect(Color(0xFFFFD84F), size = Size(w - shadow, 7f * d))
+            drawRect(Color.Black, size = Size(w - shadow, h - shadow), style = Stroke(3f * d))
+            // Halftone in the corner.
+            var y = h - 34f * d
+            while (y < h - shadow - 4f * d) {
+                var x = w - 60f * d
+                while (x < w - shadow - 4f * d) {
+                    drawCircle(Color(0xFFFF6B6B).copy(alpha = 0.5f), radius = ((y - (h - 34f * d)) / (30f * d) * 2.6f + 0.4f) * d, center = Offset(x, y))
+                    x += 7f * d
+                }
+                y += 7f * d
+            }
+        }
+        CardSkin.ZINE -> {
+            val rnd = Random(seed)
+            val p = Path()
+            val jag = 4f * d
+            var x = 0f
+            p.moveTo(0f, rnd.nextFloat() * jag)
+            while (x < w) { x += 8f * d; p.lineTo(x.coerceAtMost(w), rnd.nextFloat() * jag) }
+            var y = 0f
+            while (y < h) { y += 8f * d; p.lineTo(w - rnd.nextFloat() * jag, y.coerceAtMost(h)) }
+            while (x > 0f) { x -= 8f * d; p.lineTo(x.coerceAtLeast(0f), h - rnd.nextFloat() * jag) }
+            while (y > 0f) { y -= 8f * d; p.lineTo(rnd.nextFloat() * jag, y.coerceAtLeast(0f)) }
+            p.close()
+            drawPath(p, Color(0xFFEDE6D6))
+            // Photocopy specks and a tape strip.
+            repeat(40) { drawRect(Color.Black.copy(alpha = 0.18f), topLeft = Offset(rnd.nextFloat() * w, rnd.nextFloat() * h), size = Size(1.3f * d, 1.3f * d)) }
+            rotate(-4f, pivot = Offset(w / 2f, 0f)) {
+                drawRect(Color(0xFFFFF3A0).copy(alpha = 0.75f), topLeft = Offset(w / 2f - 36f * d, -8f * d), size = Size(72f * d, 18f * d))
+            }
+            drawRect(Color(0xFFFF2FA0), topLeft = Offset(0f, h - 4f * d), size = Size(w * 0.4f, 4f * d))
+        }
+        CardSkin.GOTHIC -> {
+            val arch = 18f * d
+            val p = Path().apply {
+                moveTo(0f, arch)
+                quadraticTo(w * 0.25f, arch * 0.2f, w / 2f, 0f)
+                quadraticTo(w * 0.75f, arch * 0.2f, w, arch)
+                lineTo(w, h); lineTo(0f, h); close()
+            }
+            drawPath(p, Brush.verticalGradient(listOf(Color(0xFF241030), Color(0xFF12061A))))
+            drawPath(p, Color(0xFFC9A55A).copy(alpha = 0.6f), style = Stroke(1.2f * d))
+            val inner = Path().apply {
+                val i = 5f * d
+                moveTo(i, arch + i * 0.6f)
+                quadraticTo(w * 0.25f, arch * 0.2f + i, w / 2f, i)
+                quadraticTo(w * 0.75f, arch * 0.2f + i, w - i, arch + i * 0.6f)
+                lineTo(w - i, h - i); lineTo(i, h - i); close()
+            }
+            drawPath(inner, Color(0xFF8A6BB8).copy(alpha = 0.5f), style = Stroke(0.8f * d))
+            drawCircle(Brush.radialGradient(listOf(Color(0xFFB0102A).copy(alpha = 0.25f), Color.Transparent), center = Offset(w / 2f, 0f), radius = 60f * d), radius = 60f * d, center = Offset(w / 2f, 0f))
+        }
+    }
+}

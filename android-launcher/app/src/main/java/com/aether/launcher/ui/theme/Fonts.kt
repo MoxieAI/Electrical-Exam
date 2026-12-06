@@ -41,6 +41,15 @@ fun textFamily(font: TextFont): FontFamily? {
         TextFont.SORA -> variable(R.font.text_sora)
         TextFont.LEXEND -> variable(R.font.text_lexend)
         TextFont.RAJDHANI -> FontFamily(Font(R.font.text_rajdhani))
+        TextFont.UNCIAL_ANTIQUA -> FontFamily(Font(R.font.text_uncial_antiqua))
+        TextFont.STARDOS_STENCIL -> FontFamily(Font(R.font.text_stardos_stencil))
+        TextFont.SHARE_TECH_MONO -> FontFamily(Font(R.font.text_share_tech_mono))
+        TextFont.SNIGLET -> FontFamily(Font(R.font.text_sniglet))
+        TextFont.QUICKSAND -> variable(R.font.text_quicksand)
+        TextFont.BEBAS_NEUE -> FontFamily(Font(R.font.text_bebas_neue))
+        TextFont.CHEWY -> FontFamily(Font(R.font.text_chewy))
+        TextFont.SPECIAL_ELITE -> FontFamily(Font(R.font.text_special_elite))
+        TextFont.GRENZE_GOTISCH -> variable(R.font.text_grenze_gotisch)
     }
 }
 
@@ -59,6 +68,18 @@ fun clockScale(font: ClockFont): Float = when (font) {
     ClockFont.MONOTON -> 0.74f
     ClockFont.ORBITRON -> 0.74f
     ClockFont.UNBOUNDED -> 0.72f
+    ClockFont.CINZEL_DECORATIVE -> 0.8f
+    ClockFont.UNIFRAKTUR -> 1f
+    ClockFont.BLACK_OPS -> 0.86f
+    ClockFont.MAJOR_MONO -> 0.7f
+    ClockFont.CHERRY_BOMB -> 0.86f
+    ClockFont.PACIFICO -> 0.84f
+    ClockFont.RUBIK_GLITCH -> 0.84f
+    ClockFont.BANGERS -> 1.04f
+    ClockFont.LUCKIEST_GUY -> 0.86f
+    ClockFont.PERMANENT_MARKER -> 0.92f
+    ClockFont.METAL_MANIA -> 1f
+    ClockFont.PIRATA_ONE -> 1.04f
 }
 
 /** Color fonts carry their own colors, so the chrome fill is skipped for them. */
@@ -121,6 +142,18 @@ fun clockFamily(font: ClockFont, step: Int): FontFamily? = when (font) {
     ClockFont.MONOTON -> FontFamily(Font(R.font.clock_monoton))
     ClockFont.ORBITRON -> FontFamily(Font(R.font.clock_orbitron))
     ClockFont.UNBOUNDED -> varFont(R.font.clock_unbounded, "wght" to 200f + step * 70f)
+    ClockFont.CINZEL_DECORATIVE -> FontFamily(Font(R.font.clock_cinzel_decorative))
+    ClockFont.UNIFRAKTUR -> FontFamily(Font(R.font.clock_unifraktur))
+    ClockFont.BLACK_OPS -> FontFamily(Font(R.font.clock_black_ops))
+    ClockFont.MAJOR_MONO -> FontFamily(Font(R.font.clock_major_mono))
+    ClockFont.CHERRY_BOMB -> FontFamily(Font(R.font.clock_cherry_bomb))
+    ClockFont.PACIFICO -> FontFamily(Font(R.font.clock_pacifico))
+    ClockFont.RUBIK_GLITCH -> FontFamily(Font(R.font.clock_rubik_glitch))
+    ClockFont.BANGERS -> FontFamily(Font(R.font.clock_bangers))
+    ClockFont.LUCKIEST_GUY -> FontFamily(Font(R.font.clock_luckiest_guy))
+    ClockFont.PERMANENT_MARKER -> FontFamily(Font(R.font.clock_permanent_marker))
+    ClockFont.METAL_MANIA -> FontFamily(Font(R.font.clock_metal_mania))
+    ClockFont.PIRATA_ONE -> FontFamily(Font(R.font.clock_pirata_one))
 }
 
 /** A representative still of each face, for previews in settings. */
@@ -134,3 +167,8 @@ fun clockPreviewFamily(font: ClockFont): FontFamily? = clockFamily(
         else -> 0
     },
 )
+
+/** This style in the chosen text font, so every label, sheet and card wears it. */
+val androidx.compose.ui.text.TextStyle.themed: androidx.compose.ui.text.TextStyle
+    @Composable @androidx.compose.runtime.ReadOnlyComposable
+    get() = LocalTextFamily.current?.let { copy(fontFamily = it) } ?: this

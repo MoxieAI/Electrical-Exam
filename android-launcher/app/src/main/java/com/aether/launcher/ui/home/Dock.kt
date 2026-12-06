@@ -1,5 +1,6 @@
 package com.aether.launcher.ui.home
 
+import com.aether.launcher.ui.theme.themed
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -135,7 +136,7 @@ fun Dock(
         if (apps.isEmpty()) {
             BasicText(
                 "Long-press any app, then tap Dock",
-                style = LabelStyle.copy(fontSize = 13.sp, color = Color.White.copy(alpha = 0.7f)),
+                style = LabelStyle.themed.copy(fontSize = 13.sp, color = Color.White.copy(alpha = 0.7f)),
             )
         }
         Row(

@@ -85,6 +85,13 @@ fun DrawScope.drawSky(sky: SkyAssets, t: Float, p: Palette, tl: Offset) {
     if (p.galaxy > 0.01f) drawGalaxy(sky.stars, t, p, far)
     if (p.warp > 0.01f) drawWarp(sky.stars, t, p)
     if (p.matrix > 0.01f) drawCodeRain(t, p)
+    // The themed worlds paint their far scenery here.
+    if (p.blueprint > 0.01f) drawBlueprint(t, p)
+    if (p.toon > 0.01f) drawToon(t, p)
+    if (p.zine > 0.01f) drawZine(t, p)
+    if (p.silk > 0.01f) drawSilk(t, p)
+    if (p.gothic > 0.01f) drawGothic(t, p, far)
+    if (p.sparkle > 0.01f) drawSparkleDream(t, p, far)
 
     // Mid layer
     val mid = Offset(tl.x * 22.dp.toPx(), tl.y * 22.dp.toPx())
@@ -107,6 +114,10 @@ fun DrawScope.drawSky(sky: SkyAssets, t: Float, p: Palette, tl: Offset) {
     if (p.lava > 0.01f) drawLavaLamp(t, p, mid)
     if (p.liquid > 0.01f) drawLiquidChrome(t, p, tl)
     if (p.rgb > 0.01f) drawRgbWave(t, p)
+    if (p.arcane > 0.01f) drawArcane(sky.stars, t, p, mid)
+    if (p.radar > 0.01f) drawRadar(t, p, mid)
+    if (p.shatter > 0.01f) drawShatter(t, p, mid)
+    if (p.gothic > 0.01f) drawGothicGround(t, p)
 
     // Near layer
     val near = Offset(tl.x * 36.dp.toPx(), tl.y * 36.dp.toPx())
