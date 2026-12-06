@@ -984,10 +984,16 @@ class LauncherScreenshotTest {
             show()
             compose.onNodeWithContentDescription("Status bar", substring = true).assertExists()
             snap("80-status-bar")
-            // A pull on the right half opens the control center, not notifications.
+            // Like before 0.6, a pull anywhere opens the notification center, the right half too.
             compose.onRoot().performTouchInput {
                 swipe(Offset(width * 0.8f, height * 0.3f), Offset(width * 0.8f, height * 0.62f), durationMillis = 260)
             }
+            advance(1100)
+            compose.onNodeWithContentDescription("Notification center").assertExists()
+            compose.onAllNodesWithContentDescription("Aether settings").assertCountEquals(0)
+            snap("80b-pull-down-anywhere")
+            // Its Controls button opens the control center.
+            compose.onNodeWithText("Controls").performClick()
             advance(1100)
             compose.onNodeWithContentDescription("Aether settings").assertExists()
             compose.onAllNodesWithContentDescription("Notification center").assertCountEquals(0)
@@ -995,6 +1001,55 @@ class LauncherScreenshotTest {
             model.homePresses.tryEmit(Unit)
             advance(1000)
             compose.onAllNodesWithContentDescription("Aether settings").assertCountEquals(0)
+
+            // Pulling down again on the open notification center does the same.
+            compose.onRoot().performTouchInput {
+                swipe(Offset(width * 0.3f, height * 0.3f), Offset(width * 0.3f, height * 0.62f), durationMillis = 260)
+            }
+            advance(1100)
+            compose.onNodeWithContentDescription("Notification center").performTouchInput {
+                swipe(Offset(width * 0.3f, height * 0.5f), Offset(width * 0.3f, height * 0.5f + 140f * compose.density.density), durationMillis = 300)
+            }
+            advance(1100)
+            compose.onNodeWithContentDescription("Aether settings").assertExists()
+            model.homePresses.tryEmit(Unit)
+            advance(1000)
+
+            // Most pulls start on the cards: once the list is at its top, the pull goes to the panel.
+            compose.onRoot().performTouchInput {
+                swipe(Offset(width * 0.3f, height * 0.3f), Offset(width * 0.3f, height * 0.62f), durationMillis = 260)
+            }
+            advance(1100)
+            compose.onNodeWithContentDescription("Notification center").assertExists()
+            compose.onRoot().performTouchInput {
+                swipe(Offset(width * 0.4f, height * 0.5f), Offset(width * 0.4f, height * 0.5f + 160f * compose.density.density), durationMillis = 320)
+            }
+            advance(1100)
+            compose.onNodeWithContentDescription("Aether settings").assertExists()
+            compose.onAllNodesWithContentDescription("Notification center").assertCountEquals(0)
+            model.homePresses.tryEmit(Unit)
+            advance(1000)
+
+            // A tap on empty space below the cards still puts the panel away.
+            compose.onRoot().performTouchInput {
+                swipe(Offset(width * 0.3f, height * 0.3f), Offset(width * 0.3f, height * 0.62f), durationMillis = 260)
+            }
+            advance(1100)
+            compose.onRoot().performTouchInput { click(Offset(width * 0.5f, height * 0.9f)) }
+            advance(1000)
+            compose.onAllNodesWithContentDescription("Notification center").assertCountEquals(0)
+
+            // Split the pull-down, and the right half pulls the control center straight away.
+            model.settings.value = model.settings.value.copy(splitPullDown = true)
+            advance(400)
+            compose.onRoot().performTouchInput {
+                swipe(Offset(width * 0.8f, height * 0.3f), Offset(width * 0.8f, height * 0.62f), durationMillis = 260)
+            }
+            advance(1100)
+            compose.onNodeWithContentDescription("Aether settings").assertExists()
+            compose.onAllNodesWithContentDescription("Notification center").assertCountEquals(0)
+            model.homePresses.tryEmit(Unit)
+            advance(1000)
 
             // In a world, the control center wears its font and accent.
             model.settings.value = Preset.HALLOWEEN.applyTo(LauncherSettings())
@@ -1209,10 +1264,13 @@ class LauncherScreenshotTest {
         }
         val finger = start + Offset(-48f * px, 0f)
         // A fixed frame that holds the buddy and the finger, with the finger marked.
-        val frame = android.graphics.Rect(
-            (home.x - 110f * px).toInt(), (home.y - 150f * px).toInt(),
-            (home.x + 210f * px).toInt(), (home.y + 20f * px).toInt(),
-        )
+        val screen = compose.onRoot().captureToImage().asAndroidBitmap()
+        // Kept on screen wherever the buddy happened to land.
+        val fw = (320f * px).toInt()
+        val fh = (170f * px).toInt()
+        val fl = (home.x - 110f * px).toInt().coerceIn(0, screen.width - fw)
+        val ft = (home.y - 150f * px).toInt().coerceIn(0, screen.height - fh)
+        val frame = android.graphics.Rect(fl, ft, fl + fw, ft + fh)
         val shots = mutableListOf<Bitmap>()
         fun shot() {
             val full = compose.onRoot().captureToImage().asAndroidBitmap()
@@ -1235,6 +1293,163 @@ class LauncherScreenshotTest {
         compose.onRoot().performTouchInput { up() }
         advance(300)
         buddy.assertExists()
+    }
+
+    @Test
+    fun buddyCommandRing() = atHour(14f) {
+        show(LauncherSettings(quietHours = false))
+        advance(2500)
+        val buddy = compose.onNodeWithContentDescription("your buddy", substring = true)
+        val px = compose.density.density
+        val b = buddy.getBoundsInRoot()
+        val at = Offset((b.left + b.right).value / 2f * px, (b.top + b.bottom).value / 2f * px)
+        val shots = mutableListOf<Bitmap>()
+        // Hold it still: the ring fans out over it, with no move needed to notice the hold.
+        compose.onRoot().performTouchInput { down(at) }
+        advance(250)
+        compose.onAllNodesWithContentDescription("Sit command").assertCountEquals(0)
+        advance(450)
+        compose.onNodeWithContentDescription("Sit command").assertExists()
+        shots += ringBand(at.y)
+        advance(500)
+        shots += ringBand(at.y)
+        // Slide onto Dance: it lights up. Let go to give it.
+        val dance = compose.onNodeWithContentDescription("Dance command").getBoundsInRoot()
+        val target = Offset((dance.left + dance.right).value / 2f * px, (dance.top + dance.bottom).value / 2f * px)
+        compose.onRoot().performTouchInput { moveTo(target, delayMillis = 120) }
+        advance(200)
+        shots += ringBand(at.y)
+        compose.onRoot().performTouchInput { up() }
+        advance(300)
+        compose.onAllNodesWithContentDescription("Sit command").assertCountEquals(0)
+        saveGrid("90-buddy-command-ring", shots, 3)
+
+        // The dance: side steps, a body roll, a spin, pumps and jumps, with notes.
+        val moves = mutableListOf<Bitmap>()
+        repeat(9) {
+            advance(if (it == 0) 500 else 1300)
+            moves += aroundBuddy(buddy)
+        }
+        saveGrid("91-buddy-dance", moves, 3)
+    }
+
+    @Test
+    fun buddyCommands() = atHour(14f) {
+        show(LauncherSettings(quietHours = false))
+        advance(2500)
+        val buddy = compose.onNodeWithContentDescription("your buddy", substring = true)
+        val shots = mutableListOf<Bitmap>()
+        fun command(label: String) {
+            // Hold, let go in place (the ring stays up), then tap the command.
+            buddy.performTouchInput { down(center) }
+            advance(700)
+            buddy.performTouchInput { up() }
+            advance(400)
+            compose.onNodeWithContentDescription("$label command").performClick()
+            advance(400)
+        }
+        command("Sit")
+        advance(800)
+        shots += aroundBuddy(buddy)
+        command("Speak")
+        advance(300)
+        shots += aroundBuddy(buddy)
+        command("Roll")
+        advance(500)
+        shots += aroundBuddy(buddy)
+        advance(700)
+        shots += aroundBuddy(buddy)
+        advance(4000)
+        command("Trick")
+        repeat(5) {
+            advance(260)
+            shots += aroundBuddy(buddy)
+        }
+        command("Nap")
+        advance(1500)
+        shots += aroundBuddy(buddy)
+        saveGrid("92-buddy-commands", shots, 5)
+        // A tap calls the nap off; the ring never stays open behind it.
+        buddy.performClick()
+        advance(800)
+        compose.onAllNodesWithContentDescription("Sit command").assertCountEquals(0)
+        buddy.assertExists()
+    }
+
+    /**
+     * Every look, every menu: each preset opens the drawer, settings, the notification center,
+     * the control center and the buddy's command ring, frames ticking the whole time. Any
+     * throw is a crash on a real phone.
+     */
+    @Test
+    fun everyLookEveryMenu() = atHour(20f) {
+        seedNotifications()
+        try {
+            show(LauncherSettings(quietHours = false))
+            for (preset in Preset.entries) {
+                model.settings.value = preset.applyTo(LauncherSettings(quietHours = false))
+                advance(700)
+                compose.onRoot().performTouchInput {
+                    swipe(Offset(width * 0.5f, height * 0.85f), Offset(width * 0.5f, height * 0.3f), durationMillis = 300)
+                }
+                advance(700)
+                model.homePresses.tryEmit(Unit)
+                advance(600)
+                compose.onRoot().performTouchInput { longClick(Offset(width * 0.5f, height * 0.4f)) }
+                advance(700)
+                model.homePresses.tryEmit(Unit)
+                advance(600)
+                compose.onRoot().performTouchInput {
+                    swipe(Offset(width * 0.7f, height * 0.3f), Offset(width * 0.7f, height * 0.62f), durationMillis = 260)
+                }
+                advance(700)
+                compose.onNodeWithContentDescription("Notification center").assertExists()
+                compose.onNodeWithText("Controls").performClick()
+                advance(700)
+                compose.onNodeWithContentDescription("Aether settings").assertExists()
+                model.homePresses.tryEmit(Unit)
+                advance(600)
+                val buddy = compose.onAllNodesWithContentDescription("your buddy", substring = true)
+                if (buddy.fetchSemanticsNodes().isNotEmpty()) {
+                    // The buddy has a will of its own (it may be off on an adventure or mid-leap
+                    // off screen), so give it a few tries, as a person would.
+                    val root0 = compose.onRoot().fetchSemanticsNode().boundsInRoot
+                    for (attempt in 0 until 5) {
+                        val at = buddy.fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.center
+                        if (at == null || !root0.contains(at)) {
+                            advance(1500)
+                            continue
+                        }
+                        buddy[0].performTouchInput { down(center) }
+                        advance(700)
+                        buddy[0].performTouchInput { up() }
+                        advance(300)
+                        if (compose.onAllNodesWithContentDescription("Dance command").fetchSemanticsNodes().isNotEmpty()) break
+                        advance(1200)
+                    }
+                    if (compose.onAllNodesWithContentDescription("Dance command").fetchSemanticsNodes().isEmpty()) {
+                        val b = buddy.fetchSemanticsNodes().map { it.boundsInRoot }
+                        val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+                        val nodes = compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("", substring = true)).fetchSemanticsNodes()
+                            .map { (it.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { emptyList() }.joinToString()) + " @" + it.boundsInRoot }
+                        throw AssertionError("No ring in ${preset.name}: buddies at $b, root $root\n" + nodes.joinToString("\n"))
+                    }
+                    compose.onNodeWithContentDescription("Dance command").performClick()
+                    advance(900)
+                }
+            }
+        } finally {
+            com.aether.launcher.system.NotificationCenter.clear()
+        }
+    }
+
+    /** A full-width band of home over the buddy, tall enough for the command ring. */
+    private fun ringBand(buddyY: Float): Bitmap {
+        val full = compose.onRoot().captureToImage().asAndroidBitmap()
+        val px = compose.density.density
+        val h = (300 * px).toInt()
+        val top = (buddyY - 250f * px).toInt().coerceIn(0, full.height - h)
+        return Bitmap.createBitmap(full, 0, top, full.width, h)
     }
 
     private fun atHour(hour: Float, body: () -> Unit) {

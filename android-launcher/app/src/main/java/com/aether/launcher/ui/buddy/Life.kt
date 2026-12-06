@@ -278,6 +278,18 @@ class BuddyLife internal constructor(
         }
     }
 
+    /** You told it to do something: a little fun and attention, and a happy chirp. */
+    internal fun commanded(index: Int) {
+        update(journal.copy(needs = journal.needs.plus(Need.FUN, 0.05f).plus(Need.SOCIAL, 0.03f)))
+        if (!quiet) _events.tryEmit(LifeEvent.Voice(index, excited = true))
+    }
+
+    /** From the house panel: tell the main buddy what to do. */
+    internal fun tell(order: Order) {
+        states[0].command(order)
+        commanded(0)
+    }
+
     /** A few strokes of petting: a lot of social, a little fun, the same daily XP cap as taps. */
     internal fun petted(index: Int) {
         val day = today()

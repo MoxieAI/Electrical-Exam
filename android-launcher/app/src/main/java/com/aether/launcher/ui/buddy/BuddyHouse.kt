@@ -157,6 +157,15 @@ fun BuddyHouse(
                 Button("Tidy", accent) { life.tidy(); onDismiss() }
             }
 
+            Header("TELL IT TO")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                RingOrders.filter { it != Order.HOUSE }.forEach { o ->
+                    Button(o.label, accent) { life.tell(o); onDismiss() }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            BasicText("Or hold your buddy for a moment: the same commands fan out over it. A tap calls one off.", style = Hint.themed)
+
             Header("NOTICED")
             if (habitLabel != null) {
                 BasicText("You usually open $habitLabel around now. Long-press it and tap Dock to keep it close.", style = Body.themed)

@@ -3,7 +3,22 @@
 These ideas build on your *Chrome Launcher* idea book; I left out what it already covers.
 Each one is rated by how hard it is to build on top of this code.
 
-## Status: what's built (version 0.6)
+## Status: what's built (version 0.7)
+
+New in 0.7, control and calm:
+- **Done:**
+  - Buddy commands from a ring that fans out when you hold your buddy: sit, dance, a
+    trick (six kinds), roll, follow your finger, speak, nap and the house. The Buddy
+    House has them too.
+  - Four more idle moves: sneeze, shake, twirl, hum.
+  - The pull-down opens the themed notification center across the whole width again,
+    with home showing through; the control center is one tap or one more pull away, in
+    the world's colors (a pull that starts on the cards counts). The 0.6 split is a
+    switch. Screen readers read the panel's cards and buttons one by one.
+  - Crash fixes for real phones, a crash card with Copy and Share, and soak tests.
+- **Next, if wanted:** commands for the whole crew at once, teaching a buddy a trick
+  of your own (record a gesture, it repeats it), and a "come here" that takes it to
+  any spot you tap.
 
 New in 0.6, Aether OS, seasons and living buddies:
 - **Done:**

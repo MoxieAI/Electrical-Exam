@@ -92,7 +92,8 @@ private class OsToggle(val label: String, val description: String, val get: (Lau
 
 private val OsToggles = listOf(
     OsToggle("Aether status bar", "Time, alerts, network and battery in the world's font. Swipe down from the very top for Android's own.", { it.statusBar }, { s, v -> s.copy(statusBar = v) }),
-    OsToggle("Control center", "Pull down on the right half of home, or tap the right of the status bar.", { it.controlCenter }, { s, v -> s.copy(controlCenter = v) }),
+    OsToggle("Control center", "Tap Controls in the notification center, pull down on it again, or tap the right of the status bar.", { it.controlCenter }, { s, v -> s.copy(controlCenter = v) }),
+    OsToggle("Split the pull-down", "The right half of home pulls the control center and the left half notifications. Off, the whole width pulls notifications.", { it.splitPullDown }, { s, v -> s.copy(splitPullDown = v) }),
     OsToggle("App switcher", "Hold the status bar, or Recents in the control center.", { it.appSwitcher }, { s, v -> s.copy(appSwitcher = v) }),
     OsToggle("Boot animation", "Plays when Aether starts fresh.", { it.bootIntro }, { s, v -> s.copy(bootIntro = v) }),
     OsToggle("Double-tap to lock", "Two taps on empty space locks the phone. Needs system actions.", { it.doubleTapLock }, { s, v -> s.copy(doubleTapLock = v) }),

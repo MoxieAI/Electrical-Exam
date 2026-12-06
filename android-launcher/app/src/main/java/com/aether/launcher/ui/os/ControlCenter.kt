@@ -83,6 +83,7 @@ import com.aether.launcher.system.Ringer
 import com.aether.launcher.ui.components.Glyph
 import com.aether.launcher.ui.components.GlyphType
 import com.aether.launcher.ui.motion.LocalAnimTime
+import com.aether.launcher.ui.theme.Palette
 import com.aether.launcher.ui.theme.radialBrush
 import com.aether.launcher.ui.theme.themed
 import kotlinx.coroutines.delay
@@ -158,6 +159,8 @@ fun ControlCenter(
     nowPlaying: NowPlaying?,
     systemActions: Boolean,
     accent: Color,
+    /** The world's sky, which the panel is tinted with. Null for plain dark glass. */
+    sky: Palette? = null,
     onTile: (OsTile, Offset) -> Unit,
     onBrightness: (Float) -> Unit,
     onBrightnessLocked: () -> Unit,
@@ -183,7 +186,25 @@ fun ControlCenter(
             Modifier
                 .fillMaxSize()
                 .drawBehind {
-                    drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.92f), Color.Black.copy(alpha = 0.84f), Color.Black.copy(alpha = 0.78f))))
+                    if (sky != null) {
+                        // The world's own sky, dimmed so the controls stay easy to read.
+                        drawRect(
+                            Brush.verticalGradient(
+                                listOf(
+                                    lerp(sky.skyTop, Color.Black, 0.55f).copy(alpha = 0.95f),
+                                    lerp(sky.skyBottom, Color.Black, 0.62f).copy(alpha = 0.9f),
+                                    lerp(sky.skyBottom, Color.Black, 0.7f).copy(alpha = 0.86f),
+                                ),
+                            ),
+                        )
+                        val drift = sin(time.value * 0.3f)
+                        val a = Offset(size.width * (0.15f + 0.05f * drift), size.height * 0.55f)
+                        val b = Offset(size.width * (0.8f - 0.05f * drift), size.height * 0.85f)
+                        drawCircle(radialBrush(listOf(sky.glow1.copy(alpha = 0.16f), Color.Transparent), center = a, radius = size.width * 0.7f), radius = size.width * 0.7f, center = a)
+                        drawCircle(radialBrush(listOf(sky.glow2.copy(alpha = 0.13f), Color.Transparent), center = b, radius = size.width * 0.6f), radius = size.width * 0.6f, center = b)
+                    } else {
+                        drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.92f), Color.Black.copy(alpha = 0.84f), Color.Black.copy(alpha = 0.78f))))
+                    }
                     // The world's accent glowing in from the top right, where the pull came from.
                     val k = 0.22f + 0.05f * sin(time.value * 0.8f)
                     drawCircle(

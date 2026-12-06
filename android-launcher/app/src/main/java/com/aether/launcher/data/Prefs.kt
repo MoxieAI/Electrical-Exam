@@ -74,6 +74,7 @@ class Prefs(context: Context) {
             textFace = sp.getString(KEY_TEXT_FACE, null) ?: d.textFace,
             statusBar = sp.getBoolean(KEY_STATUS_BAR, d.statusBar),
             controlCenter = sp.getBoolean(KEY_CONTROL_CENTER, d.controlCenter),
+            splitPullDown = sp.getBoolean(KEY_SPLIT_PULL_DOWN, d.splitPullDown),
             appSwitcher = sp.getBoolean(KEY_APP_SWITCHER, d.appSwitcher),
             bootIntro = sp.getBoolean(KEY_BOOT_INTRO, d.bootIntro),
             doubleTapLock = sp.getBoolean(KEY_DOUBLE_TAP_LOCK, d.doubleTapLock),
@@ -137,6 +138,7 @@ class Prefs(context: Context) {
         putString(KEY_TEXT_FACE, s.textFace)
         putBoolean(KEY_STATUS_BAR, s.statusBar)
         putBoolean(KEY_CONTROL_CENTER, s.controlCenter)
+        putBoolean(KEY_SPLIT_PULL_DOWN, s.splitPullDown)
         putBoolean(KEY_APP_SWITCHER, s.appSwitcher)
         putBoolean(KEY_BOOT_INTRO, s.bootIntro)
         putBoolean(KEY_DOUBLE_TAP_LOCK, s.doubleTapLock)
@@ -304,6 +306,7 @@ class Prefs(context: Context) {
         const val KEY_TEXT_FACE = "text_face"
         const val KEY_STATUS_BAR = "status_bar"
         const val KEY_CONTROL_CENTER = "control_center"
+        const val KEY_SPLIT_PULL_DOWN = "split_pull_down"
         const val KEY_APP_SWITCHER = "app_switcher"
         const val KEY_BOOT_INTRO = "boot_intro"
         const val KEY_DOUBLE_TAP_LOCK = "double_tap_lock"

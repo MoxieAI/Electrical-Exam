@@ -1,5 +1,6 @@
 package com.aether.launcher.ui.buddy
 
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -14,8 +15,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -175,6 +179,24 @@ class BuddyState {
     internal var noticeAt = Offset.Unspecified
     internal var greetPending = false
 
+    // Commands, from the ring or the Buddy House. See Orders.kt.
+    internal var order: Order? = null
+    internal var orderT = 0f
+    internal var orderLeft = 0f
+    /** Told, not started yet: it starts once it's standing. */
+    internal var orderFresh = false
+    internal var trick: Trick? = null
+    internal var trickStep = 0
+    /** How far it has turned rolling, in degrees, and where the roll ends. */
+    internal var roll = 0f
+    internal var rollTo = 0f
+    /** How far a spin in the air goes before it stops: one turn, or two for a double flip. */
+    internal var spinGoal = 360f
+    /** The command ring while it's up: where it hangs (over the head, in layer pixels). */
+    internal var ring by mutableStateOf<Offset?>(null)
+    /** The ring bubble under the finger while it's still down, or -1. */
+    internal var ringPick by mutableIntStateOf(-1)
+
     /** Something happened at [rootPoint] (a notification came in, say): it looks over with a start. */
     fun notice(rootPoint: Offset) {
         noticeAt = rootPoint
@@ -233,6 +255,9 @@ class BuddyState {
     internal fun reset() {
         x = Float.NaN
         perch = null
+        ring = null
+        ringPick = -1
+        dismissOrder()
         stopActivity()
         mode = Mode.IDLE
         melt = 0f
@@ -291,6 +316,17 @@ internal fun DripBuddy(
     DisposableEffect(state) { onDispose { state.reset() } }
 
     fun toRoot(p: Offset): Offset? = layer[0]?.takeIf { it.isAttached }?.localToRoot(p)
+
+    /** A command from the ring: the house opens, anything else the buddy does. */
+    fun give(order: Order) {
+        view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+        if (order == Order.HOUSE) {
+            currentHouse()
+        } else {
+            state.command(order)
+            life?.takeIf { it.enabled }?.commanded(index)
+        }
+    }
 
     fun splash(power: Float) {
         val at = toRoot(Offset(state.x, state.y)) ?: return
@@ -373,9 +409,17 @@ internal fun DripBuddy(
                 .graphicsLayer {
                     val t = time.value
                     val a = state.activity
-                    transformOrigin = TransformOrigin(0.5f, 1f)
+                    transformOrigin = if (pivotsAtMiddle(state)) TransformOrigin(0.5f, 0.7f) else TransformOrigin(0.5f, 1f)
+                    val ordered = if (reducedMotion || state.mode != Mode.IDLE) null else orderPose(state, t, tilt.value.x)
                     if (reducedMotion || state.mode != Mode.IDLE) {
                         translationX = 0f; translationY = 0f; rotationZ = 0f; scaleX = 1f; scaleY = 1f
+                    } else if (ordered != null) {
+                        val r = 17f * d
+                        translationX = ordered.dx * r
+                        translationY = ordered.dy * r
+                        rotationZ = ordered.rot
+                        scaleX = ordered.sx
+                        scaleY = ordered.sy
                     } else if (dancing() && (a == null || a.vibe == com.aether.launcher.data.Vibe.MUSIC)) {
                         // Dance: on the real beat when beat sync hears one, else about 118 bpm.
                         val pulse = beat?.invoke()
@@ -405,11 +449,12 @@ internal fun DripBuddy(
                 .drawBehind {
                     val t = time.value
                     if (state.x.isNaN()) return@drawBehind
-                    if (dancing() && !reducedMotion) drawNotes(t, Offset(size.width * 0.72f, size.height * 0.3f), d)
+                    if ((dancing() || state.order == Order.DANCE || state.fidget == Fidget.HUM) && !reducedMotion) drawNotes(t, Offset(size.width * 0.72f, size.height * 0.3f), d)
                     val base = currentLook()
                     val a = state.activity
-                    val napping = (currentSleepy() || currentFreedom() == Freedom.ASLEEP) && state.awake <= 0f ||
-                        (state.mode == Mode.IDLE && (a == Activity.NAP || a == Activity.NAP_PILE) && state.arrived)
+                    val napping = (currentSleepy() || currentFreedom() == Freedom.ASLEEP) && state.awake <= 0f && state.order == null ||
+                        (state.mode == Mode.IDLE && (a == Activity.NAP || a == Activity.NAP_PILE) && state.arrived) ||
+                        (state.order == Order.NAP && state.mode == Mode.IDLE && !state.orderFresh)
                     state.napping = napping
                     if (state.backpack > 0f) drawBackpack(Offset(size.width / 2f, size.height - 17f * d), 17f * d, state.facing)
                     drawBuddy(
@@ -427,7 +472,7 @@ internal fun DripBuddy(
                     else IntOffset((state.x - hitW / 2f).roundSafe(), (state.y - hitH).roundSafe())
                 }
                 .size(HitW, HitH)
-                .semantics { contentDescription = "${currentLook().species.label}, your buddy. Hold to open the Buddy House" }
+                .semantics { contentDescription = "${currentLook().species.label}, your buddy. Hold for commands and the Buddy House" }
                 .pointerInput(state) {
                     awaitEachGesture {
                         val down = awaitFirstDown()
@@ -448,8 +493,38 @@ internal fun DripBuddy(
                         // How far the finger has swung side to side, so a rub never reads as holding still.
                         var swingMin = 0f
                         var swingMax = 0f
+                        // Where the hit box sat when the ring opened, to turn touches into layer pixels.
+                        var origin = Offset.Zero
+                        var spots: List<Offset> = emptyList()
+                        val pressedAt = SystemClock.uptimeMillis()
+                        fun still() = travelled.getDistance() <= slop && swingMax - swingMin < 6f * d
+                        fun lift() {
+                            // Held still: it lifts a little and the command ring fans out over it.
+                            lifted = true
+                            state.stopActivity()
+                            state.dismissOrder()
+                            state.mode = Mode.HELD
+                            state.grabbed = true
+                            state.melt = 0f
+                            state.awake = 10f
+                            state.squashV -= 5f
+                            val anchor = Offset(state.x, state.y - 40f * d)
+                            origin = Offset(state.x - hitW / 2f, state.y - hitH)
+                            spots = ringSpots(anchor, layer[0]?.size?.width?.toFloat() ?: 0f, d)
+                            state.ringPick = -1
+                            state.ring = anchor
+                            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        }
                         while (true) {
-                            val event = awaitPointerEvent()
+                            // A finger held perfectly still may send nothing at all, so the hold is timed
+                            // too, not only noticed on the next move.
+                            val waiting = !held && !lifted && !petting && still()
+                            val left = 450L - (SystemClock.uptimeMillis() - pressedAt)
+                            val event = if (waiting && left > 0L) withTimeoutOrNull(left + 10L) { awaitPointerEvent() } else awaitPointerEvent()
+                            if (event == null) {
+                                if (still()) lift()
+                                continue
+                            }
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
                             val delta = change.positionChange()
                             change.consume()
@@ -457,17 +532,32 @@ internal fun DripBuddy(
                             tracker.addPosition(change.uptimeMillis, travelled)
                             swingMin = minOf(swingMin, travelled.x)
                             swingMax = maxOf(swingMax, travelled.x)
-                            val still = travelled.getDistance() <= slop && swingMax - swingMin < 6f * d
-                            if (!held && !lifted && !petting && still && change.uptimeMillis - down.uptimeMillis > 450L) {
-                                // Held still: it lifts a little, ready to open its house when you let go.
-                                lifted = true
-                                state.stopActivity()
-                                state.mode = Mode.HELD
-                                state.grabbed = true
-                                state.melt = 0f
-                                state.awake = 10f
-                                state.squashV -= 5f
-                                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                            if (!held && !lifted && !petting && still() && change.uptimeMillis - down.uptimeMillis > 450L) lift()
+                            if (lifted) {
+                                // Sliding onto a command picks it; let go to give it.
+                                val pick = ringPickAt(origin + change.position, spots, d)
+                                if (pick != state.ringPick) {
+                                    state.ringPick = pick
+                                    if (pick >= 0) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                }
+                                if (!change.pressed) {
+                                    state.grabbed = false
+                                    state.mode = Mode.AIR
+                                    state.vx = 0f
+                                    state.vy = 0f
+                                    val pick2 = state.ringPick
+                                    state.ringPick = -1
+                                    if (pick2 >= 0) {
+                                        state.ring = null
+                                        give(RingOrders[pick2])
+                                    } else if (travelled.getDistance() > 40f * d) {
+                                        // Let go somewhere else: never mind.
+                                        state.ring = null
+                                    }
+                                    // Let go in place: the ring stays up for a tap.
+                                    break
+                                }
+                                continue
                             }
                             // Sideways and short so far: maybe the start of a pet. A rub swings back and forth
                             // around where the finger landed, so it can stay inside the touch slop the whole time.
@@ -543,11 +633,6 @@ internal fun DripBuddy(
                                     state.mode = Mode.AIR
                                     state.spinV = state.vx * 0.12f / d
                                     if (hypot(state.vx, state.vy) > 2600f * d) state.pop(Emote.SWEAT, 1.2f)
-                                } else if (lifted) {
-                                    state.mode = Mode.AIR
-                                    state.vx = 0f
-                                    state.vy = 0f
-                                    currentHouse()
                                 } else {
                                     tap(state, d, (down.position.y / hitH).coerceIn(0f, 1f))
                                     life?.tapped(index)
@@ -562,6 +647,20 @@ internal fun DripBuddy(
                     }
                 },
         )
+        // The command ring, over everything else in the layer while it's up.
+        state.ring?.let { anchor ->
+            CommandRing(
+                anchor = anchor,
+                width = layer[0]?.size?.width?.toFloat() ?: 0f,
+                pick = state.ringPick,
+                accent = accent(),
+                onPick = { o ->
+                    state.ring = null
+                    give(o)
+                },
+                onDismiss = { state.ring = null },
+            )
+        }
         // Speech bubbles ride above everything else in the layer.
         Spacer(
             Modifier.fillMaxSize().drawBehind {
@@ -607,6 +706,13 @@ fun BuddyPortrait(
 internal fun tap(s: BuddyState, d: Float, hitY: Float = 0.6f) {
     s.stopActivity()
     s.fidget = null
+    s.ring = null
+    if (s.order != null) {
+        // A tap calls off a command: up it gets.
+        val was = s.order
+        s.dismissOrder()
+        if (was == Order.NAP) s.pull(Face.SURPRISED, 0.7f)
+    }
     s.pokeStreak++
     s.pokeWindow = 3.5f
     s.awake = 10f
@@ -718,7 +824,7 @@ private fun step(
     s.happy -= dt
     s.awake -= dt
     s.lookFor -= dt
-    val napping = sleepy && s.awake <= 0f
+    val napping = (sleepy && s.awake <= 0f && s.order == null) || (s.order == Order.NAP && !s.orderFresh)
     val speed = spec?.speed ?: 1f
 
     // Blinks.
@@ -730,7 +836,7 @@ private fun step(
     s.blink = (s.blink - dt).coerceAtLeast(0f)
 
     // The alive layer: faces and emotes wear off, fidgets come and go.
-    stepAlive(s, dt, idle = s.mode == Mode.IDLE && s.activity == null && !s.petting && !s.grabbed, napping = napping, sleepyHour = sleepy)
+    stepAlive(s, dt, idle = s.mode == Mode.IDLE && s.activity == null && s.order == null && !s.petting && !s.grabbed, napping = napping, sleepyHour = sleepy)
     if (s.greetPending) {
         s.greetPending = false
         if (s.mode == Mode.IDLE || s.mode == Mode.HOP) {
@@ -764,10 +870,17 @@ private fun step(
                     s.pop(Emote.EXCLAIM, 1f)
                 }
             }
+        } else if (s.order == Order.FOLLOW && !s.orderFresh) {
+            // Told to follow: it hops along under your finger, eyes on it the whole way.
+            s.lookAt = finger
+            s.lookFor = maxOf(s.lookFor, 0.5f)
+            val target = finger.x.clampTo(minX, maxX)
+            if (s.mode == Mode.IDLE && abs(target - s.x) > 22f * d) startHops(s, target, d)
+            s.curious = 0f
         } else {
             s.lookAt = finger
             s.lookFor = maxOf(s.lookFor, 0.5f)
-            if (near && s.mode == Mode.IDLE && s.activity == null && !s.petting) {
+            if (near && s.mode == Mode.IDLE && s.activity == null && s.order == null && !s.petting) {
                 s.curious += dt
                 if (s.curious > 0.7f && s.emote == null) s.pop(Emote.QUESTION, 1.3f)
                 if (s.curious > 1.6f && abs(finger.x - s.x) > 34f * d && freedom != Freedom.STAY_HOME && !reducedMotion) {
@@ -790,7 +903,7 @@ private fun step(
             s.lookFor = 2.2f
             val dx = lastPoke.x - s.x
             val dy = lastPoke.y - (s.y - 26f * d)
-            if (!napping && !reducedMotion && s.mode == Mode.IDLE && hypot(dx, dy) < 78f * d && freedom != Freedom.STAY_HOME) {
+            if (!napping && !reducedMotion && s.mode == Mode.IDLE && s.order == null && hypot(dx, dy) < 78f * d && freedom != Freedom.STAY_HOME) {
                 val away = if (dx > 0f) -1f else 1f
                 s.stopActivity()
                 startHops(s, (s.x + away * (70f + r.nextFloat() * 40f) * d).clampTo(minX, maxX), d)
@@ -851,6 +964,9 @@ private fun step(
     }
     s.look += (lookTarget - s.look) * (1f - kotlin.math.exp(-dt * 9f))
     s.lookY += (lookTargetY - s.lookY) * (1f - kotlin.math.exp(-dt * 9f))
+
+    // A command takes over from free will until it's done.
+    if (s.order != null && !reducedMotion) tickOrder(s, dt, d, minX, maxX) else if (s.order != null) s.dismissOrder()
 
     when (s.mode) {
         Mode.HELD -> {
@@ -965,6 +1081,8 @@ private fun step(
             val act = s.activity
             if (s.x < minX - 1f || s.x > maxX + 1f) {
                 if (freedom != Freedom.STAY_HOME || s.perch != null) startHops(s, s.x.clampTo(minX, maxX), d)
+            } else if (s.order != null) {
+                // Doing as it was told (see tickOrder).
             } else if (act != null) {
                 doActivity(s, act, dt, d, minX, maxX, life)
             } else if (s.petting || s.fidget != null) {
@@ -995,9 +1113,10 @@ private fun step(
     // Spin: free while airborne, eased back to upright on the ground.
     if (s.mode == Mode.AIR) {
         s.spin += s.spinV * dt
-        if (abs(s.spinV) > 0f && abs(s.spin) >= 360f) {
+        if (abs(s.spinV) > 0f && abs(s.spin) >= s.spinGoal) {
             s.spin = 0f
             s.spinV = 0f
+            s.spinGoal = 360f
         }
     } else {
         s.spin *= 1f - (12f * dt).coerceAtMost(1f)

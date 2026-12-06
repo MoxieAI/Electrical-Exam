@@ -651,8 +651,13 @@ data class LauncherSettings(
     // ---- Aether OS: device-level, never in share codes ----
     /** Aether's own status bar on the home screen: time, alerts, network, sound and battery in the theme. */
     val statusBar: Boolean = true,
-    /** Pulling down on the right half of the home screen opens the control center. */
+    /** Aether's own control center: the Controls button in the notification center and the right of the status bar. */
     val controlCenter: Boolean = true,
+    /**
+     * Split the pull-down like a phone's shade: the right half opens the control center, the
+     * left half the notifications. Off, pulling down anywhere opens the notifications.
+     */
+    val splitPullDown: Boolean = false,
     /** Hold the status bar (or Recents in the control center) for Aether's app switcher. */
     val appSwitcher: Boolean = true,
     /** A short boot animation when the launcher starts fresh. */

@@ -14,9 +14,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +44,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +62,10 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -70,6 +75,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aether.launcher.data.AppInfo
@@ -91,6 +97,7 @@ import com.aether.launcher.ui.fx.pumpkin
 import com.aether.launcher.ui.fx.rangoli
 import com.aether.launcher.ui.theme.radialBrush
 import com.aether.launcher.ui.theme.themed
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -169,7 +176,8 @@ fun NotificationPanel(
     onDismissCard: (NotificationCard, Offset) -> Unit,
     onArrive: (Offset) -> Unit,
     onClearAll: () -> Unit,
-    onSystemShade: () -> Unit,
+    controlsLabel: String,
+    onControls: () -> Unit,
     onGrantAccess: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -185,17 +193,34 @@ fun NotificationPanel(
         val density = LocalDensity.current
         var clearing by remember { mutableStateOf(false) }
         val opened = remember { System.currentTimeMillis() }
+        // Up puts the panel away; pulling down again opens the controls, like a phone's shade.
+        // The pull down only stretches a little, with resistance. The finger's travel is kept
+        // here, so a fast flick is judged by where it went, not by how far the panel had managed
+        // to follow. A pull that starts on the cards counts too, once the list can't use it.
+        val close by rememberUpdatedState(onClose)
+        val controls by rememberUpdatedState(onControls)
+        val shade = remember(density) {
+            PanelShade(
+                scope, pull,
+                stretch = with(density) { 60.dp.toPx() },
+                far = with(density) { 70.dp.toPx() },
+                nudge = with(density) { 16.dp.toPx() },
+                onClose = { close() },
+                onControls = { controls() },
+            )
+        }
         Box(
             Modifier
                 .fillMaxSize()
                 .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.88f), Color.Black.copy(alpha = 0.66f), Color.Black.copy(alpha = 0.5f))))
-                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClose)
+                // A tap on empty space puts it away. Not clickable(): that would fold every card
+                // and button into one big button for screen readers.
+                .pointerInput(Unit) { detectTapGestures(onTap = { close() }) }
+                .nestedScroll(shade)
                 .draggable(
-                    rememberDraggableState { dy -> scope.launch { pull.snapTo((pull.value + dy).coerceAtMost(0f)) } },
+                    rememberDraggableState { dy -> shade.follow(dy) },
                     Orientation.Vertical,
-                    onDragStopped = { v ->
-                        if (pull.value < -with(density) { 70.dp.toPx() } || v < -1800f) onClose() else pull.animateTo(0f, spring())
-                    },
+                    onDragStopped = { v -> shade.release(v) },
                 )
                 .graphicsLayer { translationY = pull.value },
         ) {
@@ -219,7 +244,7 @@ fun NotificationPanel(
                             ) { BasicText("${cards.size}", style = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold).themed, maxLines = 1) }
                         }
                     }
-                    PanelButton("Quick settings", accent) { onSystemShade() }
+                    PanelButton(controlsLabel, accent) { onControls() }
                     if (cards.any { it.clearable }) {
                         Spacer(Modifier.width(8.dp))
                         PanelButton("Clear all", accent) {
@@ -264,6 +289,66 @@ fun NotificationPanel(
             // A grab bar: swipe up anywhere to put the panel away.
             Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 10.dp).size(44.dp, 5.dp).background(Color.White.copy(alpha = 0.4f), CircleShape))
         }
+    }
+}
+
+/**
+ * The panel's pull: the finger's travel, how far the panel follows it, and what a release does.
+ * Drags on the panel itself come in through [follow] and [release]; drags that start on the cards
+ * come in as nested scroll, and only the part the list can't use moves the panel.
+ */
+private class PanelShade(
+    private val scope: CoroutineScope,
+    private val pull: Animatable<Float, *>,
+    private val stretch: Float,
+    private val far: Float,
+    private val nudge: Float,
+    private val onClose: () -> Unit,
+    private val onControls: () -> Unit,
+) : NestedScrollConnection {
+    private var travel = 0f
+
+    fun follow(dy: Float) {
+        if (!dy.isFinite()) return
+        travel += dy
+        val shown = if (travel > 0f) (travel * 0.35f).coerceAtMost(stretch) else travel
+        scope.launch { pull.snapTo(shown) }
+    }
+
+    /** Lets go at [v] px/s. True if that closed the panel or opened the controls. */
+    fun release(v: Float): Boolean {
+        val k = travel
+        travel = 0f
+        val acted = when {
+            k < -far || (k < -nudge && v < -1800f) -> { onClose(); true }
+            k * 0.35f > far * 0.5f || (k > nudge && v > 1800f) -> { onControls(); true }
+            else -> false
+        }
+        scope.launch { pull.animateTo(0f, spring()) }
+        return acted
+    }
+
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        // Turning back after a pull unwinds the pull before the list scrolls again.
+        if (source != NestedScrollSource.UserInput || travel == 0f) return Offset.Zero
+        val take = when {
+            travel > 0f && available.y < 0f -> maxOf(available.y, -travel)
+            travel < 0f && available.y > 0f -> minOf(available.y, -travel)
+            else -> return Offset.Zero
+        }
+        follow(take)
+        return Offset(0f, take)
+    }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (source != NestedScrollSource.UserInput || available.y == 0f) return Offset.Zero
+        follow(available.y)
+        return Offset(0f, available.y)
+    }
+
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        if (travel == 0f) return Velocity.Zero
+        return if (release(available.y)) available else Velocity.Zero
     }
 }
 
@@ -439,7 +524,7 @@ private fun SkinnedCard(skin: CardSkin, accent: Color, seed: Int, content: @Comp
     Box(Modifier.fillMaxWidth().drawBehind { drawSkin(skin, accent, seed) }.padding(pad)) { content() }
 }
 
-private fun DrawScope.drawSkin(skin: CardSkin, accent: Color, seed: Int) {
+internal fun DrawScope.drawSkin(skin: CardSkin, accent: Color, seed: Int) {
     val d = density
     val w = size.width
     val h = size.height

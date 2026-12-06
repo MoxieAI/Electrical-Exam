@@ -50,47 +50,52 @@ fun ScreenOverlay(
 ) {
     if (fx == ScreenFx.NONE || (front != null && front != fx.inFront)) return
     val time = LocalAnimTime.current
-    val seeds = remember { Random(23).let { r -> List(COUNT) { FloatArray(5) { r.nextFloat() } } } }
-    Canvas(modifier.fillMaxSize()) {
-        val t = time.value
-        when (fx) {
-            ScreenFx.GLITTER -> glitter(seeds, t, material, palette.value.accent)
-            ScreenFx.CHROME_RAIN -> chromeRain(seeds, t, material)
-            ScreenFx.SNOW -> snow(seeds, t)
-            ScreenFx.BUBBLES -> bubbles(seeds, t, palette.value.accent)
-            ScreenFx.EMBERS -> embers(seeds, t)
-            ScreenFx.SCANLINES -> scanlines(t, palette.value.accent)
-            ScreenFx.STARDUST -> stardust(seeds, t, palette.value.accent)
-            ScreenFx.FIREFLIES -> fireflies(seeds, t)
-            ScreenFx.PETALS -> petals(seeds, t)
-            ScreenFx.LASERS -> lasers(t, palette.value)
-            ScreenFx.LIGHTNING -> lightning(t, palette.value.accent)
-            ScreenFx.CODE_RAIN -> codeRain(t)
-            ScreenFx.HEARTS -> hearts(seeds, t)
-            ScreenFx.AURORA -> auroraCurtains(t, palette.value)
-            ScreenFx.METEORS -> meteors(seeds, t)
-            ScreenFx.FILM_GRAIN -> filmGrain(t)
-            ScreenFx.CONFETTI -> confetti(seeds, t)
-            ScreenFx.RGB_GLOW -> rgbGlow(t)
-            ScreenFx.RUNES -> runes(seeds, t, palette.value)
-            ScreenFx.HUD -> hud(t, palette.value)
-            ScreenFx.FORMULAS -> formulas(seeds, t, palette.value)
-            ScreenFx.SPARKLES -> sparkles(seeds, t)
-            ScreenFx.BOWS -> bows(seeds, t)
-            ScreenFx.CRACKED -> cracked(t)
-            ScreenFx.ACTION_LINES -> actionLines(t)
-            ScreenFx.SPRAY_PAINT -> sprayPaint(t, palette.value)
-            ScreenFx.BATS -> batsAndFog(seeds, t, palette.value)
-            ScreenFx.GHOSTS -> ghostsOverlay(seeds, t)
-            ScreenFx.COLOR_POWDER -> colorPowder(seeds, t)
-            ScreenFx.CANDY_HEARTS -> candyHearts(seeds, t)
-            ScreenFx.STRING_LIGHTS -> stringLights(t)
-            ScreenFx.FIREWORKS -> fireworksOverlay(seeds, t)
-            ScreenFx.GELT -> geltRain(seeds, t)
-            ScreenFx.KENTE -> kenteStreamers(seeds, t)
-            ScreenFx.SKY_LANTERNS -> skyLanterns(seeds, t)
-            ScreenFx.NONE -> Unit
-        }
+    val seeds = remember { overlaySeeds() }
+    Canvas(modifier.fillMaxSize()) { drawScreenFx(fx, seeds, time.value, palette.value, material) }
+}
+
+/** The random seeds the overlays scatter their bits with. */
+internal fun overlaySeeds(): List<FloatArray> = Random(23).let { r -> List(COUNT) { FloatArray(5) { r.nextFloat() } } }
+
+/** Draws one screen overlay at time [t]. */
+internal fun DrawScope.drawScreenFx(fx: ScreenFx, seeds: List<FloatArray>, t: Float, palette: Palette, material: ChromeMaterial) {
+    when (fx) {
+        ScreenFx.GLITTER -> glitter(seeds, t, material, palette.accent)
+        ScreenFx.CHROME_RAIN -> chromeRain(seeds, t, material)
+        ScreenFx.SNOW -> snow(seeds, t)
+        ScreenFx.BUBBLES -> bubbles(seeds, t, palette.accent)
+        ScreenFx.EMBERS -> embers(seeds, t)
+        ScreenFx.SCANLINES -> scanlines(t, palette.accent)
+        ScreenFx.STARDUST -> stardust(seeds, t, palette.accent)
+        ScreenFx.FIREFLIES -> fireflies(seeds, t)
+        ScreenFx.PETALS -> petals(seeds, t)
+        ScreenFx.LASERS -> lasers(t, palette)
+        ScreenFx.LIGHTNING -> lightning(t, palette.accent)
+        ScreenFx.CODE_RAIN -> codeRain(t)
+        ScreenFx.HEARTS -> hearts(seeds, t)
+        ScreenFx.AURORA -> auroraCurtains(t, palette)
+        ScreenFx.METEORS -> meteors(seeds, t)
+        ScreenFx.FILM_GRAIN -> filmGrain(t)
+        ScreenFx.CONFETTI -> confetti(seeds, t)
+        ScreenFx.RGB_GLOW -> rgbGlow(t)
+        ScreenFx.RUNES -> runes(seeds, t, palette)
+        ScreenFx.HUD -> hud(t, palette)
+        ScreenFx.FORMULAS -> formulas(seeds, t, palette)
+        ScreenFx.SPARKLES -> sparkles(seeds, t)
+        ScreenFx.BOWS -> bows(seeds, t)
+        ScreenFx.CRACKED -> cracked(t)
+        ScreenFx.ACTION_LINES -> actionLines(t)
+        ScreenFx.SPRAY_PAINT -> sprayPaint(t, palette)
+        ScreenFx.BATS -> batsAndFog(seeds, t, palette)
+        ScreenFx.GHOSTS -> ghostsOverlay(seeds, t)
+        ScreenFx.COLOR_POWDER -> colorPowder(seeds, t)
+        ScreenFx.CANDY_HEARTS -> candyHearts(seeds, t)
+        ScreenFx.STRING_LIGHTS -> stringLights(t)
+        ScreenFx.FIREWORKS -> fireworksOverlay(seeds, t)
+        ScreenFx.GELT -> geltRain(seeds, t)
+        ScreenFx.KENTE -> kenteStreamers(seeds, t)
+        ScreenFx.SKY_LANTERNS -> skyLanterns(seeds, t)
+        ScreenFx.NONE -> Unit
     }
 }
 

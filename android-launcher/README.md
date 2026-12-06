@@ -52,9 +52,15 @@ liquid-chrome board.
 |---|
 | ![](docs/settings-buddy.jpg) |
 
+**New in 0.7: buddy commands, and the pull-down from before**
+
+| Hold your buddy: commands fan out | Told to dance | Sit, speak, roll, a trick, a nap | Pull down anywhere: notifications, with Controls |
+|---|---|---|---|
+| ![](docs/buddy-command-ring.jpg) | ![](docs/buddy-dance.jpg) | ![](docs/buddy-commands.jpg) | ![](docs/pull-down-anywhere.jpg) |
+
 **New in 0.6: Aether OS**
 
-| Aether's own status bar | Control center (pull down on the right) | Control center in Halloween | App switcher |
+| Aether's own status bar | Control center (Controls in the notification center) | Control center in Halloween | App switcher |
 |---|---|---|---|
 | ![](docs/os-status-bar.jpg) | ![](docs/os-control-center.jpg) | ![](docs/os-control-center-halloween.jpg) | ![](docs/os-app-switcher.jpg) |
 
@@ -129,6 +135,49 @@ full color.
 
 ## What's in it
 
+### New in 0.7: buddy commands, the pull-down from before, and no more crashes
+
+**Tell your buddy what to do.** Hold your buddy still for a moment and a ring of commands
+fans out over it. Slide onto one and let go, or let go first and tap one:
+- **Sit** and it plops down and stays put (up to a minute and a half).
+- **Dance**: twelve seconds of side steps, a body roll, spins and arm pumps, with three
+  jumps and music notes, whether or not music is playing.
+- **Trick**: one of six, picked at random: a flip, a backflip, a double flip, three
+  bounces that get higher, playing dead ("just kidding!") or a twirl.
+- **Roll** across the dock to the far end, a little dizzy after.
+- **Follow**: for 40 seconds it hops along under your finger wherever you touch.
+- **Speak**: it says something.
+- **Nap** for a minute, with Zzz.
+- **House** opens the Buddy House, which has the same commands under **Tell it to**.
+
+A tap on the buddy calls a command off. A command counts as playing together, so it lifts
+the buddy's fun a little. Buddies also have four new things they do on their own when
+idle: a sneeze ("achoo!"), a wet-dog shake, a twirl and humming with notes.
+
+**The pull-down is back the way it was.** Pulling down anywhere on home opens the themed
+notification center again, with the world showing through behind it instead of a dark
+blur. The control center is still there, three ways: the **Controls** button at the top
+of the notification center, pulling down again on the open notification center (from
+anywhere, on the cards too, once they're scrolled to the top), or tapping the right of
+the status bar. It now wears the world's own sky colors. If you liked
+0.6's split (right half for the control center), switch on **Split the pull-down** in
+settings → Aether OS. With a screen reader, the notification center's heading, buttons and cards
+are now read one by one instead of as one big button.
+
+**Crashes.** 0.6 could close with "Aether keeps stopping" when opening a menu or picking
+some options. Every cause found is fixed:
+- Animated colors could pass their limits (a hue past 360).
+- Glows and menus that grow from nothing asked Android for a gradient of size zero,
+  which it refuses.
+- Some layout math ran before a view had a size: a range from 10 to 0, or 0 divided by 0.
+- Some background loops never ended when a view was 0 wide.
+- A notification or song from another app could carry something Aether couldn't read.
+
+If Aether ever does stop again, the next time it opens a card on home says what went
+wrong, with **Copy details** and **Share** buttons, so you can send it over and it can
+be fixed. The details stay on the phone otherwise. After two crashes in a row right at
+start, the card also offers to reset the look.
+
 ### New in 0.6: Aether OS, seasonal worlds and fonts, and buddies that feel alive
 
 **Aether OS.** The home screen now works like a small OS of its own, drawn in the world
@@ -139,7 +188,8 @@ you picked.
   playing, a focus timer, or charging. Tap the left half for notifications, the right half
   for the control center, and hold it for recent apps. Swipe down from the top edge to
   see the phone's own bar for a moment.
-- **Control center.** Pull down on the right half of home. Twelve tiles: Wi-Fi, mobile
+- **Control center.** Tap Controls in the notification center (0.6 opened it from the
+  right half of the pull-down; see 0.7). Twelve tiles: Wi-Fi, mobile
   data, Bluetooth, airplane mode, torch, Do Not Disturb, sound (ring, vibrate, silent),
   location, auto-rotate, screenshot, lock and the power menu. Below them: brightness
   (with Auto) and media volume sliders, a card for the song playing with previous,
@@ -616,8 +666,8 @@ choose **Aether**). Settings → Apps → Default apps → Home app switches bac
 To get the notification center, notification weather and drip badges, open settings →
 **Notifications** → **Allow notification access** and switch Aether on.
 
-Everything else Aether can be given is listed in **Aether OS** (pull down on the right
-half of home, then tap Aether OS), with a button for each: usage access, Do Not Disturb
+Everything else Aether can be given is listed in **Aether OS** (pull down on home, tap
+Controls, then Aether OS), with a button for each: usage access, Do Not Disturb
 access, "Modify system settings" and the system actions accessibility service. All of
 them are optional.
 
@@ -642,6 +692,16 @@ throwing Drip. They save screenshots to `app/build/screenshots/`. Unit tests als
 share codes (every icon effect, pack, dock and buddy round-trips; old-format codes and
 typo detection), keyword matching, the keyboard (typing and delete) and the focus
 puddle (a melted app won't open with a tap).
+
+New in 0.7: a soak test draws every sky, overlay, card skin, icon effect, weather and
+buddy at sizes a phone can hand over for one frame (nothing at all, a sliver, one pixel, a
+full screen) and at times from the first frame to a day in, with native graphics so
+Android's own checks run, and fails on any throw or a loop that never ends. Another opens
+the drawer, settings, the notification center, the control center and a buddy command in
+every look. The UI tests also hold a buddy until the ring opens (no finger movement
+needed), slide onto Dance and let go, give each command from the ring, check that a
+pull-down anywhere opens notifications, that Controls and a second pull open the control
+center, and that the split pull-down still works when switched on.
 
 New in 0.6: the control center tiles say the right thing for every phone state (Wi-Fi
 signal bars, missing torch, access not given yet); recent apps sort newest first, count
@@ -716,6 +776,9 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | `system/OsControls.kt` | Reading and changing phone state: network, sound, torch, brightness, panels, app usage |
 | `system/AetherAccess.kt` | The accessibility service behind lock, screenshot, the power menu and recents |
 | `ui/buddy/Alive.kt` | Faces, signs, fidgets and poses that make buddies feel alive |
+| `ui/buddy/Orders.kt` | Buddy commands, tricks and the command ring |
+| `system/CrashLog.kt`, `ui/os/CrashNotice.kt` | Keeping the last crash and the card that shows it |
+| `ui/theme/Safe.kt` | Colors, gradients, rounding and ranges that never throw |
 | `system/PhoneEvents.kt` | Charger, battery, unlock, airplane, headphones, shake |
 | `system/NowPlaying.kt` | The song playing and its album color |
 | `ui/keyboard/ChromeKeyboard.kt`, `system/ChromeKeysService.kt` | Chrome Keys |

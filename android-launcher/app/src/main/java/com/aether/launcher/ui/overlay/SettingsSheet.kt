@@ -480,7 +480,10 @@ fun SettingsSheet(
             }
             Spacer(Modifier.height(8.dp))
             Toggle("Aether status bar", "Time, alerts, network and battery in the world's font", settings.statusBar, accent) { onChange(settings.copy(statusBar = it)) }
-            Toggle("Control center", "Pull down on the right half of home", settings.controlCenter, accent) { onChange(settings.copy(controlCenter = it)) }
+            Toggle("Control center", "Controls in the notification center and the right of the status bar", settings.controlCenter, accent) { onChange(settings.copy(controlCenter = it)) }
+            if (settings.controlCenter) {
+                Toggle("Split the pull-down", "Right half pulls the control center, left half notifications", settings.splitPullDown, accent) { onChange(settings.copy(splitPullDown = it)) }
+            }
             Toggle("App switcher", "Hold the status bar to see recent apps", settings.appSwitcher, accent) { onChange(settings.copy(appSwitcher = it)) }
             Toggle("Boot animation", "Plays when Aether starts fresh", settings.bootIntro, accent) { onChange(settings.copy(bootIntro = it)) }
             Toggle("Double-tap to lock", "Two taps on empty space. Needs system actions", settings.doubleTapLock, accent) { onChange(settings.copy(doubleTapLock = it)) }

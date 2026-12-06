@@ -38,6 +38,14 @@ internal enum class Fidget(val seconds: Float, val weight: Int) {
     SIT(3.2f, 2),
     TAP_FOOT(2.0f, 2),
     PEEK(1.4f, 2),
+    /** A wind-up, then achoo. */
+    SNEEZE(1.7f, 1),
+    /** A shake from head to toe, like a wet dog. */
+    SHAKE(1.0f, 2),
+    /** A little spin on the spot. */
+    TWIRL(0.9f, 2),
+    /** Eyes closed, swaying to a tune only it can hear. */
+    HUM(3.2f, 2),
 }
 
 /** Shows [face] for [seconds] (a stronger face wins over a weaker one still running). */
@@ -61,6 +69,9 @@ internal fun BuddyState.pop(emote: Emote, seconds: Float = 1.4f) {
 internal fun BuddyState.currentFace(): Face? = when {
     face != null && faceLeft > 0f -> face
     fidget == Fidget.YAWN && fidgetT in 0.3f..1.7f -> Face.YAWN
+    fidget == Fidget.HUM -> Face.BLISS
+    fidget == Fidget.SNEEZE && fidgetT in 0.5f..1.05f -> Face.SURPRISED
+    fidget == Fidget.SNEEZE && fidgetT > 1.05f -> Face.GIGGLE
     petting -> Face.BLISS
     else -> null
 }
@@ -96,6 +107,12 @@ internal fun stepAlive(s: BuddyState, dt: Float, idle: Boolean, napping: Boolean
         }
         if (f == Fidget.WAVE && s.fidgetT < dt * 1.5f) s.pop(Emote.WAVE, f.seconds)
         if (f == Fidget.SIT && s.fidgetT < dt * 1.5f) s.squashV += 3f
+        if (f == Fidget.SNEEZE && s.fidgetT >= 1.05f && s.fidgetT - dt < 1.05f) {
+            s.squashV += 9f
+            s.say = "achoo!"
+            s.sayLeft = 1.1f
+        }
+        if (f == Fidget.SHAKE && s.fidgetT < dt * 1.5f) s.pop(Emote.SWEAT, f.seconds)
     } else if (idle && !napping) {
         s.fidgetIn -= dt
         if (s.fidgetIn <= 0f) {
@@ -110,6 +127,7 @@ internal fun fidgetLook(s: BuddyState): Offset? = when (s.fidget) {
     Fidget.GLANCE -> Offset(if (s.fidgetT < 0.9f) -0.9f else 0.9f, -0.1f)
     Fidget.PEEK -> Offset(0f, -0.9f)
     Fidget.STRETCH -> Offset(0f, -0.6f)
+    Fidget.SNEEZE -> if (s.fidgetT < 1.05f) Offset(0f, -0.8f) else null
     else -> null
 }
 
@@ -154,6 +172,35 @@ internal fun alivePose(s: BuddyState, t: Float, tiltX: Float): Pose {
             val e = sin((k / Fidget.PEEK.seconds).coerceIn(0f, 1f) * PI.toFloat())
             sy += 0.1f * e
             dy -= 0.06f * e
+        }
+        Fidget.SNEEZE -> {
+            if (k < 1.05f) {
+                // Ah... ah... head tipping back, a shiver building.
+                val e = (k / 1.05f).coerceIn(0f, 1f)
+                sy += 0.1f * e
+                rot -= 7f * e * s.facing
+                dx += 0.03f * sin(k * 50f) * e
+            } else {
+                // CHOO: snapped forward and squashed.
+                val e = 1f - ((k - 1.05f) / 0.65f).coerceIn(0f, 1f)
+                rot += 12f * e * s.facing
+                sy -= 0.12f * e
+                sx += 0.08f * e
+            }
+        }
+        Fidget.SHAKE -> {
+            val e = sin((k / Fidget.SHAKE.seconds).coerceIn(0f, 1f) * PI.toFloat())
+            rot += 14f * sin(k * 46f) * e
+            sx += 0.05f * sin(k * 46f + 1f) * e
+        }
+        Fidget.TWIRL -> {
+            val e = (k / Fidget.TWIRL.seconds).coerceIn(0f, 1f)
+            sx *= kotlin.math.cos(e * 2f * PI.toFloat())
+            dy -= 0.18f * sin(e * PI.toFloat())
+        }
+        Fidget.HUM -> {
+            rot += 6f * sin(k * 2.6f)
+            dy -= 0.05f * abs(sin(k * 2.6f))
         }
         Fidget.GLANCE, null -> Unit
     }

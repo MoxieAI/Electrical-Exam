@@ -776,7 +776,8 @@ fun LauncherScreen(vm: LauncherModel) {
     val pullThresholdPx = with(density) { 72.dp.toPx() }
 
     val pagerDragState = rememberDraggableState { pager.dragBy(it) }
-    val osVeil = animateFloatAsState(if (controlOpen || switcherOpen || hubOpen || notifOpen) 1f else 0f, tween(260), label = "veil")
+    // The notification center lets the world show through, as it always has; the OS panels frost it.
+    val osVeil = animateFloatAsState(if (controlOpen || switcherOpen || hubOpen) 1f else 0f, tween(260), label = "veil")
     val sysBarHeight = systemStatusBarHeight()
     val barHeight = if (settings.statusBar) maxOf(sysBarHeight, 26.dp) else null
 
@@ -848,8 +849,8 @@ fun LauncherScreen(vm: LauncherModel) {
                         when (homeDrag.mode) {
                             1 -> drawer.settle(velocity)
                             2 -> if (homeDrag.pullDown > pullThresholdPx || velocity > 1800f) {
-                                if (settings.controlCenter && homeDrag.startX > pager.widthPx / 2f) {
-                                    // The right half pulls down the control center, like the system's quick settings.
+                                if (settings.controlCenter && settings.splitPullDown && homeDrag.startX > pager.widthPx / 2f) {
+                                    // Split: the right half pulls down the control center, like the system's quick settings.
                                     controlOpen = true
                                     deviceStatus.refresh()
                                     view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
@@ -1179,9 +1180,16 @@ fun LauncherScreen(vm: LauncherModel) {
                     NotificationCenter.clearAll()
                     fx.edgeBursts(palette.value.accent, settings.touchFx, 6)
                 },
-                onSystemShade = {
+                controlsLabel = if (settings.controlCenter) "Controls" else "Quick settings",
+                onControls = {
                     notifOpen = false
-                    if (!SystemActions.expandNotifications(context)) toast("This phone won't let apps open quick settings")
+                    if (settings.controlCenter) {
+                        controlOpen = true
+                        deviceStatus.refresh()
+                        view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                    } else if (!OsControls.expandQuickSettings(context)) {
+                        toast("This phone won't let apps open quick settings")
+                    }
                 },
                 onGrantAccess = { NotificationCounts.openAccessSettings(context) },
                 onClose = { notifOpen = false },
@@ -1194,6 +1202,7 @@ fun LauncherScreen(vm: LauncherModel) {
                 nowPlaying = nowPlaying,
                 systemActions = systemActionsOn,
                 accent = palette.value.accent,
+                sky = palette.value,
                 onTile = ::osTile,
                 onBrightness = { if (OsControls.setBrightness(context, it)) deviceStatus.refresh() },
                 onBrightnessLocked = {
