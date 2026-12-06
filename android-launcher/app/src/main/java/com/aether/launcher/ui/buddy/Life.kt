@@ -43,6 +43,7 @@ import com.aether.launcher.data.Need
 import com.aether.launcher.data.Personality
 import com.aether.launcher.data.Say
 import com.aether.launcher.ui.motion.LocalAnimTime
+import com.aether.launcher.ui.theme.radialBrush
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import java.util.Calendar
@@ -475,7 +476,7 @@ private fun DrawScope.drawMoment(m: ActiveMoment, mt: Float, s: BuddyState, t: F
             val y = baseY - 40f * d - mt * (baseY / 9f)
             val r = 15f * d
             drawLine(Color.White.copy(alpha = 0.7f), Offset(x, y + r * 1.15f), Offset(x + sin(mt * 2f) * 6f * d, y + r * 3.6f), strokeWidth = 1f * d)
-            drawOval(Brush.radialGradient(listOf(Color(0xFFFF8A9A), Color(0xFFE5243B)), center = Offset(x - r * 0.3f, y - r * 0.4f), radius = r * 1.4f), topLeft = Offset(x - r, y - r * 1.15f), size = Size(r * 2f, r * 2.3f))
+            drawOval(radialBrush(listOf(Color(0xFFFF8A9A), Color(0xFFE5243B)), center = Offset(x - r * 0.3f, y - r * 0.4f), radius = r * 1.4f), topLeft = Offset(x - r, y - r * 1.15f), size = Size(r * 2f, r * 2.3f))
             drawOval(Color.White.copy(alpha = 0.5f), topLeft = Offset(x - r * 0.55f, y - r * 0.8f), size = Size(r * 0.4f, r * 0.6f))
             val knot = Path().apply { moveTo(x - 3f * d, y + r * 1.25f); lineTo(x + 3f * d, y + r * 1.25f); lineTo(x, y + r * 1.1f); close() }
             drawPath(knot, Color(0xFFE5243B))
@@ -538,7 +539,7 @@ private fun DrawScope.drawButterfly(at: Offset, s: Float, open: Float) {
     val c2 = Color(0xFFFF8AF3)
     for (side in listOf(-1f, 1f)) {
         val wx = side * s * (0.3f + open)
-        drawOval(Brush.radialGradient(listOf(c2, c1), center = Offset(at.x + wx, at.y - s * 0.4f), radius = s), topLeft = Offset(at.x + wx - s * 0.55f * open - s * 0.2f, at.y - s * 1.1f), size = Size(s * (1.1f * open + 0.4f), s * 1.1f))
+        drawOval(radialBrush(listOf(c2, c1), center = Offset(at.x + wx, at.y - s * 0.4f), radius = s), topLeft = Offset(at.x + wx - s * 0.55f * open - s * 0.2f, at.y - s * 1.1f), size = Size(s * (1.1f * open + 0.4f), s * 1.1f))
         drawOval(c1, topLeft = Offset(at.x + side * s * 0.5f * open - s * 0.25f, at.y), size = Size(s * (0.7f * open + 0.3f), s * 0.7f))
     }
     drawRoundRect(Color(0xFF2B2E35), topLeft = Offset(at.x - s * 0.12f, at.y - s * 0.9f), size = Size(s * 0.24f, s * 1.6f), cornerRadius = CornerRadius(s * 0.12f))

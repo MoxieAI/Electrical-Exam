@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.aether.launcher.ui.theme.Palette
+import com.aether.launcher.ui.theme.radialBrush
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -39,7 +40,7 @@ internal fun DrawScope.drawHarvestSky(t: Float, p: Palette, shift: Offset) {
     val mc = Offset(w * 0.68f, h * 0.3f) + shift * 0.5f
     val mr = 56f * d
     glow(mc, mr * 3.5f, Color(0xFFFF9A3D), 0.4f * a)
-    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFE0A0), Color(0xFFFFA040), Color(0xFFE0601A)), center = mc - Offset(mr * 0.3f, mr * 0.3f), radius = mr * 1.4f), radius = mr, center = mc, alpha = a)
+    drawCircle(radialBrush(listOf(Color(0xFFFFE0A0), Color(0xFFFFA040), Color(0xFFE0601A)), center = mc - Offset(mr * 0.3f, mr * 0.3f), radius = mr * 1.4f), radius = mr, center = mc, alpha = a)
     for ((o, r) in listOf(Offset(0.3f, -0.2f) to 0.2f, Offset(-0.25f, 0.25f) to 0.14f, Offset(0.1f, 0.42f) to 0.1f)) {
         drawCircle(Color(0xFFB84A06), radius = mr * r, center = mc + o * mr, alpha = 0.22f * a)
     }
@@ -180,7 +181,7 @@ internal fun DrawScope.drawValentineSky(t: Float, p: Palette, shift: Offset) {
     val big = Offset(w * 0.5f, h * 0.26f) + shift * 0.5f
     val beat = 1f + 0.05f * (sin(t * 4.2f).coerceAtLeast(0f)).let { it * it * it }
     glow(big, 220f * d, Color(0xFFFF4F8B), 0.35f * a)
-    drawPath(heartOf(big, 90f * d * beat, hp), Brush.radialGradient(listOf(Color(0xFFFF9EC2), Color(0xFFFF2E6A).copy(alpha = 0.6f)), center = big - Offset(30f * d, 40f * d), radius = 160f * d), alpha = 0.35f * a)
+    drawPath(heartOf(big, 90f * d * beat, hp), radialBrush(listOf(Color(0xFFFF9EC2), Color(0xFFFF2E6A).copy(alpha = 0.6f)), center = big - Offset(30f * d, 40f * d), radius = 160f * d), alpha = 0.35f * a)
     // Bokeh.
     val rnd = Random(14)
     repeat(18) {
@@ -326,7 +327,7 @@ internal fun DrawScope.drawDiwaliSky(t: Float, p: Palette, shift: Offset) {
             }
             close()
         }
-        drawPath(star, Brush.radialGradient(listOf(Color(0xFFFFF2B0), Color(0xFFFF8A2E), Color(0xFFE0203C)), center = c, radius = 20f * d), alpha = a)
+        drawPath(star, radialBrush(listOf(Color(0xFFFFF2B0), Color(0xFFFF8A2E), Color(0xFFE0203C)), center = c, radius = 20f * d), alpha = a)
         for (j in -1..1) drawLine(Color(0xFFFFC24A), c + Offset(j * 4f * d, 12f * d), c + Offset(j * 5f * d, 30f * d), strokeWidth = 1.2f * d, alpha = a)
     }
 }

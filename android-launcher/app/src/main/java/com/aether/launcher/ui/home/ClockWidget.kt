@@ -69,6 +69,7 @@ import com.aether.launcher.ui.theme.LocalTextFamily
 import com.aether.launcher.ui.theme.Materials
 import com.aether.launcher.ui.theme.clockScale
 import com.aether.launcher.ui.theme.isColorFont
+import com.aether.launcher.ui.theme.radialBrush
 import com.aether.launcher.ui.theme.rememberClockFamily
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -76,6 +77,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
 import kotlinx.coroutines.delay
+import com.aether.launcher.ui.theme.hsv
 
 private val TextShadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 2f), 12f)
 
@@ -275,7 +277,7 @@ private fun Digit(
                 drawContent()
                 val hue = ((time.value * 70f + index * 38f) % 360f + 360f) % 360f
                 drawRect(
-                    Brush.verticalGradient(listOf(Color.hsv(hue, 0.75f, 1f), Color.hsv((hue + 50f) % 360f, 0.9f, 1f))),
+                    Brush.verticalGradient(listOf(hsv(hue, 0.75f, 1f), hsv((hue + 50f) % 360f, 0.9f, 1f))),
                     blendMode = BlendMode.SrcIn,
                 )
             }
@@ -379,11 +381,11 @@ private fun Digit(
             val r = 3.dp.toPx()
             if (q < 0.55f) {
                 val grow = q / 0.55f
-                drawCircle(Brush.radialGradient(listOf(dripColor.light, dripColor.mid)), radius = r * grow, center = Offset(x, start + r * grow))
+                drawCircle(radialBrush(listOf(dripColor.light, dripColor.mid)), radius = r * grow, center = Offset(x, start + r * grow))
             } else {
                 val k = (q - 0.55f) / 0.45f
                 drawCircle(
-                    Brush.radialGradient(listOf(dripColor.light, dripColor.mid)),
+                    radialBrush(listOf(dripColor.light, dripColor.mid)),
                     radius = r * (1f - 0.3f * k),
                     center = Offset(x, start + r + k * k * 36.dp.toPx()),
                     alpha = 1f - k,

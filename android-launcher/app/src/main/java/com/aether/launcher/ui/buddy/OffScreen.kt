@@ -23,6 +23,7 @@ import com.aether.launcher.data.BuddySpecies
 import com.aether.launcher.data.Fit
 import com.aether.launcher.ui.theme.ChromeMaterial
 import com.aether.launcher.ui.theme.Palette
+import com.aether.launcher.ui.theme.radialBrush
 import kotlin.math.sin
 
 /**
@@ -95,8 +96,8 @@ fun DrawScope.label(text: String, x: Float, y: Float, size: Float, color: Color,
 fun DrawScope.widgetCard(p: Palette) {
     val r = CornerRadius(22f * density)
     drawRoundRect(Brush.verticalGradient(listOf(p.skyTop, p.skyBottom)), cornerRadius = r)
-    drawRoundRect(Brush.radialGradient(listOf(p.glow1.copy(alpha = 0.45f), Color.Transparent), center = Offset(size.width * 0.2f, size.height * 0.2f), radius = size.maxDimension), cornerRadius = r)
-    drawRoundRect(Brush.radialGradient(listOf(p.glow3.copy(alpha = 0.35f), Color.Transparent), center = Offset(size.width * 0.9f, size.height), radius = size.maxDimension * 0.8f), cornerRadius = r)
+    drawRoundRect(radialBrush(listOf(p.glow1.copy(alpha = 0.45f), Color.Transparent), center = Offset(size.width * 0.2f, size.height * 0.2f), radius = size.maxDimension), cornerRadius = r)
+    drawRoundRect(radialBrush(listOf(p.glow3.copy(alpha = 0.35f), Color.Transparent), center = Offset(size.width * 0.9f, size.height), radius = size.maxDimension * 0.8f), cornerRadius = r)
     drawRoundRect(Color.White.copy(alpha = 0.12f), cornerRadius = r, style = androidx.compose.ui.graphics.drawscope.Stroke(1.2f * density))
 }
 

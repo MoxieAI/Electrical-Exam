@@ -75,7 +75,7 @@ object NotificationCounts {
 
     internal fun publish(active: Array<StatusBarNotification>?) {
         _counts.value = active.orEmpty()
-            .filter { it.isClearable && !it.isOngoing && it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }
+            .filter { runCatching { it.isClearable && !it.isOngoing && it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }.getOrDefault(false) }
             .groupingBy { it.packageName }
             .eachCount()
     }
@@ -123,26 +123,31 @@ object NotificationCenter {
     internal var listener: java.lang.ref.WeakReference<NotificationListener>? = null
 
     internal fun publish(active: Array<StatusBarNotification>?, own: String) {
+        // Another app's notification can hold anything, and reading its extras can throw (a
+        // class only that app knows, a broken bundle). One bad card is skipped, not fatal.
         _cards.value = active.orEmpty()
-            .filter { it.packageName != own && it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }
-            .mapNotNull { sbn ->
-                val n = sbn.notification
-                val extras = n.extras
-                val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-                val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
-                if (title.isBlank() && text.isBlank()) return@mapNotNull null
-                NotificationCard(
-                    key = sbn.key,
-                    packageName = sbn.packageName,
-                    title = title,
-                    text = text,
-                    time = sbn.postTime,
-                    clearable = sbn.isClearable,
-                    autoCancel = n.flags and Notification.FLAG_AUTO_CANCEL != 0,
-                    intent = n.contentIntent,
-                )
-            }
+            .mapNotNull { sbn -> runCatching { cardOf(sbn, own) }.getOrNull() }
             .sortedByDescending { it.time }
+    }
+
+    private fun cardOf(sbn: StatusBarNotification, own: String): NotificationCard? {
+        val n = sbn.notification ?: return null
+        if (sbn.packageName == own || n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null
+        val extras = n.extras ?: return null
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty().take(200)
+        val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))
+            ?.toString().orEmpty().take(1200)
+        if (title.isBlank() && text.isBlank()) return null
+        return NotificationCard(
+            key = sbn.key ?: return null,
+            packageName = sbn.packageName ?: return null,
+            title = title,
+            text = text,
+            time = sbn.postTime,
+            clearable = sbn.isClearable,
+            autoCancel = n.flags and Notification.FLAG_AUTO_CANCEL != 0,
+            intent = n.contentIntent,
+        )
     }
 
     /** Puts cards up directly, for previews and tests. */
@@ -194,6 +199,8 @@ class NotificationListener : NotificationListenerService() {
         refresh()
     }
 
+    // The listener runs inside the launcher, so anything thrown here would close home too.
+
     override fun onListenerDisconnected() {
         NotificationCounts.clear()
         NotificationCenter.clear()
@@ -214,9 +221,9 @@ class NotificationListener : NotificationListenerService() {
         if (!seen.add(id)) return
         if (seen.size > 64) seen.remove(seen.first())
         // Read in memory only; never stored.
-        val extras = n.extras
-        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-        val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+        val extras = n.extras ?: return
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty().take(200)
+        val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty().take(600)
         val vips = Prefs(applicationContext).vips()
         val vip = vips.firstOrNull { v -> v.name.isNotBlank() && title.contains(v.name.trim(), ignoreCase = true) }
         val keyword = Keyword.find("$title $text")
@@ -225,7 +232,7 @@ class NotificationListener : NotificationListenerService() {
 
     private fun refresh() {
         val active = runCatching { activeNotifications }.getOrNull()
-        NotificationCounts.publish(active)
-        NotificationCenter.publish(active, packageName)
+        runCatching { NotificationCounts.publish(active) }
+        runCatching { NotificationCenter.publish(active, packageName) }
     }
 }

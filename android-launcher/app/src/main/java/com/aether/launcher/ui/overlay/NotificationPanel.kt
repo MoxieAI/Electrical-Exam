@@ -89,6 +89,7 @@ import com.aether.launcher.ui.fx.heartOf
 import com.aether.launcher.ui.fx.kenteBand
 import com.aether.launcher.ui.fx.pumpkin
 import com.aether.launcher.ui.fx.rangoli
+import com.aether.launcher.ui.theme.radialBrush
 import com.aether.launcher.ui.theme.themed
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -561,7 +562,7 @@ private fun DrawScope.drawSkin(skin: CardSkin, accent: Color, seed: Int) {
                 lineTo(w - i, h - i); lineTo(i, h - i); close()
             }
             drawPath(inner, Color(0xFF8A6BB8).copy(alpha = 0.5f), style = Stroke(0.8f * d))
-            drawCircle(Brush.radialGradient(listOf(Color(0xFFB0102A).copy(alpha = 0.25f), Color.Transparent), center = Offset(w / 2f, 0f), radius = 60f * d), radius = 60f * d, center = Offset(w / 2f, 0f))
+            drawCircle(radialBrush(listOf(Color(0xFFB0102A).copy(alpha = 0.25f), Color.Transparent), center = Offset(w / 2f, 0f), radius = 60f * d), radius = 60f * d, center = Offset(w / 2f, 0f))
         }
         else -> drawSeasonSkin(skin, seed)
     }
@@ -668,7 +669,7 @@ private fun DrawScope.drawSeasonSkin(skin: CardSkin, seed: Int) {
             val flap = Path().apply { moveTo(0f, 0f); lineTo(w, 0f); lineTo(w, 10f * d); quadraticTo(w / 2f, 30f * d, 0f, 10f * d); close() }
             drawPath(flap, Color(0xFFD01A24))
             val c = Offset(w - 26f * d, h / 2f)
-            drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF2A8), Color(0xFFE8B030)), center = c - Offset(4f * d, 4f * d), radius = 16f * d), radius = 13f * d, center = c)
+            drawCircle(radialBrush(listOf(Color(0xFFFFF2A8), Color(0xFFE8B030)), center = c - Offset(4f * d, 4f * d), radius = 16f * d), radius = 13f * d, center = c)
             drawRect(Color(0xFFA80A14), topLeft = c - Offset(3.5f * d, 3.5f * d), size = Size(7f * d, 7f * d))
         }
         else -> Unit

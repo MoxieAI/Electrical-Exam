@@ -1,5 +1,6 @@
 package com.aether.launcher.ui.home
 
+import com.aether.launcher.ui.theme.radialBrush
 import com.aether.launcher.ui.theme.themed
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -105,7 +106,7 @@ fun Dock(
                             val bob = 0.5f + 0.5f * sin(t * 1.4f + i * 0.8f)
                             val w = 44.dp.toPx() * (0.8f + 0.2f * bob)
                             drawOval(
-                                Brush.radialGradient(
+                                radialBrush(
                                     listOf(Color.Black.copy(alpha = 0.42f), Color.Transparent),
                                     center = Offset(x, size.height - 8.dp.toPx()),
                                     radius = w / 2f,
@@ -292,7 +293,7 @@ private fun DrawScope.drawMeltingBar(material: ChromeMaterial, t: Float) {
         if (q >= 0.7f) {
             val k = (q - 0.7f) / 0.3f
             drawCircle(
-                Brush.radialGradient(listOf(material.light, material.mid), center = Offset(x, barH + len + k * k * 60.dp.toPx())),
+                radialBrush(listOf(material.light, material.mid), center = Offset(x, barH + len + k * k * 60.dp.toPx())),
                 radius = w * 0.55f * (1f - 0.3f * k),
                 center = Offset(x, barH + len + k * k * 60.dp.toPx()),
                 alpha = 1f - k,

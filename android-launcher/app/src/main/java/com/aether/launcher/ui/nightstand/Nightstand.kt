@@ -49,6 +49,7 @@ import com.aether.launcher.ui.theme.LocalIconLook
 import com.aether.launcher.ui.theme.LocalTextFamily
 import com.aether.launcher.ui.theme.Materials
 import com.aether.launcher.ui.theme.paletteFor
+import com.aether.launcher.ui.theme.radialBrush
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.ZoneId
@@ -173,7 +174,7 @@ private fun DrawScope.drawSleepingBuddy(t: Float, m: com.aether.launcher.ui.them
     val ry = 22f * d * (1f - 0.03f * breath)
     val c = Offset(size.width * 0.42f, shelfY - ry)
     drawOval(
-        Brush.radialGradient(listOf(m.light, m.mid, m.dark), center = Offset(c.x - rx * 0.35f, c.y - ry * 0.5f), radius = rx * 1.6f),
+        radialBrush(listOf(m.light, m.mid, m.dark), center = Offset(c.x - rx * 0.35f, c.y - ry * 0.5f), radius = rx * 1.6f),
         topLeft = Offset(c.x - rx, c.y - ry),
         size = Size(rx * 2f, ry * 2f),
     )

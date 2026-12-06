@@ -25,6 +25,8 @@ import com.aether.launcher.data.IconFx
 import com.aether.launcher.data.IconShape
 import com.aether.launcher.ui.theme.ChromeMaterial
 import com.aether.launcher.ui.theme.MaterialFill
+import com.aether.launcher.ui.theme.radialBrush
+import com.aether.launcher.ui.theme.roundSafe
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -34,6 +36,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.sin
 import kotlin.math.sqrt
+import com.aether.launcher.ui.theme.hsv
 
 private const val TAU = (PI * 2).toFloat()
 
@@ -53,7 +56,7 @@ private val shapeCache = HashMap<Long, Path>()
 fun tilePath(shape: IconShape, w: Float, h: Float, t: Float): Path? {
     if (shape == IconShape.NONE) return null
     if (shape == IconShape.BLOB) return blobPath(w, h, t)
-    val key = (shape.ordinal.toLong() shl 40) or (w.roundToInt().toLong() shl 20) or h.roundToInt().toLong()
+    val key = (shape.ordinal.toLong() shl 40) or (w.roundSafe().toLong() shl 20) or h.roundSafe().toLong()
     shapeCache[key]?.let { return it }
     val p = Path()
     when (shape) {
@@ -176,7 +179,7 @@ private fun blobPath(w: Float, h: Float, t: Float): Path {
 fun DrawScope.drawGlyphFill(glyph: ImageBitmap, material: ChromeMaterial, rim: Color, t: Float, tilt: Offset, phase: Float, seed: Int) {
     val w = size.width
     val h = size.height
-    val dst = IntSize(w.roundToInt(), h.roundToInt())
+    val dst = IntSize(w.roundSafe(), h.roundSafe())
     if (material.fill == MaterialFill.LASER) {
         drawLaserGlyph(glyph, dst, rim, t, phase)
         return
@@ -197,7 +200,7 @@ fun DrawScope.drawGlyphFill(glyph: ImageBitmap, material: ChromeMaterial, rim: C
         MaterialFill.GALAXY -> {
             val swirl = t * 0.25f + phase
             drawRect(
-                Brush.radialGradient(
+                radialBrush(
                     listOf(Color(0xFFFFC2F0), Color(0xFFB04DFF), Color(0xFF3A1A9C), Color(0xFF0B0626)),
                     center = Offset(w * (0.5f + 0.18f * cos(swirl)), h * (0.45f + 0.18f * sin(swirl))),
                     radius = w * 0.75f,
@@ -205,7 +208,7 @@ fun DrawScope.drawGlyphFill(glyph: ImageBitmap, material: ChromeMaterial, rim: C
                 blendMode = BlendMode.SrcIn,
             )
             drawCircle(
-                Brush.radialGradient(listOf(Color(0xAA4DE1FF), Color.Transparent), center = Offset(w * (0.5f - 0.2f * sin(swirl * 1.3f)), h * 0.7f), radius = w * 0.4f),
+                radialBrush(listOf(Color(0xAA4DE1FF), Color.Transparent), center = Offset(w * (0.5f - 0.2f * sin(swirl * 1.3f)), h * 0.7f), radius = w * 0.4f),
                 radius = w * 0.4f, center = Offset(w * (0.5f - 0.2f * sin(swirl * 1.3f)), h * 0.7f), blendMode = BlendMode.SrcAtop,
             )
             for (i in 0 until 28) {
@@ -222,7 +225,7 @@ fun DrawScope.drawGlyphFill(glyph: ImageBitmap, material: ChromeMaterial, rim: C
         }
         MaterialFill.RGB -> {
             val shift = ((t * 0.35f + phase * 0.1f) % 1f) * w
-            val hues = List(7) { Color.hsv((it * 60f) % 360f, 0.85f, 1f) }
+            val hues = List(7) { hsv((it * 60f) % 360f, 0.85f, 1f) }
             drawRect(
                 Brush.linearGradient(hues, start = Offset(-shift, 0f), end = Offset(w - shift, h), tileMode = TileMode.Repeated),
                 blendMode = BlendMode.SrcIn,
@@ -240,7 +243,7 @@ fun DrawScope.drawGlyphFill(glyph: ImageBitmap, material: ChromeMaterial, rim: C
                 val a = t * (0.7f + i * 0.23f) + i * 1.9f + phase
                 val center = Offset(w * (0.5f + 0.3f * cos(a)), h * (0.5f + 0.3f * sin(a * 1.3f)))
                 val r = w * (if (i == 3) 0.18f else 0.42f)
-                drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.95f), c.copy(alpha = 0f)), center = center, radius = r), radius = r, center = center, blendMode = BlendMode.SrcAtop)
+                drawCircle(radialBrush(listOf(c.copy(alpha = 0.95f), c.copy(alpha = 0f)), center = center, radius = r), radius = r, center = center, blendMode = BlendMode.SrcAtop)
             }
         }
         MaterialFill.LAVA -> {
@@ -251,7 +254,7 @@ fun DrawScope.drawGlyphFill(glyph: ImageBitmap, material: ChromeMaterial, rim: C
                 val center = Offset(w * (0.2f + 0.6f * hash01(seed, i + 20)) + sin(t + i) * w * 0.05f, h * (1.1f - 1.3f * k))
                 val r = w * (0.16f + 0.12f * hash01(seed, i + 30))
                 drawCircle(
-                    Brush.radialGradient(listOf(Color(0xFFFFF0A0), Color(0xFFFF8A1A), Color(0x00FF3A08)), center = center, radius = r),
+                    radialBrush(listOf(Color(0xFFFFF0A0), Color(0xFFFF8A1A), Color(0x00FF3A08)), center = center, radius = r),
                     radius = r, center = center, blendMode = BlendMode.SrcAtop,
                 )
             }
@@ -271,13 +274,13 @@ private fun DrawScope.drawLaserGlyph(glyph: ImageBitmap, dst: IntSize, rim: Colo
     val tintGlow = ColorFilter.tint(rim.copy(alpha = 0.35f * pulse))
     for (i in 0 until 8) {
         val a = i * TAU / 8f
-        drawImage(glyph, dstOffset = IntOffset((cos(a) * glowR).roundToInt(), (sin(a) * glowR).roundToInt()), dstSize = dst, colorFilter = tintGlow, filterQuality = FilterQuality.Low)
+        drawImage(glyph, dstOffset = IntOffset((cos(a) * glowR).roundSafe(), (sin(a) * glowR).roundSafe()), dstSize = dst, colorFilter = tintGlow, filterQuality = FilterQuality.Low)
     }
     val core = size.width * 0.014f
     val tintCore = ColorFilter.tint(Color.White)
     for (i in 0 until 8) {
         val a = i * TAU / 8f
-        drawImage(glyph, dstOffset = IntOffset((cos(a) * core).roundToInt(), (sin(a) * core).roundToInt()), dstSize = dst, colorFilter = tintCore, filterQuality = FilterQuality.Low)
+        drawImage(glyph, dstOffset = IntOffset((cos(a) * core).roundSafe(), (sin(a) * core).roundSafe()), dstSize = dst, colorFilter = tintCore, filterQuality = FilterQuality.Low)
     }
     // Hollow it out, leaving only the bright edge.
     drawImage(glyph, dstSize = dst, colorFilter = ColorFilter.tint(Color(0xFF07020A)), filterQuality = FilterQuality.Medium)
@@ -287,6 +290,7 @@ private fun DrawScope.drawLaserGlyph(glyph: ImageBitmap, dst: IntSize, rim: Colo
 /** A carbon-fiber weave inside [path]. */
 fun DrawScope.drawCarbonWeave(path: Path) {
     val cell = size.width / 9f
+    if (cell < 1f || size.height <= 0f) return
     clipPath(path) {
         var row = 0
         var y = 0f
@@ -387,7 +391,7 @@ fun DrawScope.drawIconFxFront(fx: Set<IconFx>, path: Path?, seed: Int, t: Float,
         drawRect(Brush.verticalGradient(listOf(Color(0x334DE1FF), Color(0x11FF4DD8))), alpha = flicker)
     }
     if (IconFx.SCANLINES in fx) clipped {
-        val gap = w * 0.055f
+        val gap = (w * 0.055f).coerceAtLeast(1f)
         var y = 0f
         while (y < h) {
             drawLine(Color.Black, Offset(0f, y), Offset(w, y), strokeWidth = gap * 0.35f, alpha = 0.28f)
@@ -397,7 +401,7 @@ fun DrawScope.drawIconFxFront(fx: Set<IconFx>, path: Path?, seed: Int, t: Float,
         drawRect(Color.White, topLeft = Offset(0f, band), size = Size(w, h * 0.06f), alpha = 0.1f)
     }
     if (IconFx.FROST in fx) clipped {
-        drawRect(Brush.radialGradient(listOf(Color.Transparent, Color(0x99DDF6FF)), center = c, radius = w * 0.75f))
+        drawRect(radialBrush(listOf(Color.Transparent, Color(0x99DDF6FF)), center = c, radius = w * 0.75f))
         for (corner in 0 until 2) {
             val o = if (corner == 0) Offset(0f, 0f) else Offset(w, h)
             val dir = if (corner == 0) 1f else -1f
@@ -460,7 +464,7 @@ fun DrawScope.drawIconFxFront(fx: Set<IconFx>, path: Path?, seed: Int, t: Float,
     }
     if (IconFx.RGB_RIM in fx) {
         val hue0 = (t * 120f) % 360f
-        val colors = List(7) { Color.hsv((hue0 + it * 60f) % 360f, 0.9f, 1f) }
+        val colors = List(7) { hsv((hue0 + it * 60f) % 360f, 0.9f, 1f) }
         val brush = Brush.sweepGradient(colors, center = c)
         drawPath(outline, brush, style = Stroke(w * 0.09f), alpha = 0.3f)
         drawPath(outline, brush, style = Stroke(w * 0.045f))
@@ -548,7 +552,7 @@ fun DrawScope.drawIconFxFront(fx: Set<IconFx>, path: Path?, seed: Int, t: Float,
             val y = h * (0.95f - 1.25f * k)
             val flick = 0.6f + 0.4f * sin(t * 25f + i)
             val col = if (i % 2 == 0) Color(0xFFFFA43B) else Color(0xFFFF5A1F)
-            drawCircle(Brush.radialGradient(listOf(col.copy(alpha = 0.6f), Color.Transparent), center = Offset(x, y), radius = w * 0.07f), radius = w * 0.07f, center = Offset(x, y), alpha = (1f - k) * flick)
+            drawCircle(radialBrush(listOf(col.copy(alpha = 0.6f), Color.Transparent), center = Offset(x, y), radius = w * 0.07f), radius = w * 0.07f, center = Offset(x, y), alpha = (1f - k) * flick)
             drawCircle(Color(0xFFFFF3C4), radius = w * 0.014f, center = Offset(x, y), alpha = (1f - k) * flick)
         }
     }

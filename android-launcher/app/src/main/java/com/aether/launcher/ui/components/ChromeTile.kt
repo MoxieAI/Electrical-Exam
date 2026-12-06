@@ -34,10 +34,13 @@ import com.aether.launcher.ui.theme.ChromeMaterial
 import com.aether.launcher.ui.theme.LocalIconLook
 import com.aether.launcher.ui.theme.LocalShine
 import com.aether.launcher.ui.theme.MaterialFill
+import com.aether.launcher.ui.theme.radialBrush
+import com.aether.launcher.ui.theme.roundSafe
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import com.aether.launcher.ui.theme.hsv
 
 /** The app drawn in the current material, filling its parent. Animates from the shared clock. */
 @Composable
@@ -62,7 +65,7 @@ fun ChromeTile(app: AppInfo, material: ChromeMaterial, phase: Float, modifier: M
 fun rimColor(material: ChromeMaterial, accent: Color, t: Float, phase: Float): Color {
     if (material.iridescent) {
         val hue = ((t * 40f + phase * 50f) % 360f + 360f) % 360f
-        return Color.hsv(hue, 0.55f, 1f)
+        return hsv(hue, 0.55f, 1f)
     }
     return material.rim ?: accent
 }
@@ -109,7 +112,7 @@ fun DrawScope.drawChromeTile(
             for (i in widths.indices) drawPath(path, rim, style = Stroke(width = widths[i].dp.toPx()), alpha = alphas[i] * pulse)
         } else {
             drawCircle(
-                Brush.radialGradient(listOf(rim.copy(alpha = 0.32f * pulse), Color.Transparent), center = center, radius = w * 0.62f),
+                radialBrush(listOf(rim.copy(alpha = 0.32f * pulse), Color.Transparent), center = center, radius = w * 0.62f),
                 radius = w * 0.62f,
             )
         }
@@ -138,12 +141,12 @@ fun DrawScope.drawChromeTile(
         inset(grow) {
             val gw = size.width
             val gh = size.height
-            val dstSize = IntSize(gw.roundToInt(), gh.roundToInt())
+            val dstSize = IntSize(gw.roundSafe(), gh.roundSafe())
             if (material.fill != MaterialFill.LASER) {
                 // Drop shadow gives the metal some thickness.
                 drawImage(
                     glyph,
-                    dstOffset = IntOffset(0, (if (path == null) 3f else 1.5f).dp.toPx().roundToInt()),
+                    dstOffset = IntOffset(0, (if (path == null) 3f else 1.5f).dp.toPx().roundSafe()),
                     dstSize = dstSize,
                     colorFilter = ColorFilter.tint(Color.Black.copy(alpha = 0.6f)),
                     filterQuality = FilterQuality.Medium,
@@ -159,8 +162,8 @@ fun DrawScope.drawChromeTile(
         val inset = w * 0.17f + grow
         drawImage(
             app.icon,
-            dstOffset = IntOffset(inset.roundToInt(), inset.roundToInt()),
-            dstSize = IntSize((w - inset * 2).roundToInt(), (h - inset * 2).roundToInt()),
+            dstOffset = IntOffset(inset.roundSafe(), inset.roundSafe()),
+            dstSize = IntSize((w - inset * 2).roundSafe(), (h - inset * 2).roundSafe()),
             filterQuality = FilterQuality.Medium,
         )
     }
@@ -291,10 +294,10 @@ private fun dripBrush(material: ChromeMaterial, x: Float, halfWidth: Float) = Br
 /** Static preview swatch of a material, for the settings chips. */
 fun DrawScope.drawMaterialSwatch(material: ChromeMaterial) {
     val fill = when (material.fill) {
-        MaterialFill.RGB -> Brush.sweepGradient(List(7) { Color.hsv((it * 60f) % 360f, 0.85f, 1f) })
-        MaterialFill.GALAXY -> Brush.radialGradient(listOf(Color(0xFFFFC2F0), Color(0xFFB04DFF), Color(0xFF0B0626)))
+        MaterialFill.RGB -> Brush.sweepGradient(List(7) { hsv((it * 60f) % 360f, 0.85f, 1f) })
+        MaterialFill.GALAXY -> radialBrush(listOf(Color(0xFFFFC2F0), Color(0xFFB04DFF), Color(0xFF0B0626)))
         MaterialFill.PLASMA -> Brush.linearGradient(listOf(Color(0xFF7DF9FF), Color(0xFFB04DFF), Color(0xFFFF3DA8)))
-        MaterialFill.LAVA -> Brush.radialGradient(listOf(Color(0xFFFFF0A0), Color(0xFFFF8A1A), Color(0xFF3A0802)))
+        MaterialFill.LAVA -> radialBrush(listOf(Color(0xFFFFF0A0), Color(0xFFFF8A1A), Color(0xFF3A0802)))
         else -> Brush.verticalGradient(material.ramp.map { it.second })
     }
     drawCircle(fill, radius = size.minDimension / 2f)

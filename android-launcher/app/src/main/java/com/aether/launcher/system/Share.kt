@@ -23,6 +23,7 @@ import com.aether.launcher.ui.theme.IconLook
 import com.aether.launcher.ui.theme.Materials
 import com.aether.launcher.ui.theme.Palette
 import com.aether.launcher.ui.theme.paletteFor
+import com.aether.launcher.ui.theme.radialBrush
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
@@ -109,8 +110,8 @@ object Share {
         val bmp = Bitmap.createBitmap((W * scale).toInt(), (H * scale).toInt(), Bitmap.Config.ARGB_8888)
         OffScreen.draw(bmp, scale) {
             drawRect(Brush.verticalGradient(listOf(p.skyTop, p.skyBottom)))
-            drawRect(Brush.radialGradient(listOf(p.glow1.copy(alpha = 0.5f), Color.Transparent), center = Offset(size.width * 0.15f, size.height * 0.2f), radius = size.maxDimension * 0.7f))
-            drawRect(Brush.radialGradient(listOf(p.glow3.copy(alpha = 0.4f), Color.Transparent), center = Offset(size.width, size.height), radius = size.maxDimension * 0.7f))
+            drawRect(radialBrush(listOf(p.glow1.copy(alpha = 0.5f), Color.Transparent), center = Offset(size.width * 0.15f, size.height * 0.2f), radius = size.maxDimension * 0.7f))
+            drawRect(radialBrush(listOf(p.glow3.copy(alpha = 0.4f), Color.Transparent), center = Offset(size.width, size.height), radius = size.maxDimension * 0.7f))
             block()
         }
         return bmp

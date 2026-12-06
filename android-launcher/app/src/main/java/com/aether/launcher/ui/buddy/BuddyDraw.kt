@@ -22,12 +22,14 @@ import com.aether.launcher.data.BuddySpecies
 import com.aether.launcher.data.Fit
 import com.aether.launcher.data.Sky
 import com.aether.launcher.ui.theme.ChromeMaterial
+import com.aether.launcher.ui.theme.radialBrush
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
 import kotlin.math.sqrt
+import com.aether.launcher.ui.theme.hsv
 
 /** Which buddy, how it's drawn, and the phone signals some of them show. */
 internal data class BuddyLook(
@@ -90,12 +92,12 @@ internal fun DrawScope.drawBuddy(
     val far = 1f / (1f + height / (110f * d))
     val shadowW = r * 2.6f * sx * far
     drawOval(
-        Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.5f * far), Color.Transparent), center = Offset(cx, h + (s.ground - s.y).coerceAtLeast(0f)), radius = shadowW / 2f),
+        radialBrush(listOf(Color.Black.copy(alpha = 0.5f * far), Color.Transparent), center = Offset(cx, h + (s.ground - s.y).coerceAtLeast(0f)), radius = shadowW / 2f),
         topLeft = Offset(cx - shadowW / 2f, h + (s.ground - s.y).coerceAtLeast(0f) - 4f * d),
         size = Size(shadowW, 8f * d),
     )
 
-    val rim = spec.rim ?: if (spec.rainbowRim) Color.hsv((t * 60f) % 360f, 0.6f, 1f) else (metal?.rim ?: accent)
+    val rim = spec.rim ?: if (spec.rainbowRim) hsv((t * 60f) % 360f, 0.6f, 1f) else (metal?.rim ?: accent)
     val pen = Pen(this, art, t, tilt, rim, look.shiny)
     val c = Offset(cx, h - r)
     val sway = sin(t * 1.7f) * r * 0.16f - s.facing * (if (s.mode == Mode.HOP) r * 0.12f else 0f)
@@ -107,7 +109,7 @@ internal fun DrawScope.drawBuddy(
 
     if (art == BuddyArt.HOLO) drawHoloCard(cx, h - hover, r, t, tilt)
     if (look.stage >= 3 && art != BuddyArt.SHADOW) {
-        drawCircle(Brush.radialGradient(listOf(rim.copy(alpha = 0.35f), Color.Transparent), center = Offset(cx, h - r - hover), radius = r * 2.2f), radius = r * 2.2f, center = Offset(cx, h - r - hover))
+        drawCircle(radialBrush(listOf(rim.copy(alpha = 0.35f), Color.Transparent), center = Offset(cx, h - r - hover), radius = r * 2.2f), radius = r * 2.2f, center = Offset(cx, h - r - hover))
     }
 
     val roll = if (spec.rolls && !s.x.isNaN()) (s.x / r) * 57.3f else 0f
@@ -181,7 +183,7 @@ internal fun DrawScope.drawBuddy(
         }
         if (look.shiny && art != BuddyArt.SHADOW) {
             val q = (t * 0.5f) % 1f
-            drawSparkle(Offset(cx - r * 1.1f + q * r * 2.2f, h - r * 2.4f), 3.4f * d, Color.hsv((t * 90f) % 360f, 0.5f, 1f), sin(q * PI.toFloat()))
+            drawSparkle(Offset(cx - r * 1.1f + q * r * 2.2f, h - r * 2.4f), 3.4f * d, hsv((t * 90f) % 360f, 0.5f, 1f), sin(q * PI.toFloat()))
         }
     }
 
@@ -357,7 +359,7 @@ private fun DrawScope.drawFace(s: BuddyState, d: Float, r: Float, t: Float, napp
         // A silhouette: only the eyes glow.
         if (!napping) for (side in listOf(-1f, 1f)) {
             val ec = Offset(side * eyeDx, eyeY)
-            drawCircle(Brush.radialGradient(listOf(ink.copy(alpha = 0.6f), Color.Transparent), center = ec, radius = r * 0.4f), radius = r * 0.4f, center = ec)
+            drawCircle(radialBrush(listOf(ink.copy(alpha = 0.6f), Color.Transparent), center = ec, radius = r * 0.4f), radius = r * 0.4f, center = ec)
             drawOval(Color.White, topLeft = Offset(ec.x - r * 0.12f, ec.y - r * 0.16f * (if (blinking) 0.15f else 1f)), size = Size(r * 0.24f, r * 0.32f * (if (blinking) 0.15f else 1f)))
         }
         return
@@ -480,7 +482,7 @@ private fun DrawScope.drawBolt(c: Offset, r: Float, t: Float) {
         moveTo(c.x + r * 0.15f, c.y - r); lineTo(c.x - r * 0.45f, c.y + r * 0.1f); lineTo(c.x - r * 0.02f, c.y + r * 0.1f)
         lineTo(c.x - r * 0.2f, c.y + r); lineTo(c.x + r * 0.45f, c.y - r * 0.15f); lineTo(c.x + r * 0.02f, c.y - r * 0.15f); close()
     }
-    drawCircle(Brush.radialGradient(listOf(Color(0xFF5CFF8A).copy(alpha = 0.4f * a), Color.Transparent), center = c, radius = r * 2f), radius = r * 2f, center = c)
+    drawCircle(radialBrush(listOf(Color(0xFF5CFF8A).copy(alpha = 0.4f * a), Color.Transparent), center = c, radius = r * 2f), radius = r * 2f, center = c)
     drawPath(p, Color(0xFF5CFF8A), alpha = a)
 }
 
@@ -523,7 +525,7 @@ private fun DrawScope.drawChargeDrip(t: Float, feet: Offset, rx: Float, ry: Floa
         val x = feet.x + side * (rx * 1.04f) * cos(angle * 0.8f).coerceAtLeast(0.25f)
         val y = feet.y - ry + ry * sin(angle.coerceAtMost(PI.toFloat() / 2f))
         val rr = 2.3f * d * (0.7f + k * 0.5f)
-        drawCircle(Brush.radialGradient(listOf(m.light, m.mid, m.dark), center = Offset(x - rr * 0.3f, y - rr * 0.3f), radius = rr * 1.4f), radius = rr, center = Offset(x, y))
+        drawCircle(radialBrush(listOf(m.light, m.mid, m.dark), center = Offset(x - rr * 0.3f, y - rr * 0.3f), radius = rr * 1.4f), radius = rr, center = Offset(x, y))
     } else {
         val k = (q - 0.75f) / 0.25f
         val x = feet.x + side * rx * 1.05f

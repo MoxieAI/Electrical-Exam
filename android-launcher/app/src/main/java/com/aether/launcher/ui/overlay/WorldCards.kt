@@ -65,6 +65,7 @@ import com.aether.launcher.ui.fx.rangoli
 import com.aether.launcher.ui.fx.redLantern
 import com.aether.launcher.ui.fx.xmasTree
 import com.aether.launcher.ui.theme.paletteFor
+import com.aether.launcher.ui.theme.radialBrush
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -111,7 +112,7 @@ private fun DrawScope.drawEmblem(preset: Preset, t: Float, accent: Color, glow1:
     val px = 1.dp.toPx()
     when (preset) {
         Preset.WIZARD -> {
-            drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.45f), Color.Transparent), c, r * 1.6f), r * 1.6f, c)
+            drawCircle(radialBrush(listOf(accent.copy(alpha = 0.45f), Color.Transparent), c, r * 1.6f), r * 1.6f, c)
             rotate(t * 24f, c) {
                 drawCircle(accent, r, c, alpha = 0.9f, style = Stroke(1.4f * px))
                 drawCircle(accent, r * 0.72f, c, alpha = 0.6f, style = Stroke(px))
@@ -206,7 +207,7 @@ private fun DrawScope.drawEmblem(preset: Preset, t: Float, accent: Color, glow1:
         }
         Preset.GOTH -> {
             val moon = Offset(c.x + r * 0.6f, c.y - r * 0.2f)
-            drawCircle(Brush.radialGradient(listOf(Color(0xFFEDE7F6), Color(0xFFB9A6D8)), moon, r * 0.75f), r * 0.75f, moon)
+            drawCircle(radialBrush(listOf(Color(0xFFEDE7F6), Color(0xFFB9A6D8)), moon, r * 0.75f), r * 0.75f, moon)
             for (i in 0 until 3) {
                 val ph = (t * 0.18f + i * 0.33f) % 1f
                 val x = size.width * (1.1f - ph * 1.2f)

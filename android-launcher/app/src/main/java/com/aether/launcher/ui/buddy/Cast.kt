@@ -19,6 +19,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import com.aether.launcher.ui.theme.hsv
 
 /**
  * The cast. Every buddy is one of five shared skeletons (the Blueprint's trick for making 87
@@ -277,7 +278,7 @@ private fun buildSpec(species: BuddySpecies): Spec = when (species) {
         front = {
             if (freeStyle) scope.drawPath(
                 body,
-                androidx.compose.ui.graphics.Brush.sweepGradient(List(7) { Color.hsv((t * 80f + it * 60f) % 360f, 0.6f, 1f) }, center = c),
+                androidx.compose.ui.graphics.Brush.sweepGradient(List(7) { hsv((t * 80f + it * 60f) % 360f, 0.6f, 1f) }, center = c),
                 style = androidx.compose.ui.graphics.drawscope.Stroke(2f * d),
             )
             val q = cycle(t, 2.2f)
@@ -356,11 +357,11 @@ private fun buildSpec(species: BuddySpecies): Spec = when (species) {
             }
             for (i in 0 until 6) {
                 val tw = sin(t * 5f + i * 1.7f)
-                if (tw > 0.4f) light(-0.6f + hash(i * 7) * 1.2f, -0.7f + hash(i * 3) * 1.3f, 0.06f, Color.hsv((i * 60f + t * 40f) % 360f, 0.5f, 1f), tw)
+                if (tw > 0.4f) light(-0.6f + hash(i * 7) * 1.2f, -0.7f + hash(i * 3) * 1.3f, 0.06f, hsv((i * 60f + t * 40f) % 360f, 0.5f, 1f), tw)
             }
             if (playing) for (i in 0 until 5) {
                 val a = spin * 2f + i * 1.25f
-                light(cos(a) * 2.2f, sin(a) * 0.6f - 0.6f, 0.1f, Color.hsv((i * 72f) % 360f, 0.7f, 1f), 0.7f)
+                light(cos(a) * 2.2f, sin(a) * 0.6f - 0.6f, 0.1f, hsv((i * 72f) % 360f, 0.7f, 1f), 0.7f)
             }
         },
     )
@@ -466,7 +467,7 @@ private fun buildSpec(species: BuddySpecies): Spec = when (species) {
             }
             for (i in 0 until 5) {
                 val q = cycle(t + i * 0.3f, 1.5f)
-                light(-0.8f - q * 1.6f, 0.3f + sin(q * 8f + i) * 0.3f, 0.05f, Color.hsv((i * 70f + t * 60f) % 360f, 0.5f, 1f), 1f - q)
+                light(-0.8f - q * 1.6f, 0.3f + sin(q * 8f + i) * 0.3f, 0.05f, hsv((i * 70f + t * 60f) % 360f, 0.5f, 1f), 1f - q)
             }
         },
         front = { curve(-0.1f, -0.9f, -0.3f, -1.4f, -0.45f, -1.35f, Black, 0.8f); curve(0.1f, -0.9f, 0.3f, -1.4f, 0.45f, -1.35f, Black, 0.8f) },
@@ -579,7 +580,7 @@ private fun buildSpec(species: BuddySpecies): Spec = when (species) {
                 val rr = 0.45f + hash(i) * 0.3f
                 val x = cos(a) * rr
                 val y = sin(a) * rr
-                if (y > -0.35f || abs(x) > 0.45f) line(x, y, x + 0.12f, y + 0.06f, Color.hsv(i * 47f % 360f, 0.7f, 1f), 1.6f)
+                if (y > -0.35f || abs(x) > 0.45f) line(x, y, x + 0.12f, y + 0.06f, hsv(i * 47f % 360f, 0.7f, 1f), 1.6f)
             }
         },
     )
@@ -653,7 +654,7 @@ private fun buildSpec(species: BuddySpecies): Spec = when (species) {
         front = {
             if (freeStyle) scope.drawPath(
                 body,
-                androidx.compose.ui.graphics.Brush.sweepGradient(List(8) { Color.hsv((t * 40f + it * 45f) % 360f, 0.35f, 1f) }, center = c),
+                androidx.compose.ui.graphics.Brush.sweepGradient(List(8) { hsv((t * 40f + it * 45f) % 360f, 0.35f, 1f) }, center = c),
                 alpha = 0.45f,
             )
             pen.stroke(circlePath(0f, 0f, 0.42f), Color(0xFFB0B7C0), 1.2f * d)
@@ -1018,8 +1019,8 @@ private fun buildSpec(species: BuddySpecies): Spec = when (species) {
     PRISM -> Spec(
         Skeleton.CRITTER, Color(0xFFF5F2FF), Round, metal = Materials.Pearl, mirror = true, feet = Gold, face = Offset(0.2f, -0.2f), hat = Offset(0f, -1.2f),
         behind = {
-            for (i in 0 until 5) curve(-0.3f + i * 0.05f, -1f, -1f - i * 0.1f, -0.9f, -1.3f - i * 0.05f, 0f + i * 0.1f, Color.hsv(i * 60f, 0.6f, 1f), 2f)
-            if (unread == 0 && happy) for (i in 0 until 6) pen.stroke(path { m(-2.2f + i * 0.1f, 0.8f); q(0f, -3.2f + i * 0.15f, 2.2f - i * 0.1f, 0.8f) }, Color.hsv(i * 55f, 0.7f, 1f), 1.6f * d, 0.8f)
+            for (i in 0 until 5) curve(-0.3f + i * 0.05f, -1f, -1f - i * 0.1f, -0.9f, -1.3f - i * 0.05f, 0f + i * 0.1f, hsv(i * 60f, 0.6f, 1f), 2f)
+            if (unread == 0 && happy) for (i in 0 until 6) pen.stroke(path { m(-2.2f + i * 0.1f, 0.8f); q(0f, -3.2f + i * 0.15f, 2.2f - i * 0.1f, 0.8f) }, hsv(i * 55f, 0.7f, 1f), 1.6f * d, 0.8f)
         },
         front = {
             poly(Gold, 0.45f, -1.0f, 0.95f, -1.95f, 0.75f, -0.9f, metal = true)

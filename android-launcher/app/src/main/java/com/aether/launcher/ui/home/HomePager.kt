@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.ui.geometry.Rect
 import com.aether.launcher.data.PageFx
+import com.aether.launcher.ui.theme.roundSafe
 import kotlin.math.PI
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -115,7 +116,7 @@ class HomePager(private val scope: CoroutineScope) {
             val target = when {
                 velocity > 900f -> floor(v).toInt() + 1
                 velocity < -900f -> ceil(v).toInt() - 1
-                else -> v.roundToInt()
+                else -> v.roundSafe()
             }
             animateTo(target.coerceIn(0, layers), velocity / widthPx)
         }
@@ -386,7 +387,7 @@ fun SwipeOpenEdge(pager: HomePager, app: AppInfo?, iconMaterial: ChromeMaterial?
                         if (iconMaterial != null) {
                             drawChromeTile(app, iconMaterial, t, tilt.value, 0f, glow = ready)
                         } else {
-                            drawImage(app.icon, dstSize = IntSize(iconSize.roundToInt(), iconSize.roundToInt()), filterQuality = FilterQuality.Medium)
+                            drawImage(app.icon, dstSize = IntSize(iconSize.roundSafe(), iconSize.roundSafe()), filterQuality = FilterQuality.Medium)
                         }
                     }
                 }

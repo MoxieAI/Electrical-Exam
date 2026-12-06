@@ -83,6 +83,7 @@ import com.aether.launcher.system.Ringer
 import com.aether.launcher.ui.components.Glyph
 import com.aether.launcher.ui.components.GlyphType
 import com.aether.launcher.ui.motion.LocalAnimTime
+import com.aether.launcher.ui.theme.radialBrush
 import com.aether.launcher.ui.theme.themed
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -186,7 +187,7 @@ fun ControlCenter(
                     // The world's accent glowing in from the top right, where the pull came from.
                     val k = 0.22f + 0.05f * sin(time.value * 0.8f)
                     drawCircle(
-                        Brush.radialGradient(listOf(accent.copy(alpha = k), Color.Transparent), center = Offset(size.width * 0.85f, 0f), radius = size.width * 0.9f),
+                        radialBrush(listOf(accent.copy(alpha = k), Color.Transparent), center = Offset(size.width * 0.85f, 0f), radius = size.width * 0.9f),
                         radius = size.width * 0.9f, center = Offset(size.width * 0.85f, 0f),
                     )
                 }

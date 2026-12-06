@@ -64,6 +64,8 @@ import com.aether.launcher.ui.fx.LocalTouchFx
 import com.aether.launcher.ui.motion.LocalAnimTime
 import com.aether.launcher.ui.theme.LocalIconLook
 import com.aether.launcher.ui.theme.LocalTextFamily
+import com.aether.launcher.ui.theme.radialBrush
+import com.aether.launcher.ui.theme.roundSafe
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -167,7 +169,7 @@ fun OrbitDrawer(
     val fx = LocalTouchFx.current
     val family = LocalTextFamily.current
     val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    val front by remember(apps) { derivedStateOf { state.position.roundToInt().coerceIn(0, (apps.size - 1).coerceAtLeast(0)) } }
+    val front by remember(apps) { derivedStateOf { state.position.roundSafe().coerceIn(0, (apps.size - 1).coerceAtLeast(0)) } }
     // How many apps share the ring at once.
     val slots = 12
 
@@ -240,7 +242,7 @@ fun OrbitDrawer(
             val shown = appear().coerceIn(0f, 1f)
             // The core and the ring it lights.
             drawCircle(
-                Brush.radialGradient(listOf(Color.White.copy(alpha = 0.9f * shown), accent.copy(alpha = 0.45f * shown), Color.Transparent), center = center, radius = tile * 1.1f),
+                radialBrush(listOf(Color.White.copy(alpha = 0.9f * shown), accent.copy(alpha = 0.45f * shown), Color.Transparent), center = center, radius = tile * 1.1f),
                 radius = tile * 1.1f, center = center,
             )
             drawOval(accent, topLeft = center - Offset(rx, ry), size = Size(rx * 2f, ry * 2f), alpha = 0.35f * shown, style = Stroke(1.5f * density.density))
@@ -261,7 +263,7 @@ fun OrbitDrawer(
                         if (mat != null) {
                             withSize(box) { drawChromeTile(app, mat, t, Offset.Zero, i * 1.3f, glow = depth > 0.9f, living = look.living, shape = look.shape) }
                         } else {
-                            drawImage(app.icon, dstSize = IntSize(tile.roundToInt(), tile.roundToInt()), filterQuality = FilterQuality.Medium)
+                            drawImage(app.icon, dstSize = IntSize(tile.roundSafe(), tile.roundSafe()), filterQuality = FilterQuality.Medium)
                         }
                     }
                 }
@@ -277,7 +279,7 @@ fun OrbitDrawer(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset { IntOffset(0, (center.y + ry + tile * 1.05f).roundToInt()) }
+                    .offset { IntOffset(0, (center.y + ry + tile * 1.05f).roundSafe()) }
                     .padding(horizontal = 24.dp)
                     .graphicsLayer { alpha = appear().coerceIn(0f, 1f) },
             )

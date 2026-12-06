@@ -1,5 +1,6 @@
 package com.aether.launcher.data
 
+import com.aether.launcher.ui.theme.roundSafe
 import kotlin.math.roundToInt
 
 /**
@@ -105,7 +106,7 @@ object SetupCode {
     private fun v4Fields(s: LauncherSettings) = intArrayOf(
         s.material.ordinal, s.theme.ordinal, s.iconMotion.ordinal, s.touchFx.ordinal,
         s.clockFont.ordinal, s.textFont.ordinal, s.clockStyle.ordinal, s.screenFx.ordinal,
-        s.iconShape.ordinal, s.labelStyle.ordinal, s.labelSize.coerceIn(0, 2), (s.mood.coerceIn(0f, 1f) * MOOD_STEPS).roundToInt(),
+        s.iconShape.ordinal, s.labelStyle.ordinal, s.labelSize.coerceIn(0, 2), (s.mood.coerceIn(0f, 1f) * MOOD_STEPS).roundSafe(),
         s.clickPack.ordinal, s.dockStyle.ordinal, s.buddySpecies.ordinal, s.buddyArt.ordinal,
         s.personality.ordinal, s.freedom.ordinal, (s.crew2?.ordinal ?: -1) + 1, (s.crew3?.ordinal ?: -1) + 1, s.voice.ordinal,
     )
@@ -264,7 +265,7 @@ object SetupCode {
         val fields = intArrayOf(
             s.material.ordinal, s.theme.ordinal, s.iconMotion.ordinal, s.touchFx.ordinal,
             s.clockFont.ordinal, s.textFont.ordinal, s.clockStyle.ordinal, s.screenFx.ordinal,
-            s.iconShape.ordinal, s.labelStyle.ordinal, s.labelSize.coerceIn(0, 2), (s.mood.coerceIn(0f, 1f) * MOOD_STEPS).roundToInt(),
+            s.iconShape.ordinal, s.labelStyle.ordinal, s.labelSize.coerceIn(0, 2), (s.mood.coerceIn(0f, 1f) * MOOD_STEPS).roundSafe(),
             s.clickPack.ordinal, s.dockStyle.ordinal, s.buddySpecies.ordinal.coerceAtMost(63), s.buddyArt.ordinal.coerceAtMost(15),
         )
         fields.forEachIndexed { i, v -> put(v.toLong(), V3_WIDTHS[i]) }

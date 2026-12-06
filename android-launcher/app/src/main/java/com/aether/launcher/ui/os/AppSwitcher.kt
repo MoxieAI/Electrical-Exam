@@ -77,6 +77,7 @@ import com.aether.launcher.ui.components.Glyph
 import com.aether.launcher.ui.components.GlyphType
 import com.aether.launcher.ui.motion.LocalAnimTime
 import com.aether.launcher.ui.overlay.timeAgo
+import com.aether.launcher.ui.theme.radialBrush
 import com.aether.launcher.ui.theme.themed
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -117,7 +118,7 @@ fun AppSwitcher(
                     drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.82f), Color.Black.copy(alpha = 0.92f))))
                     val k = 0.18f + 0.05f * sin(time.value * 0.9f)
                     drawCircle(
-                        Brush.radialGradient(listOf(accent.copy(alpha = k), Color.Transparent), center = Offset(size.width / 2f, size.height), radius = size.width),
+                        radialBrush(listOf(accent.copy(alpha = k), Color.Transparent), center = Offset(size.width / 2f, size.height), radius = size.width),
                         radius = size.width, center = Offset(size.width / 2f, size.height),
                     )
                 }
@@ -302,7 +303,7 @@ private fun Card(
                     }
                     val glowC = Offset(size.width / 2f, size.height * 0.38f)
                     val pulse = 0.3f + 0.08f * sin(time.value * 1.6f + index)
-                    drawCircle(Brush.radialGradient(listOf(c.copy(alpha = pulse), Color.Transparent), center = glowC, radius = size.width * 0.5f), size.width * 0.5f, glowC)
+                    drawCircle(radialBrush(listOf(c.copy(alpha = pulse), Color.Transparent), center = glowC, radius = size.width * 0.5f), size.width * 0.5f, glowC)
                     drawRoundRect(Color.White.copy(alpha = 0.22f), cornerRadius = CornerRadius(26f * d), style = Stroke(1f * d))
                 },
             contentAlignment = Alignment.Center,

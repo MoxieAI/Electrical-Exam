@@ -1,5 +1,7 @@
 package com.aether.launcher.ui.overlay
 
+import com.aether.launcher.ui.theme.radialBrush
+import com.aether.launcher.ui.theme.roundSafe
 import com.aether.launcher.ui.theme.themed
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -70,6 +72,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import com.aether.launcher.ui.theme.clampTo
 
 /** [page] is the home page the icon sits on (0 = main), or null when it came from the drawer or dock. */
 data class QuickTarget(val app: AppInfo, val bounds: Rect, val page: Int? = null)
@@ -166,7 +169,7 @@ fun QuickActionsOverlay(
         // The pressed icon, lifted above the scrim.
         Box(
             Modifier
-                .offset { IntOffset(b.left.roundToInt(), b.top.roundToInt()) }
+                .offset { IntOffset(b.left.roundSafe(), b.top.roundSafe()) }
                 .size(with(density) { b.width.toDp() }, with(density) { b.height.toDp() })
                 .graphicsLayer {
                     val lift = easeOutBack(progress.value.coerceIn(0f, 1f))
@@ -176,7 +179,7 @@ fun QuickActionsOverlay(
                 .drawBehind {
                     val r = size.minDimension * 0.85f
                     drawCircle(
-                        Brush.radialGradient(listOf(app.accent.copy(alpha = 0.55f), Color.Transparent), radius = r),
+                        radialBrush(listOf(app.accent.copy(alpha = 0.55f), Color.Transparent), radius = r),
                         radius = r,
                         alpha = progress.value.coerceIn(0f, 1f),
                     )
@@ -199,8 +202,8 @@ fun QuickActionsOverlay(
                         val half = BUBBLE_COLUMN_DP.dp.roundToPx() / 2
                         val bubbleHalf = BUBBLE_DP.dp.roundToPx() / 2
                         IntOffset(
-                            (mix(origin.x, point.x, e)).roundToInt() - half,
-                            (mix(origin.y, point.y, e)).roundToInt() - bubbleHalf,
+                            (mix(origin.x, point.x, e)).roundSafe() - half,
+                            (mix(origin.y, point.y, e)).roundSafe() - bubbleHalf,
                         )
                     }
                     .width(BUBBLE_COLUMN_DP.dp)
@@ -268,7 +271,7 @@ private fun arcLayout(bounds: Rect, n: Int, width: Float, height: Float, density
     val margin = (BUBBLE_COLUMN_DP / 2f + 2f) * d
     val spacing = min(74f * d, if (n <= 1) 0f else (width - 2f * margin) / (n - 1))
     val half = spacing * (n - 1) / 2f
-    val rowCenter = c.x.coerceIn(margin + half, width - margin - half)
+    val rowCenter = c.x.clampTo(margin + half, width - margin - half)
     val lift = 104f * d
     val bend = 26f * d
     val dir = if (above) -1f else 1f
@@ -278,7 +281,7 @@ private fun arcLayout(bounds: Rect, n: Int, width: Float, height: Float, density
         val x = rowCenter - half + spacing * i
         val u = if (half > 0f) (x - rowCenter) / half else 0f
         val y = c.y + dir * (lift - bend * u * u + if (zig && i % 2 == 1) 74f * d else 0f)
-        Offset(x, y.coerceIn(margin + 24f * d, height - margin - 24f * d))
+        Offset(x, y.clampTo(margin + 24f * d, height - margin - 24f * d))
     }
     val bubbleHalf = BUBBLE_DP / 2f * d
     val edgeY = if (above) points.minOf { it.y } - bubbleHalf else points.maxOf { it.y } + bubbleHalf + 22f * d
@@ -291,8 +294,8 @@ private fun AnchoredBox(anchorX: Float, anchorY: Float, above: Boolean, content:
     Layout(content, Modifier.fillMaxSize()) { measurables, constraints ->
         val placeable = measurables.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
         layout(constraints.maxWidth, constraints.maxHeight) {
-            val x = (anchorX - placeable.width / 2f).roundToInt().coerceIn(0, max(0, constraints.maxWidth - placeable.width))
-            val y = (if (above) anchorY - placeable.height else anchorY).roundToInt()
+            val x = (anchorX - placeable.width / 2f).roundSafe().coerceIn(0, max(0, constraints.maxWidth - placeable.width))
+            val y = (if (above) anchorY - placeable.height else anchorY).roundSafe()
                 .coerceIn(0, max(0, constraints.maxHeight - placeable.height))
             placeable.place(x, y)
         }

@@ -24,7 +24,9 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import com.aether.launcher.data.BuddyArt
 import com.aether.launcher.ui.theme.ChromeMaterial
+import com.aether.launcher.ui.theme.radialBrush
 import kotlin.math.sin
+import com.aether.launcher.ui.theme.hsv
 
 /**
  * Every buddy part is drawn through a [Pen], and the pen decides what "fill this shape in
@@ -114,7 +116,7 @@ internal class Pen(
                 )
                 if (body) {
                     drawOval(
-                        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.85f), Color.White.copy(alpha = 0f)), center = Offset(c.x - r * 0.42f, c.y - r * 0.55f), radius = r * 0.55f),
+                        radialBrush(listOf(Color.White.copy(alpha = 0.85f), Color.White.copy(alpha = 0f)), center = Offset(c.x - r * 0.42f, c.y - r * 0.55f), radius = r * 0.55f),
                         topLeft = Offset(c.x - r * 0.85f, c.y - r * 1.0f), size = Size(r * 0.85f, r * 0.9f), alpha = alpha,
                     )
                     drawCircle(Color.White, radius = r * 0.09f, center = Offset(c.x - r * 0.5f, c.y - r * 0.62f), alpha = alpha)
@@ -198,7 +200,7 @@ internal class Pen(
                 }
             }
             BuddyArt.CLAY -> {
-                drawPath(path, Brush.radialGradient(listOf(lighten(k, 0.35f), k, darken(k, 0.35f)), center = Offset(b.left + b.width * 0.3f, b.top + b.height * 0.25f), radius = b.maxDimension * 1.1f), alpha = a)
+                drawPath(path, radialBrush(listOf(lighten(k, 0.35f), k, darken(k, 0.35f)), center = Offset(b.left + b.width * 0.3f, b.top + b.height * 0.25f), radius = b.maxDimension * 1.1f), alpha = a)
                 if (body) for (i in 0 until 3) {
                     val p = Offset(c.x + r * (0.35f - i * 0.3f), c.y + r * (0.5f - (i % 2) * 0.25f))
                     drawCircle(darken(k, 0.18f), radius = r * 0.12f, center = p, alpha = 0.35f * alpha, style = Stroke(0.8f * d))
@@ -230,7 +232,7 @@ internal class Pen(
             BuddyArt.INFLATED -> {
                 // Puffed: a fat round stroke rounds every corner, then a soft balloon shine.
                 drawPath(path, darken(k, 0.12f), alpha = a, style = Stroke((if (body) 4f else 2.4f) * d, join = StrokeJoin.Round))
-                drawPath(path, Brush.radialGradient(listOf(lighten(k, 0.6f), k, darken(k, 0.18f)), center = Offset(b.left + b.width * 0.32f, b.top + b.height * 0.28f), radius = b.maxDimension * 0.85f), alpha = a)
+                drawPath(path, radialBrush(listOf(lighten(k, 0.6f), k, darken(k, 0.18f)), center = Offset(b.left + b.width * 0.32f, b.top + b.height * 0.28f), radius = b.maxDimension * 0.85f), alpha = a)
                 drawOval(Color.White.copy(alpha = 0.7f * alpha), topLeft = Offset(b.left + b.width * 0.16f, b.top + b.height * 0.12f), size = Size(b.width * 0.32f, b.height * 0.2f))
                 drawCircle(Color.White, radius = b.minDimension * 0.05f, center = Offset(b.left + b.width * 0.66f, b.top + b.height * 0.2f), alpha = 0.8f * alpha)
             }
@@ -317,7 +319,7 @@ internal class Pen(
                 drawPath(path, k, alpha = 0.55f * alpha)
                 clipPath(path) {
                     drawPath(path, k, alpha = 0.9f * alpha, style = Stroke(3.5f * d))
-                    drawOval(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.3f), Color.Transparent), center = Offset(b.center.x, b.bottom), radius = b.width * 0.6f), topLeft = Offset(b.left, b.center.y), size = Size(b.width, b.height / 2f))
+                    drawOval(radialBrush(listOf(Color.Black.copy(alpha = 0.3f), Color.Transparent), center = Offset(b.center.x, b.bottom), radius = b.width * 0.6f), topLeft = Offset(b.left, b.center.y), size = Size(b.width, b.height / 2f))
                 }
                 drawOval(Color.White.copy(alpha = 0.55f * alpha), topLeft = Offset(b.left + b.width * 0.2f, b.top + b.height * 0.12f), size = Size(b.width * 0.26f, b.height * 0.16f))
                 drawCircle(Color.White, radius = b.minDimension * 0.04f, center = Offset(b.left + b.width * 0.7f, b.top + b.height * 0.28f), alpha = 0.9f * alpha)
@@ -382,7 +384,7 @@ internal class Pen(
                 drawPath(path, Terminal.copy(alpha = 0.45f * alpha), style = Stroke(0.8f * d))
             }
             BuddyArt.STAINED_GLASS -> {
-                drawPath(path, Brush.radialGradient(listOf(lighten(k, 0.55f), k, darken(k, 0.25f)), center = b.center, radius = b.maxDimension * 0.7f), alpha = 0.9f * alpha)
+                drawPath(path, radialBrush(listOf(lighten(k, 0.55f), k, darken(k, 0.25f)), center = b.center, radius = b.maxDimension * 0.7f), alpha = 0.9f * alpha)
                 clipPath(path) {
                     scratch.reset()
                     for (i in 0 until 4) {
@@ -490,7 +492,7 @@ internal class Pen(
             }
             else -> {
                 val k = if (shiny) hueShift(color, (t * 50f) % 360f) else color
-                drawCircle(Brush.radialGradient(listOf(k.copy(alpha = 0.55f * alpha), Color.Transparent), center = c, radius = radius * 2.6f), radius = radius * 2.6f, center = c)
+                drawCircle(radialBrush(listOf(k.copy(alpha = 0.55f * alpha), Color.Transparent), center = c, radius = radius * 2.6f), radius = radius * 2.6f, center = c)
                 drawCircle(lerp(k, Color.White, 0.45f), radius, c, alpha = alpha)
             }
         }
@@ -539,8 +541,8 @@ private fun hsv(c: Color): FloatArray {
 
 internal fun hueShift(c: Color, deg: Float): Color {
     val h = hsv(c)
-    if (h[1] < 0.08f) return Color.hsv((deg) % 360f, 0.45f, h[2].coerceAtLeast(0.6f), c.alpha)
-    return Color.hsv((h[0] + deg) % 360f, h[1], h[2], c.alpha)
+    if (h[1] < 0.08f) return hsv((deg) % 360f, 0.45f, h[2].coerceAtLeast(0.6f), c.alpha)
+    return hsv((h[0] + deg) % 360f, h[1], h[2], c.alpha)
 }
 
 private fun desaturate(c: Color, f: Float): Color {
@@ -552,12 +554,12 @@ private fun desaturate(c: Color, f: Float): Color {
 private fun spray(c: Color): Color {
     val h = hsv(c)
     if (h[1] < 0.15f) return if (h[2] > 0.5f) Color(0xFF22E3F5) else Color(0xFFE5249B)
-    return Color.hsv(h[0], (h[1] * 1.5f).coerceAtMost(1f), h[2].coerceAtLeast(0.7f), c.alpha)
+    return hsv(h[0], (h[1] * 1.5f).coerceAtMost(1f), h[2].coerceAtLeast(0.7f), c.alpha)
 }
 
 private fun saturate(c: Color): Color {
     val h = hsv(c)
-    return Color.hsv(h[0], (h[1] * 1.3f).coerceAtMost(1f), h[2].coerceAtLeast(0.55f), c.alpha)
+    return hsv(h[0], (h[1] * 1.3f).coerceAtMost(1f), h[2].coerceAtLeast(0.55f), c.alpha)
 }
 
 /** Old-school flash colors: red, green, yellow, teal, black and skin. */

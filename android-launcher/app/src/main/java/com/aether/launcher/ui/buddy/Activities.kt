@@ -7,6 +7,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import com.aether.launcher.ui.theme.hsv
 
 /*
  * Props for every activity, drawn in body units (center 0,0, radius 1, floor at y = 1) on
@@ -154,7 +155,7 @@ internal fun drawActivityProp(a: Activity, x: Ctx, at: Float) = with(x) {
             }
         }
         Activity.DANCE, Activity.DANCE_OFF -> {
-            egg(0f, 1.06f, 2.4f, 0.26f, Color.hsv((tt * 90f) % 360f, 0.7f, 1f), 0.55f)
+            egg(0f, 1.06f, 2.4f, 0.26f, hsv((tt * 90f) % 360f, 0.7f, 1f), 0.55f)
             notes(1.3f, -1.2f)
         }
         Activity.DJ -> {

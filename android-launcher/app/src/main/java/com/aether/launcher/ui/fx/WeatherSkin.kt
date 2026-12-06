@@ -1,5 +1,7 @@
 package com.aether.launcher.ui.fx
 
+import com.aether.launcher.ui.theme.radialBrush
+import com.aether.launcher.ui.theme.roundSafe
 import com.aether.launcher.ui.theme.themed
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -76,7 +78,7 @@ fun DrawScope.drawWeather(w: WeatherNow, t: Float, seeds: List<FloatArray>) {
                 val y = (s[3] * 0.5f + slide * 0.6f) * height
                 val r = (2.5f + 3f * s[1]) * d
                 drawLine(Color.White.copy(alpha = 0.07f), Offset(x, s[3] * 0.5f * height), Offset(x, y), strokeWidth = r * 0.7f)
-                drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.55f), Color(0x3388CCFF)), center = Offset(x - r * 0.3f, y - r * 0.3f), radius = r * 1.3f), radius = r, center = Offset(x, y))
+                drawCircle(radialBrush(listOf(Color.White.copy(alpha = 0.55f), Color(0x3388CCFF)), center = Offset(x - r * 0.3f, y - r * 0.3f), radius = r * 1.3f), radius = r, center = Offset(x, y))
             }
             if (w.sky == Sky.STORM) {
                 val flash = ((t % 7.3f) - 6.9f).let { if (it in 0f..0.4f) 1f - it / 0.4f else 0f } + ((t % 11.1f) - 10.8f).let { if (it in 0f..0.2f) 1f else 0f } * 0.6f
@@ -96,15 +98,15 @@ fun DrawScope.drawWeather(w: WeatherNow, t: Float, seeds: List<FloatArray>) {
         Sky.FOG -> for (i in 0 until 4) {
             val y = height * (0.2f + i * 0.2f)
             val x = ((t * (8f + i * 3f) * d) % (width * 1.6f)) - width * 0.6f
-            drawOval(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent), center = Offset(x + width * 0.4f, y), radius = width * 0.6f), topLeft = Offset(x - width * 0.2f, y - height * 0.08f), size = Size(width * 1.2f, height * 0.16f))
+            drawOval(radialBrush(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent), center = Offset(x + width * 0.4f, y), radius = width * 0.6f), topLeft = Offset(x - width * 0.2f, y - height * 0.08f), size = Size(width * 1.2f, height * 0.16f))
         }
         Sky.CLOUDY -> for (i in 0 until 3) {
             val x = ((t * (5f + 2f * i) * d + i * width * 0.5f) % (width * 1.8f)) - width * 0.4f
-            drawCircle(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.16f), Color.Transparent), center = Offset(x, height * (0.15f + 0.25f * i)), radius = width * 0.5f), radius = width * 0.5f, center = Offset(x, height * (0.15f + 0.25f * i)))
+            drawCircle(radialBrush(listOf(Color.Black.copy(alpha = 0.16f), Color.Transparent), center = Offset(x, height * (0.15f + 0.25f * i)), radius = width * 0.5f), radius = width * 0.5f, center = Offset(x, height * (0.15f + 0.25f * i)))
         }
         Sky.CLEAR -> if (w.isDay) {
             val c = Offset(width * 0.86f, height * 0.06f)
-            drawCircle(Brush.radialGradient(listOf(Color(0x55FFE9A8), Color.Transparent), center = c, radius = width * 0.55f), radius = width * 0.55f, center = c)
+            drawCircle(radialBrush(listOf(Color(0x55FFE9A8), Color.Transparent), center = c, radius = width * 0.55f), radius = width * 0.55f, center = c)
             for (i in 0 until 5) {
                 // Soft rays fanning down and to the left.
                 val a = 0.35f + i * 0.28f + 0.04f * sin(t * 0.3f + i)
@@ -141,7 +143,7 @@ fun DrawScope.drawWeather(w: WeatherNow, t: Float, seeds: List<FloatArray>) {
 private fun DrawScope.frost(strength: Float) {
     val r = size.minDimension * 0.55f
     for (c in listOf(Offset.Zero, Offset(size.width, 0f), Offset(0f, size.height), Offset(size.width, size.height))) {
-        drawCircle(Brush.radialGradient(listOf(Color(0xFFDFF4FF).copy(alpha = 0.32f * strength), Color(0x10DFF4FF), Color.Transparent), center = c, radius = r), radius = r, center = c)
+        drawCircle(radialBrush(listOf(Color(0xFFDFF4FF).copy(alpha = 0.32f * strength), Color(0x10DFF4FF), Color.Transparent), center = c, radius = r), radius = r, center = c)
     }
     val rnd = Random(5)
     for (i in 0 until 22) {
@@ -170,7 +172,7 @@ fun WeatherChip(weather: WeatherNow?, accent: Color, modifier: Modifier = Modifi
         Spacer(Modifier.width(6.dp))
         val place = weather.place.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
         BasicText(
-            "${weather.tempC.roundToInt()}° · ${weather.sky.label}$place",
+            "${weather.tempC.roundSafe()}° · ${weather.sky.label}$place",
             style = TextStyle(color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, fontWeight = FontWeight.Medium).themed,
             maxLines = 1,
         )

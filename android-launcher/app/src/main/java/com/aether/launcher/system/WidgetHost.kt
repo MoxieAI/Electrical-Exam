@@ -111,8 +111,9 @@ class WidgetHost private constructor(context: Context) {
 
     fun move(id: Int, by: Int) {
         val i = ids.indexOf(id)
+        if (i < 0) return
         val j = (i + by).coerceIn(0, ids.lastIndex)
-        if (i < 0 || i == j) return
+        if (i == j) return
         ids.removeAt(i)
         ids.add(j, id)
         save()

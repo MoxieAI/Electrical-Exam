@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import com.aether.launcher.ui.theme.Palette
+import com.aether.launcher.ui.theme.radialBrush
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -54,7 +55,7 @@ internal fun DrawScope.drawArcane(stars: List<Star>, t: Float, p: Palette, shift
     val violet = p.glow1
     val al = 0.42f * a * pulse
     val stroke = 1.4f * d
-    drawCircle(Brush.radialGradient(listOf(violet.copy(alpha = 0.26f * a), Color.Transparent), center = c, radius = r * 1.25f), radius = r * 1.25f, center = c)
+    drawCircle(radialBrush(listOf(violet.copy(alpha = 0.26f * a), Color.Transparent), center = c, radius = r * 1.25f), radius = r * 1.25f, center = c)
     // Outer double ring with runes riding between.
     drawCircle(gold, r, c, alpha = al * 0.35f, style = Stroke(stroke * 5f))
     drawCircle(gold, r, c, alpha = al, style = Stroke(stroke))
@@ -265,7 +266,7 @@ internal fun DrawScope.drawSparkleDream(t: Float, p: Palette, shift: Offset) {
     // The moon.
     val mc = Offset(w * 0.8f, h * 0.13f) + shift * 0.6f
     val mr = 30f * d
-    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF4C9).copy(alpha = 0.45f * a), Color.Transparent), center = mc, radius = mr * 3f), radius = mr * 3f, center = mc)
+    drawCircle(radialBrush(listOf(Color(0xFFFFF4C9).copy(alpha = 0.45f * a), Color.Transparent), center = mc, radius = mr * 3f), radius = mr * 3f, center = mc)
     drawPath(crescentShape(mc, mr), Color(0xFFFFF4C9), alpha = 0.95f * a)
     drawPath(twinklePath(mc + Offset(-mr * 0.9f, mr * 0.7f), mr * 0.35f), Color.White, alpha = (0.5f + 0.5f * sin(t * 3f)) * a)
     // Hearts drifting up.
@@ -297,6 +298,7 @@ internal fun DrawScope.drawSilk(t: Float, p: Palette) {
     val w = size.width
     val h = size.height
     val d = density
+    if (w < 1f || h < 1f) return
     rotate(-26f, pivot = center) {
         val bands = 8
         val bandH = h * 1.6f / bands
@@ -389,7 +391,7 @@ internal fun DrawScope.drawShatter(t: Float, p: Palette, shift: Offset) {
         val pulse = 0.5f + 0.5f * sin(t * 1.6f + ix * 2f)
         drawPath(cracks, p.glow1, alpha = 0.3f * pulse * a, style = Stroke(4f * d, join = StrokeJoin.Round))
         drawPath(cracks, Color.White, alpha = 0.28f * a, style = Stroke(1f * d, join = StrokeJoin.Round))
-        drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.35f * a), Color.Transparent), center = c, radius = 18f * d), radius = 18f * d, center = c)
+        drawCircle(radialBrush(listOf(Color.White.copy(alpha = 0.35f * a), Color.Transparent), center = c, radius = 18f * d), radius = 18f * d, center = c)
     }
     // Barbed wire sagging across.
     val y0 = h * 0.6f
@@ -485,7 +487,7 @@ internal fun DrawScope.drawToon(t: Float, p: Palette) {
             drawPath(ray, p.glow1, alpha = 0.13f * a)
         }
     }
-    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF3B0).copy(alpha = 0.5f * a), Color.Transparent), center = c, radius = w * 0.4f), radius = w * 0.4f, center = c)
+    drawCircle(radialBrush(listOf(Color(0xFFFFF3B0).copy(alpha = 0.5f * a), Color.Transparent), center = c, radius = w * 0.4f), radius = w * 0.4f, center = c)
     // Halftone dots getting bigger toward the bottom.
     val gap = 12f * d
     var y = h * 0.55f
@@ -602,7 +604,7 @@ internal fun DrawScope.drawGothic(t: Float, p: Palette, shift: Offset) {
     val mc = Offset(w * 0.72f, h * 0.15f) + shift * 0.6f
     val mr = 42f * d
     val blood = (0.5f + 0.5f * sin(t * 0.12f)).let { it * it }
-    drawCircle(Brush.radialGradient(listOf(Color(0xFFE8D8FF).copy(alpha = 0.3f * a), Color.Transparent), center = mc, radius = mr * 3.2f), radius = mr * 3.2f, center = mc)
+    drawCircle(radialBrush(listOf(Color(0xFFE8D8FF).copy(alpha = 0.3f * a), Color.Transparent), center = mc, radius = mr * 3.2f), radius = mr * 3.2f, center = mc)
     drawCircle(Color(0xFFF1E9FF), radius = mr, center = mc, alpha = 0.9f * a)
     drawCircle(p.glow2, radius = mr, center = mc, alpha = 0.45f * blood * a)
     for ((o, r) in listOf(Offset(-0.3f, -0.2f) to 0.22f, Offset(0.25f, 0.15f) to 0.16f, Offset(-0.1f, 0.4f) to 0.12f, Offset(0.35f, -0.35f) to 0.09f)) {
@@ -658,7 +660,7 @@ internal fun DrawScope.drawGothicGround(t: Float, p: Palette) {
     for ((i, r) in windows.withIndex()) {
         val flick = 0.55f + 0.45f * sin(t * (5f + i % 3) + i * 1.7f) * sin(t * 1.3f + i)
         drawRect(Color(0xFFFFB45C), topLeft = r.topLeft, size = r.size, alpha = flick.coerceIn(0f, 1f) * 0.8f * a)
-        drawCircle(Brush.radialGradient(listOf(Color(0xFFFFB45C).copy(alpha = 0.3f * a * flick.coerceIn(0f, 1f)), Color.Transparent), center = r.center, radius = 14f * d), radius = 14f * d, center = r.center)
+        drawCircle(radialBrush(listOf(Color(0xFFFFB45C).copy(alpha = 0.3f * a * flick.coerceIn(0f, 1f)), Color.Transparent), center = r.center, radius = 14f * d), radius = 14f * d, center = r.center)
     }
     // Fog.
     for (i in 0 until 7) {
@@ -666,7 +668,7 @@ internal fun DrawScope.drawGothicGround(t: Float, p: Palette) {
         val fy = h * (0.74f + (i % 4) * 0.06f)
         val fr = (110f + (i % 3) * 40f) * d
         drawOval(
-            Brush.radialGradient(listOf(Color(0xFFD8CCE8).copy(alpha = 0.1f * a), Color.Transparent), center = Offset(fx, fy), radius = fr),
+            radialBrush(listOf(Color(0xFFD8CCE8).copy(alpha = 0.1f * a), Color.Transparent), center = Offset(fx, fy), radius = fr),
             topLeft = Offset(fx - fr, fy - fr * 0.4f), size = Size(fr * 2f, fr * 0.8f),
         )
     }

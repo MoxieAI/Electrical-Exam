@@ -1,5 +1,6 @@
 package com.aether.launcher.ui.overlay
 
+import com.aether.launcher.ui.theme.roundSafe
 import com.aether.launcher.ui.theme.themed
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -123,6 +124,7 @@ import com.aether.launcher.ui.theme.paletteFor
 import com.aether.launcher.ui.theme.textFamily
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import com.aether.launcher.ui.theme.clampTo
 
 private val TitleStyle = TextStyle(color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
 private val SectionStyle = TextStyle(color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp)
@@ -670,7 +672,7 @@ fun SettingsSheet(
                     SmallButton("Use my location", accent, onUseLocation)
                     Spacer(Modifier.width(10.dp))
                     BasicText(
-                        weatherNow?.let { "Now: ${it.tempC.roundToInt()}° ${it.sky.label.lowercase()}${if (it.place.isNotBlank()) " in ${it.place}" else ""}" } ?: "Waiting for the forecast",
+                        weatherNow?.let { "Now: ${it.tempC.roundSafe()}° ${it.sky.label.lowercase()}${if (it.place.isNotBlank()) " in ${it.place}" else ""}" } ?: "Waiting for the forecast",
                         style = HintStyle.themed,
                     )
                 }
@@ -1103,9 +1105,9 @@ private fun MoodDial(value: Float, accent: Color, onChange: (Float) -> Unit) {
             // The knob trembles more the closer it is to chaos.
             val shake = sin(time.value * 40f) * current * current * 2.5.dp.toPx()
             val r = 12.dp.toPx()
-            drawCircle(Color.Black.copy(alpha = 0.3f), radius = r + 2.dp.toPx(), center = Offset(x.coerceIn(r, size.width - r) + shake, y + 2.dp.toPx()))
-            drawCircle(Color.White, radius = r, center = Offset(x.coerceIn(r, size.width - r) + shake, y))
-            drawCircle(lerp(calm, chaos, current), radius = r * 0.45f, center = Offset(x.coerceIn(r, size.width - r) + shake, y))
+            drawCircle(Color.Black.copy(alpha = 0.3f), radius = r + 2.dp.toPx(), center = Offset(x.clampTo(r, size.width - r) + shake, y + 2.dp.toPx()))
+            drawCircle(Color.White, radius = r, center = Offset(x.clampTo(r, size.width - r) + shake, y))
+            drawCircle(lerp(calm, chaos, current), radius = r * 0.45f, center = Offset(x.clampTo(r, size.width - r) + shake, y))
         }
         Row(Modifier.fillMaxWidth()) {
             BasicText("Calm", style = HintStyle.themed)
@@ -1127,7 +1129,7 @@ private fun MoodDial(value: Float, accent: Color, onChange: (Float) -> Unit) {
 }
 
 /** Snaps to the steps a setup code can carry, so a shared look matches exactly. */
-private fun snapMood(x: Float): Float = (x.coerceIn(0f, 1f) * SetupCode.MOOD_STEPS).roundToInt() / SetupCode.MOOD_STEPS.toFloat()
+private fun snapMood(x: Float): Float = (x.coerceIn(0f, 1f) * SetupCode.MOOD_STEPS).roundSafe() / SetupCode.MOOD_STEPS.toFloat()
 
 private val VipColors = listOf(0xFFFF4D8D, 0xFF5CFFD0, 0xFFFFC21A, 0xFF8C6CFF, 0xFF4DB8FF, 0xFFFF7A00, 0xFFFFFFFF, 0xFF7CFF4D)
 

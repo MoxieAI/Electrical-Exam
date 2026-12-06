@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import com.aether.launcher.ui.theme.Palette
+import com.aether.launcher.ui.theme.radialBrush
+import com.aether.launcher.ui.theme.roundSafe
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.floor
@@ -114,9 +116,9 @@ internal fun DrawScope.hud(t: Float, p: Palette) {
     val rx = w - 12f * d
     val lines = listOf(
         "SYS OK",
-        "HDG " + ((heading % 360f + 360f) % 360f).roundToInt().toString().padStart(3, '0'),
+        "HDG " + ((heading % 360f + 360f) % 360f).roundSafe().toString().padStart(3, '0'),
         "GRID 34T",
-        "SIG " + (70 + (sin(t * 0.7f) * 20f).roundToInt()) + "%",
+        "SIG " + (70 + (sin(t * 0.7f) * 20f).roundSafe()) + "%",
     )
     for ((i, line) in lines.withIndex()) drawLabel(line, rx, h * 0.42f + i * 14f * d, 9.5f * d, g, 0.6f, HudPaint)
     HudPaint.textAlign = android.graphics.Paint.Align.LEFT
@@ -313,7 +315,7 @@ internal fun DrawScope.batsAndFog(seeds: List<FloatArray>, t: Float, p: Palette)
         val fy = h * (0.8f + (i % 4) * 0.05f)
         val fr = (120f + (i % 3) * 50f) * d
         drawOval(
-            Brush.radialGradient(listOf(Color(0xFFD8CCE8).copy(alpha = 0.13f), Color.Transparent), center = Offset(fx, fy), radius = fr),
+            radialBrush(listOf(Color(0xFFD8CCE8).copy(alpha = 0.13f), Color.Transparent), center = Offset(fx, fy), radius = fr),
             topLeft = Offset(fx - fr, fy - fr * 0.4f), size = Size(fr * 2f, fr * 0.8f),
         )
     }

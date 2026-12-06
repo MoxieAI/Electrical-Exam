@@ -76,6 +76,8 @@ import com.aether.launcher.ui.theme.LocalMelted
 import com.aether.launcher.ui.theme.LocalTextFamily
 import com.aether.launcher.ui.theme.Materials
 import com.aether.launcher.ui.theme.materialFor
+import com.aether.launcher.ui.theme.radialBrush
+import com.aether.launcher.ui.theme.roundSafe
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -83,6 +85,7 @@ import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import com.aether.launcher.ui.theme.hsv
 
 val LabelStyle = TextStyle(
     color = Color.White,
@@ -164,7 +167,7 @@ fun AppIcon(
                     val w = size.width * (0.5f + 0.55f * melt)
                     val h = size.height * 0.2f * melt
                     drawOval(
-                        Brush.radialGradient(
+                        radialBrush(
                             listOf(m.light.copy(alpha = 0.75f), m.mid.copy(alpha = 0.6f), m.dark.copy(alpha = 0.0f)),
                             center = Offset(size.width / 2f, size.height - h / 2f),
                             radius = w / 2f,
@@ -275,7 +278,7 @@ private fun OriginalIcon(app: AppInfo, phase: Float, shape: IconShape, effects: 
             // Adaptive icons are already round-ish; only cut them when asked for a shape.
             val path = if (shape == IconShape.SQUIRCLE || shape == IconShape.NONE) null else tilePath(shape, w, size.height, t)
             if (effects.isNotEmpty()) drawIconFxBehind(effects, path, seed, t, app.accent, null)
-            val dst = IntSize(w.roundToInt(), size.height.roundToInt())
+            val dst = IntSize(w.roundSafe(), size.height.roundSafe())
             if (path != null) {
                 clipPath(path) { drawImage(app.icon, dstSize = dst, filterQuality = FilterQuality.Medium) }
             } else {
@@ -327,7 +330,7 @@ private fun IconLabelText(app: AppInfo, material: ChromeMaterial?, style: IconLa
                     val brush = if (resolved == IconLabel.RAINBOW) {
                         val shift = ((t * 0.3f + phase * 0.05f) % 1f) * size.width
                         Brush.linearGradient(
-                            List(7) { Color.hsv((it * 60f) % 360f, 0.7f, 1f) },
+                            List(7) { hsv((it * 60f) % 360f, 0.7f, 1f) },
                             start = Offset(-shift, 0f), end = Offset(size.width - shift, 0f), tileMode = TileMode.Repeated,
                         )
                     } else {
@@ -448,7 +451,7 @@ private fun GlowRing(color: Color, phase: Float, modifier: Modifier) {
             val r = size.minDimension / 2f
             val pulse = 0.55f + 0.45f * sin(t * 1.8f + phase)
             drawCircle(
-                Brush.radialGradient(
+                radialBrush(
                     listOf(color.copy(alpha = 0.4f * pulse), color.copy(alpha = 0f)),
                     center = center,
                     radius = r * 1.55f,

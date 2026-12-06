@@ -17,11 +17,13 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import com.aether.launcher.ui.motion.LocalAnimTime
 import com.aether.launcher.ui.theme.Palette
+import com.aether.launcher.ui.theme.radialBrush
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
 import kotlin.random.Random
+import com.aether.launcher.ui.theme.hsv
 
 internal class Star(val x: Float, val y: Float, val radius: Float, val phase: Float, val speed: Float, val bright: Float)
 internal class Mote(val x: Float, val y: Float, val size: Float, val speed: Float, val sway: Float)
@@ -113,7 +115,7 @@ fun DrawScope.drawSky(sky: SkyAssets, t: Float, p: Palette, tl: Offset) {
         ) + mid
         val r = w * (0.62f + 0.12f * sin(t * 0.21f + i))
         drawCircle(
-            Brush.radialGradient(listOf(glows[i].copy(alpha = glowAlpha), glows[i].copy(alpha = 0f)), center = c, radius = r),
+            radialBrush(listOf(glows[i].copy(alpha = glowAlpha), glows[i].copy(alpha = 0f)), center = c, radius = r),
             radius = r,
             center = c,
         )
@@ -159,7 +161,7 @@ private fun DrawScope.drawGalaxy(stars: List<Star>, t: Float, p: Palette, shift:
     val c = Offset(size.width * 0.5f, size.height * 0.36f) + shift * 1.5f
     val r = size.width * 0.7f
     val a = p.galaxy
-    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFE6F7).copy(alpha = 0.55f * a), p.glow1.copy(alpha = 0.25f * a), Color.Transparent), center = c, radius = r * 0.55f), radius = r * 0.55f, center = c)
+    drawCircle(radialBrush(listOf(Color(0xFFFFE6F7).copy(alpha = 0.55f * a), p.glow1.copy(alpha = 0.25f * a), Color.Transparent), center = c, radius = r * 0.55f), radius = r * 0.55f, center = c)
     val spin = t * 0.04f
     for ((i, s) in stars.withIndex()) {
         val arm = i % 2
@@ -224,7 +226,7 @@ private fun DrawScope.drawLavaLamp(t: Float, p: Palette, shift: Offset) {
         val r = size.width * (0.16f + 0.07f * sin(t * 0.2f + i * 1.3f))
         val col = glows[i % 3]
         val c = Offset(x, y) + shift
-        drawCircle(Brush.radialGradient(listOf(col.copy(alpha = 0.85f * p.lava), col.copy(alpha = 0.35f * p.lava), Color.Transparent), center = c, radius = r * 1.3f), radius = r * 1.3f, center = c)
+        drawCircle(radialBrush(listOf(col.copy(alpha = 0.85f * p.lava), col.copy(alpha = 0.35f * p.lava), Color.Transparent), center = c, radius = r * 1.3f), radius = r * 1.3f, center = c)
     }
 }
 
@@ -232,6 +234,7 @@ private fun DrawScope.drawLavaLamp(t: Float, p: Palette, shift: Offset) {
 private fun DrawScope.drawLiquidChrome(t: Float, p: Palette, tilt: Offset) {
     val h = size.height
     val w = size.width
+    if (w < 1f || h < 1f) return
     val bands = 9
     for (i in 0 until bands) {
         val y0 = h * (i / bands.toFloat()) + sin(t * 0.5f + i) * h * 0.02f + tilt.y * 20f * density
@@ -267,7 +270,7 @@ private fun DrawScope.drawLiquidChrome(t: Float, p: Palette, tilt: Offset) {
 private fun DrawScope.drawRgbWave(t: Float, p: Palette) {
     val w = size.width
     val shift = (t * 0.15f % 1f) * w
-    val hues = List(7) { Color.hsv((it * 60f) % 360f, 0.9f, 1f) }
+    val hues = List(7) { hsv((it * 60f) % 360f, 0.9f, 1f) }
     drawRect(
         Brush.linearGradient(hues.map { it.copy(alpha = 0.16f * p.rgb) }, start = Offset(-shift, 0f), end = Offset(w - shift, size.height * 0.3f), tileMode = androidx.compose.ui.graphics.TileMode.Repeated),
     )
@@ -282,6 +285,7 @@ private fun DrawScope.drawAurora(path: Path, t: Float, p: Palette, shift: Offset
     val w = size.width
     val h = size.height
     val colors = arrayOf(p.glow1, p.glow2, p.glow3)
+    if (w < 1f || h < 1f) return
     val step = w / 36f
     for (k in 0 until 3) {
         val color = colors[k]

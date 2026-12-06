@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.aether.launcher.data.AppInfo
 import com.aether.launcher.ui.theme.ChromeMaterial
 import com.aether.launcher.ui.theme.LocalTextFamily
+import com.aether.launcher.ui.theme.roundSafe
 import java.text.Normalizer
 import kotlin.math.exp
 import kotlin.math.roundToInt
@@ -146,7 +147,7 @@ fun AlphabetRail(
             slot[0] = step
             layout(w, h) {
                 placeables.forEachIndexed { i, p ->
-                    p.place(((w - p.width) / 2f).roundToInt(), (step * (i + 0.5f) - p.height / 2f).roundToInt())
+                    p.place(((w - p.width) / 2f).roundSafe(), (step * (i + 0.5f) - p.height / 2f).roundSafe())
                 }
             }
         }
@@ -156,7 +157,7 @@ fun AlphabetRail(
             Box(
                 Modifier
                     .align(Alignment.TopCenter)
-                    .offset { IntOffset((-58).dp.roundToPx(), (touchY - 30.dp.toPx()).roundToInt()) }
+                    .offset { IntOffset((-58).dp.roundToPx(), (touchY - 30.dp.toPx()).roundSafe()) }
                     .requiredSize(60.dp),
                 contentAlignment = Alignment.Center,
             ) {

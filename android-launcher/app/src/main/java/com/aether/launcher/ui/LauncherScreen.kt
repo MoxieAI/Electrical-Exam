@@ -33,6 +33,7 @@ import com.aether.launcher.ui.os.AetherStatusBar
 import com.aether.launcher.ui.os.AppSwitcher
 import com.aether.launcher.ui.os.BootIntro
 import com.aether.launcher.ui.os.BootState
+import com.aether.launcher.ui.os.CrashNotice
 import com.aether.launcher.ui.os.ControlCenter
 import com.aether.launcher.ui.os.Island
 import com.aether.launcher.ui.os.LocalStatusBarHeight
@@ -40,6 +41,7 @@ import com.aether.launcher.ui.os.OsAccess
 import com.aether.launcher.ui.os.OsButton
 import com.aether.launcher.ui.os.OsTile
 import com.aether.launcher.ui.os.SystemHub
+import com.aether.launcher.ui.os.osStatusBarPadding
 import com.aether.launcher.ui.os.systemStatusBarHeight
 import kotlinx.coroutines.withContext
 import com.aether.launcher.ui.home.HostedWidgets
@@ -1322,6 +1324,13 @@ fun LauncherScreen(vm: LauncherModel) {
                     if (!OsControls.openAccessibility(context)) toast("Couldn't open accessibility settings")
                 },
                 onDismiss = { accessAsk = null },
+            )
+
+            // After a crash: what broke, with Copy and Share, and a way out of a crash loop.
+            CrashNotice(
+                accent = palette.value.accent,
+                onResetLook = { vm.updateSettings(com.aether.launcher.data.Preset.entries.first().applyTo(vm.settings.value)) },
+                modifier = Modifier.align(Alignment.TopCenter).osStatusBarPadding(),
             )
 
             TouchFxLayer(fx)

@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import com.aether.launcher.ui.theme.radialBrush
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -62,7 +63,7 @@ internal fun heartOf(c: Offset, r: Float, into: Path = Path()): Path = into.appl
 /** A soft round glow. */
 internal fun DrawScope.glow(c: Offset, r: Float, color: Color, alpha: Float) {
     if (alpha <= 0.003f || r <= 0f) return
-    drawCircle(Brush.radialGradient(listOf(color.copy(alpha = alpha.coerceIn(0f, 1f)), Color.Transparent), center = c, radius = r), radius = r, center = c)
+    drawCircle(radialBrush(listOf(color.copy(alpha = alpha.coerceIn(0f, 1f)), Color.Transparent), center = c, radius = r), radius = r, center = c)
 }
 
 /** A teardrop flame [h] tall standing on [base], flickering with [flicker] (any number). */
@@ -196,7 +197,7 @@ internal fun DrawScope.redLantern(top: Offset, r: Float, sway: Float, glowK: Flo
         drawLine(Color(0xFFFFC23D), top, Offset(top.x, c.y - r), strokeWidth = r * 0.06f, alpha = alpha)
         glow(c, r * 2.2f, Color(0xFFFF5A2E), 0.35f * glowK * alpha)
         drawOval(
-            Brush.radialGradient(listOf(Color(0xFFFF6B4A), Color(0xFFD0141E), Color(0xFF7A0A10)), center = c - Offset(r * 0.2f, r * 0.2f), radius = r * 1.3f),
+            radialBrush(listOf(Color(0xFFFF6B4A), Color(0xFFD0141E), Color(0xFF7A0A10)), center = c - Offset(r * 0.2f, r * 0.2f), radius = r * 1.3f),
             topLeft = c - Offset(r * 1.1f, r * 0.9f), size = Size(r * 2.2f, r * 1.8f), alpha = alpha,
         )
         for (i in -2..2) {
@@ -317,7 +318,7 @@ internal fun DrawScope.dreidel(c: Offset, r: Float, spin: Float, tilt: Float, le
 internal fun DrawScope.gelt(c: Offset, r: Float, spin: Float, alpha: Float) {
     val sx = 0.15f + 0.85f * abs(cos(spin))
     scale(sx, 1f, pivot = c) {
-        drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF2A8), Color(0xFFE8B030), Color(0xFF9A6A10)), center = c - Offset(r * 0.3f, r * 0.3f), radius = r * 1.5f), radius = r, center = c, alpha = alpha)
+        drawCircle(radialBrush(listOf(Color(0xFFFFF2A8), Color(0xFFE8B030), Color(0xFF9A6A10)), center = c - Offset(r * 0.3f, r * 0.3f), radius = r * 1.5f), radius = r, center = c, alpha = alpha)
         drawCircle(Color(0xFFFFF2A8), radius = r * 0.72f, center = c, alpha = alpha * 0.6f, style = Stroke(r * 0.08f))
     }
 }
@@ -338,7 +339,7 @@ internal fun DrawScope.gift(c: Offset, r: Float, open: Float, box: Color, ribbon
 /** A shiny bauble. */
 internal fun DrawScope.ornament(c: Offset, r: Float, color: Color, alpha: Float) {
     drawRoundRect(Color(0xFFE8C46A), topLeft = Offset(c.x - r * 0.25f, c.y - r * 1.2f), size = Size(r * 0.5f, r * 0.3f), cornerRadius = CornerRadius(r * 0.06f), alpha = alpha)
-    drawCircle(Brush.radialGradient(listOf(lerpC(color, Color.White, 0.6f), color, lerpC(color, Color.Black, 0.45f)), center = c - Offset(r * 0.35f, r * 0.35f), radius = r * 1.5f), radius = r, center = c, alpha = alpha)
+    drawCircle(radialBrush(listOf(lerpC(color, Color.White, 0.6f), color, lerpC(color, Color.Black, 0.45f)), center = c - Offset(r * 0.35f, r * 0.35f), radius = r * 1.5f), radius = r, center = c, alpha = alpha)
     drawCircle(Color.White, radius = r * 0.18f, center = c - Offset(r * 0.4f, r * 0.4f), alpha = alpha * 0.8f)
 }
 
@@ -382,7 +383,7 @@ internal fun DrawScope.firecracker(c: Offset, r: Float, fizz: Float, alpha: Floa
 /** A band of kente weave from [a] to [b], [w] wide, in blocks of gold, green, red and black. */
 internal fun DrawScope.kenteBand(a: Offset, b: Offset, w: Float, shift: Float, alpha: Float) {
     val len = (b - a).getDistance()
-    if (len < 1f) return
+    if (len < 1f || !len.isFinite() || w < 1f) return
     val ang = kotlin.math.atan2(b.y - a.y, b.x - a.x) * 180f / PI.toFloat()
     withTransform({ rotate(ang, pivot = a) }) {
         val block = w * 0.9f

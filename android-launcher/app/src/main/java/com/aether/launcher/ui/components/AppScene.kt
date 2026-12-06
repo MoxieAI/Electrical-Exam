@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import com.aether.launcher.data.AppKind
 import com.aether.launcher.ui.theme.ChromeMaterial
+import com.aether.launcher.ui.theme.radialBrush
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -129,7 +130,7 @@ private fun DrawScope.camera(c: Scene) {
             drawLine(c.m.mid, v, v + Offset(cos(a + 2.1f), sin(a + 2.1f)) * c.r(0.3f), strokeWidth = c.r(0.014f))
         }
         hex.close()
-        drawPath(hex, Brush.radialGradient(listOf(c.glow, Color.Black), center = center, radius = hole * 1.3f))
+        drawPath(hex, radialBrush(listOf(c.glow, Color.Black), center = center, radius = hole * 1.3f))
     }
     drawCircle(c.metal(0.28f, 0.78f), c.r(0.23f), center, style = Stroke(c.r(0.04f)))
     drawCircle(Color.White.copy(alpha = 0.7f), c.r(0.028f), c.p(0.43f, 0.46f))
@@ -280,7 +281,7 @@ private fun DrawScope.browser(c: Scene) {
     val t = c.t
     val ctr = c.p(0.5f, 0.5f)
     val radius = c.r(0.3f)
-    drawCircle(Brush.radialGradient(listOf(c.glow.copy(alpha = 0.35f), Color.Transparent), ctr, radius * 1.5f), radius * 1.5f, ctr)
+    drawCircle(radialBrush(listOf(c.glow.copy(alpha = 0.35f), Color.Transparent), ctr, radius * 1.5f), radius * 1.5f, ctr)
     drawCircle(Ink, radius, ctr)
     for (i in 0 until 4) {
         val rx = abs(cos(t * 0.8f + i * PI.toFloat() / 4f)) * radius

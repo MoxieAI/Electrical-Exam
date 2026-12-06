@@ -74,6 +74,8 @@ import com.aether.launcher.ui.motion.LocalTilt
 import com.aether.launcher.ui.theme.LocalIconLook
 import com.aether.launcher.ui.theme.LocalTextFamily
 import com.aether.launcher.ui.theme.Materials
+import com.aether.launcher.ui.theme.radialBrush
+import com.aether.launcher.ui.theme.roundSafe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -85,6 +87,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.sin
+import com.aether.launcher.ui.theme.clampTo
 
 /** Scroll position of a carousel, in items: 2.5 is halfway between the third and fourth app. */
 @Stable
@@ -103,7 +106,7 @@ class CarouselState(private val scope: CoroutineScope) {
     fun fling(velocity: Float) {
         // Queued behind the drag's last steps, so it coasts from where the finger let go.
         scope.launch {
-            val target = (anim.value + velocity * 0.3f).roundToInt().coerceIn(0, last)
+            val target = (anim.value + velocity * 0.3f).roundSafe().coerceIn(0, last)
             anim.animateTo(target.toFloat(), spring(dampingRatio = 0.85f, stiffness = 120f), initialVelocity = velocity)
         }
     }
@@ -118,7 +121,7 @@ class CarouselState(private val scope: CoroutineScope) {
 private fun DetentTicks(state: CarouselState) {
     val view = LocalView.current
     LaunchedEffect(state) {
-        snapshotFlow { state.position.roundToInt() }.drop(1).collect {
+        snapshotFlow { state.position.roundSafe() }.drop(1).collect {
             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         }
     }
@@ -154,7 +157,7 @@ fun CoverFlow(
     val fx = LocalTouchFx.current
     val family = LocalTextFamily.current
     val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    val center by remember(apps) { derivedStateOf { state.position.roundToInt().coerceIn(0, (apps.size - 1).coerceAtLeast(0)) } }
+    val center by remember(apps) { derivedStateOf { state.position.roundSafe().coerceIn(0, (apps.size - 1).coerceAtLeast(0)) } }
 
     BoxWithConstraints(modifier.fillMaxSize().onGloballyPositioned { coords[0] = it }) {
         val density = LocalDensity.current
@@ -174,7 +177,7 @@ fun CoverFlow(
             val dx = x - widthPx / 2f
             if (abs(dx) < cardPx * 0.5f) return center
             val n = 1 + floor(((abs(dx) - cardPx * 0.5f) / (cardPx * 0.3f)).coerceAtLeast(0f)).toInt()
-            return (center + sign(dx).toInt() * n).coerceIn(0, apps.lastIndex)
+            return (center + sign(dx).toInt() * n).clampTo(0, apps.lastIndex)
         }
 
         Box(
@@ -208,7 +211,7 @@ fun CoverFlow(
                 key(app.key) {
                     Column(
                         Modifier
-                            .offset { IntOffset(((widthPx - cardPx) / 2f).roundToInt(), cardTopPx.roundToInt()) }
+                            .offset { IntOffset(((widthPx - cardPx) / 2f).roundSafe(), cardTopPx.roundSafe()) }
                             .width(card)
                             .graphicsLayer {
                                 val d = i - state.position
@@ -297,7 +300,7 @@ private fun DrawScope.drawIconOrTile(app: AppInfo, material: com.aether.launcher
     if (material != null) {
         drawChromeTile(app, material, t, tilt, phase, glow = false)
     } else {
-        drawImage(app.icon, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium)
+        drawImage(app.icon, dstSize = IntSize(size.width.roundSafe(), size.height.roundSafe()), filterQuality = FilterQuality.Medium)
     }
 }
 
@@ -309,7 +312,7 @@ fun DrawScope.drawAppCard(app: AppInfo, material: com.aether.launcher.ui.theme.C
     val rim = if (material == null) app.accent else rimColor(m, app.accent, t, phase)
     drawRoundRect(Brush.verticalGradient(listOf(m.tileTop, m.tileBottom)), cornerRadius = corner)
     drawRoundRect(
-        Brush.radialGradient(listOf(rim.copy(alpha = 0.32f), Color.Transparent), center = Offset(w * 0.5f, w * 0.45f), radius = w * 0.6f),
+        radialBrush(listOf(rim.copy(alpha = 0.32f), Color.Transparent), center = Offset(w * 0.5f, w * 0.45f), radius = w * 0.6f),
         cornerRadius = corner,
     )
     var scene = false
@@ -366,7 +369,7 @@ fun JukeboxWheel(
     val time = LocalAnimTime.current
     val family = LocalTextFamily.current
     val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    val center by remember(apps) { derivedStateOf { state.position.roundToInt().coerceIn(0, (apps.size - 1).coerceAtLeast(0)) } }
+    val center by remember(apps) { derivedStateOf { state.position.roundSafe().coerceIn(0, (apps.size - 1).coerceAtLeast(0)) } }
     val pulling = remember { BooleanArray(1) }
 
     BoxWithConstraints(modifier.fillMaxSize().onGloballyPositioned { coords[0] = it }) {
@@ -387,7 +390,7 @@ fun JukeboxWheel(
         fun indexAt(y: Float): Int {
             val dy = ((y - midPx) / radius).coerceIn(-0.99f, 0.99f)
             val angle = kotlin.math.asin(dy) * 180f / PI.toFloat()
-            return (state.position + angle / 20f).roundToInt().coerceIn(0, apps.lastIndex)
+            return (state.position + angle / 20f).roundSafe().clampTo(0, apps.lastIndex)
         }
 
         Box(
@@ -442,7 +445,7 @@ fun JukeboxWheel(
                         Modifier
                             .fillMaxWidth()
                             .height(rowH)
-                            .offset { IntOffset(0, (midPx - rowPx / 2f).roundToInt()) }
+                            .offset { IntOffset(0, (midPx - rowPx / 2f).roundSafe()) }
                             .graphicsLayer {
                                 val d = i - state.position
                                 val angle = (d * 20f).coerceIn(-89f, 89f)
@@ -468,7 +471,7 @@ fun JukeboxWheel(
                             if (mat != null) {
                                 drawChromeTile(app, mat, t, Offset.Zero, i * 1.3f, glow = false, living = look.living)
                             } else {
-                                drawImage(app.icon, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium)
+                                drawImage(app.icon, dstSize = IntSize(size.width.roundSafe(), size.height.roundSafe()), filterQuality = FilterQuality.Medium)
                             }
                         }
                         Spacer(Modifier.width(16.dp))

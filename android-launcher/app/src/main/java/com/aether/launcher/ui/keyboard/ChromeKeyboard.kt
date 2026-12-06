@@ -65,6 +65,7 @@ import com.aether.launcher.ui.theme.ChromeMaterial
 import com.aether.launcher.ui.theme.LocalIconLook
 import com.aether.launcher.ui.theme.LocalTextFamily
 import com.aether.launcher.ui.theme.Materials
+import com.aether.launcher.ui.theme.radialBrush
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -528,7 +529,7 @@ private fun SpaceBar(
                 val ry = r * (0.86f - squash) * (1f + 0.025f * sin(t * 2.2f))
                 drawOval(Color.Black.copy(alpha = 0.25f), topLeft = Offset(c.x - r, size.height * 0.62f + ry - 2f * d), size = Size(r * 2f, 4f * d))
                 drawOval(
-                    Brush.radialGradient(listOf(material.light, material.mid, material.dark), center = Offset(c.x - rx * 0.35f, c.y - ry * 0.5f), radius = rx * 1.7f),
+                    radialBrush(listOf(material.light, material.mid, material.dark), center = Offset(c.x - rx * 0.35f, c.y - ry * 0.5f), radius = rx * 1.7f),
                     topLeft = Offset(c.x - rx, c.y - ry),
                     size = Size(rx * 2f, ry * 2f),
                 )

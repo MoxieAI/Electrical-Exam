@@ -19,6 +19,7 @@ import com.aether.launcher.ui.theme.Palette
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
+import com.aether.launcher.ui.theme.radialBrush
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -26,6 +27,7 @@ import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
+import com.aether.launcher.ui.theme.hsv
 
 private const val COUNT = 64
 
@@ -115,7 +117,7 @@ private fun DrawScope.fireflies(seeds: List<FloatArray>, t: Float) {
         val y = size.height * (0.3f + 0.65f * s[1] + 0.04f * cos(t * (0.25f + s[4] * 0.4f) + s[2] * 6f))
         val blink = sin(t * (0.8f + s[4]) + s[3] * 10f).coerceAtLeast(0f).pow(3)
         val c = Color(0xFFD8FF6A)
-        drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.5f), Color.Transparent), center = Offset(x, y), radius = 14f * d), radius = 14f * d, center = Offset(x, y), alpha = blink)
+        drawCircle(radialBrush(listOf(c.copy(alpha = 0.5f), Color.Transparent), center = Offset(x, y), radius = 14f * d), radius = 14f * d, center = Offset(x, y), alpha = blink)
         drawCircle(Color(0xFFFFFFE0), radius = 1.8f * d, center = Offset(x, y), alpha = 0.2f + 0.8f * blink)
     }
 }
@@ -259,7 +261,7 @@ private fun DrawScope.filmGrain(t: Float) {
         drawRect(if (r.nextBoolean()) Color.White else Color.Black, topLeft = Offset(x, y), size = Size(1.2f * d, 1.2f * d), alpha = 0.12f)
     }
     // A soft vignette.
-    drawRect(Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)), center = center, radius = size.maxDimension * 0.75f))
+    drawRect(radialBrush(listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)), center = center, radius = size.maxDimension * 0.75f))
 }
 
 private fun DrawScope.confetti(seeds: List<FloatArray>, t: Float) {
@@ -279,9 +281,9 @@ private fun DrawScope.confetti(seeds: List<FloatArray>, t: Float) {
 private fun DrawScope.rgbGlow(t: Float) {
     val hue = (t * 60f) % 360f
     val e = 14f * density
-    val c1 = Color.hsv(hue, 0.9f, 1f).copy(alpha = 0.45f)
-    val c2 = Color.hsv((hue + 120f) % 360f, 0.9f, 1f).copy(alpha = 0.45f)
-    val c3 = Color.hsv((hue + 240f) % 360f, 0.9f, 1f).copy(alpha = 0.45f)
+    val c1 = hsv(hue, 0.9f, 1f).copy(alpha = 0.45f)
+    val c2 = hsv((hue + 120f) % 360f, 0.9f, 1f).copy(alpha = 0.45f)
+    val c3 = hsv((hue + 240f) % 360f, 0.9f, 1f).copy(alpha = 0.45f)
     drawRect(Brush.verticalGradient(listOf(c1, Color.Transparent), endY = e))
     drawRect(Brush.verticalGradient(listOf(Color.Transparent, c2), startY = size.height - e))
     drawRect(Brush.horizontalGradient(listOf(c3, Color.Transparent), endX = e))
@@ -358,7 +360,7 @@ private fun DrawScope.embers(seeds: List<FloatArray>, t: Float) {
         val r = (1f + s[4] * 2f) * d
         val c = if (s[2] < 0.5f) Color(0xFFFF8A2E) else Color(0xFFFFC266)
         drawCircle(
-            Brush.radialGradient(listOf(c.copy(alpha = 0.5f), c.copy(alpha = 0f)), center = Offset(x, y), radius = r * 5f),
+            radialBrush(listOf(c.copy(alpha = 0.5f), c.copy(alpha = 0f)), center = Offset(x, y), radius = r * 5f),
             radius = r * 5f,
             center = Offset(x, y),
             alpha = fade * flicker,

@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import com.aether.launcher.data.AppInfo
 import com.aether.launcher.data.ShortcutItem
+import com.aether.launcher.ui.theme.roundSafe
 import kotlin.math.roundToInt
 
 /** Everything that talks to the OS: launching, app info, uninstall, shortcuts, home role. */
@@ -138,10 +139,10 @@ object SystemActions {
         if (bounds == null || bounds.isEmpty) return null
         return ActivityOptions.makeClipRevealAnimation(
             view,
-            bounds.left.roundToInt(),
-            bounds.top.roundToInt(),
-            bounds.width.roundToInt(),
-            bounds.height.roundToInt(),
+            bounds.left.roundSafe(),
+            bounds.top.roundSafe(),
+            bounds.width.roundSafe(),
+            bounds.height.roundSafe(),
         ).toBundle()
     }
 
@@ -149,10 +150,10 @@ object SystemActions {
         val location = IntArray(2)
         view.getLocationOnScreen(location)
         return android.graphics.Rect(
-            (left + location[0]).roundToInt(),
-            (top + location[1]).roundToInt(),
-            (right + location[0]).roundToInt(),
-            (bottom + location[1]).roundToInt(),
+            (left + location[0]).roundSafe(),
+            (top + location[1]).roundSafe(),
+            (right + location[0]).roundSafe(),
+            (bottom + location[1]).roundSafe(),
         )
     }
 

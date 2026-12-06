@@ -41,12 +41,14 @@ import com.aether.launcher.ui.motion.easeOutBack
 import com.aether.launcher.ui.motion.easeOutCubic
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import com.aether.launcher.ui.theme.radialBrush
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.random.Random
+import com.aether.launcher.ui.theme.hsv
 
 private const val TAU = (PI * 2).toFloat()
 private const val KIND_SPARK = 0
@@ -160,7 +162,7 @@ fun packColor(pack: ClickPack, t: Float = 0f): Color = when (pack) {
     ClickPack.BUBBLEGUM -> Color(0xFFFF8FD0)
     ClickPack.FROST -> Color(0xFFBFEFFF)
     ClickPack.MOLTEN -> Color(0xFFFF7A1A)
-    ClickPack.HOLO_Y2K -> Color.hsv((t * 90f) % 360f, 0.6f, 1f)
+    ClickPack.HOLO_Y2K -> hsv((t * 90f) % 360f, 0.6f, 1f)
     ClickPack.CARTOON -> Color(0xFFFFD84F)
     ClickPack.MEME -> Color(0xFFFFFFFF)
     ClickPack.JOB_SITE -> Color(0xFFFF9A3D)
@@ -809,7 +811,7 @@ class TouchFxState(private val density: Float) {
                     seg(Color.White, 2f * d * k, k)
                 }
                 TrailFx.RAINBOW -> {
-                    val c = Color.hsv((i * 12f + clock * 200f) % 360f, 0.85f, 1f)
+                    val c = hsv((i * 12f + clock * 200f) % 360f, 0.85f, 1f)
                     seg(c, 14f * d * k, 0.2f * k)
                     seg(c, 7f * d * k, 0.9f * k)
                 }
@@ -1123,7 +1125,7 @@ class TouchFxState(private val density: Float) {
                     // A tiny chrome sphere: highlight up-left, shadow down-right, colored rim light.
                     val r = p.size * (1f - k * 0.4f)
                     drawCircle(
-                        Brush.radialGradient(
+                        radialBrush(
                             listOf(metal.first, metal.second, metal.third),
                             center = Offset(p.x - r * 0.35f, p.y - r * 0.4f),
                             radius = r * 1.5f,
@@ -1159,7 +1161,7 @@ class TouchFxState(private val density: Float) {
                     val flicker = 0.6f + 0.4f * sin(p.age * 30f + p.phase)
                     val r = p.size * (1f - k * 0.5f)
                     drawCircle(
-                        Brush.radialGradient(listOf(p.color.copy(alpha = 0.6f), p.color.copy(alpha = 0f)), center = at, radius = r * 4f),
+                        radialBrush(listOf(p.color.copy(alpha = 0.6f), p.color.copy(alpha = 0f)), center = at, radius = r * 4f),
                         radius = r * 4f,
                         center = at,
                         alpha = alpha * flicker,
@@ -1262,7 +1264,7 @@ class TouchFxState(private val density: Float) {
                 KIND_SKULL -> rotate(p.rot, pivot = at) { drawSkullBow(at, p.size, alpha) }
                 KIND_BALL -> {
                     val r = p.size
-                    drawCircle(Brush.radialGradient(listOf(Color.White, p.color, p.color.copy(alpha = 0.8f)), center = Offset(p.x - r * 0.35f, p.y - r * 0.4f), radius = r * 1.6f), radius = r, center = at, alpha = alpha)
+                    drawCircle(radialBrush(listOf(Color.White, p.color, p.color.copy(alpha = 0.8f)), center = Offset(p.x - r * 0.35f, p.y - r * 0.4f), radius = r * 1.6f), radius = r, center = at, alpha = alpha)
                 }
                 KIND_COMET -> {
                     val tail = Offset(p.x - p.vx * 0.16f, p.y - p.vy * 0.16f)
@@ -1353,8 +1355,8 @@ class TouchFxState(private val density: Float) {
         val fade = (fever.coerceAtMost(1f)) * (if (k > 0.95f) (1f - k) * 20f else 1f).coerceIn(0f, 1f)
         val hue = (clock * 120f) % 360f
         val edge = 46f * density
-        val c1 = Color.hsv(hue, 0.8f, 1f)
-        val c2 = Color.hsv((hue + 120f) % 360f, 0.8f, 1f)
+        val c1 = hsv(hue, 0.8f, 1f)
+        val c2 = hsv((hue + 120f) % 360f, 0.8f, 1f)
         val pulse = 0.55f + 0.45f * sin(clock * 9f)
         val a = 0.45f * fade * pulse
         drawRect(Brush.verticalGradient(listOf(c1.copy(alpha = a), Color.Transparent), endY = edge * 2f))
@@ -1802,7 +1804,7 @@ class TouchFxState(private val density: Float) {
         spray(at, 2, kind, colors, 10f, 50f, 0.6f, size * 0.7f, size * 1.2f, gravity, 1.5f, spin = 120f)
     }
 
-    private fun rainbow(): List<Color> = List(6) { Color.hsv((clock * 90f + it * 60f) % 360f, 0.65f, 1f) }
+    private fun rainbow(): List<Color> = List(6) { hsv((clock * 90f + it * 60f) % 360f, 0.65f, 1f) }
 
     private fun goldRings(at: Offset, p: Float) {
         repeat(3) { i -> rings += Ring(at.x, at.y, (100f + i * 50f) * density * p, 0.8f, Gold[i], (4f - i) * density, -i * 0.08f) }
@@ -1947,7 +1949,7 @@ class TouchFxState(private val density: Float) {
             STAMP_PORTAL -> {
                 val open = sin(k * PI.toFloat()).coerceAtLeast(0f)
                 val r = st.size * open
-                drawOval(Brush.radialGradient(listOf(Color(0xFF05010F), st.color.copy(alpha = 0.8f), Color.Transparent), center = at, radius = r * 1.3f), topLeft = at - Offset(r * 1.3f, r * 0.9f), size = Size(r * 2.6f, r * 1.8f))
+                drawOval(radialBrush(listOf(Color(0xFF05010F), st.color.copy(alpha = 0.8f), Color.Transparent), center = at, radius = r * 1.3f), topLeft = at - Offset(r * 1.3f, r * 0.9f), size = Size(r * 2.6f, r * 1.8f))
                 for (i in 0 until 3) {
                     rotate(st.age * (300f + i * 90f) + i * 120f, pivot = at) {
                         drawArc(
@@ -1973,11 +1975,11 @@ class TouchFxState(private val density: Float) {
                 val path = st.path ?: return
                 drawPath(path, Color.Black, alpha = 0.4f * fade, style = Stroke(3.5f * density, join = StrokeJoin.Round))
                 drawPath(path, st.color, alpha = 0.9f * fade, style = Stroke(1.4f * density, join = StrokeJoin.Round))
-                drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.6f), Color.Transparent), center = at, radius = st.size * 0.5f), radius = st.size * 0.5f, center = at, alpha = fade)
+                drawCircle(radialBrush(listOf(Color.White.copy(alpha = 0.6f), Color.Transparent), center = at, radius = st.size * 0.5f), radius = st.size * 0.5f, center = at, alpha = fade)
             }
             STAMP_BEAM -> {
                 val wgt = sin(k * PI.toFloat()).coerceAtLeast(0f) * st.size
-                val hues = List(7) { Color.hsv((it * 55f + st.age * 200f) % 360f, 0.7f, 1f) }
+                val hues = List(7) { hsv((it * 55f + st.age * 200f) % 360f, 0.7f, 1f) }
                 drawRect(
                     Brush.horizontalGradient(hues.map { it.copy(alpha = 0.55f) }, startX = st.x - wgt, endX = st.x + wgt),
                     topLeft = Offset(st.x - wgt, 0f), size = Size(wgt * 2f, size.height),
@@ -2086,7 +2088,7 @@ class TouchFxState(private val density: Float) {
             STAMP_MOON -> {
                 val a = if (k < 0.15f) k / 0.15f else fade
                 val r = st.size
-                drawCircle(Brush.radialGradient(listOf(st.color.copy(alpha = 0.35f), Color.Transparent), center = at, radius = r * 2.4f), radius = r * 2.4f, center = at, alpha = a)
+                drawCircle(radialBrush(listOf(st.color.copy(alpha = 0.35f), Color.Transparent), center = at, radius = r * 2.4f), radius = r * 2.4f, center = at, alpha = a)
                 val moon = Path().apply {
                     addOval(androidx.compose.ui.geometry.Rect(at, r))
                 }
@@ -2116,7 +2118,7 @@ class TouchFxState(private val density: Float) {
             STAMP_TWINKLE -> {
                 val pop = easeOutBack((k * 4f).coerceAtMost(1f))
                 val r = st.size * pop * (1f - k * 0.3f)
-                drawCircle(Brush.radialGradient(listOf(st.color.copy(alpha = 0.5f * fade), Color.Transparent), center = at, radius = r * 2.4f), radius = r * 2.4f, center = at)
+                drawCircle(radialBrush(listOf(st.color.copy(alpha = 0.5f * fade), Color.Transparent), center = at, radius = r * 2.4f), radius = r * 2.4f, center = at)
                 rotate(st.age * 90f, pivot = at) {
                     drawPath(twinklePath(at, r * 1.7f, 0.1f, scratch), Color.White, alpha = fade)
                 }
@@ -2296,7 +2298,7 @@ class TouchFxState(private val density: Float) {
         val violet = Color(0xFFB794FF)
         val spin = st.rot + st.age * 140f
         val d = density
-        drawCircle(Brush.radialGradient(listOf(violet.copy(alpha = 0.4f * fade), Color.Transparent), center = at, radius = r * 1.5f), radius = r * 1.5f, center = at)
+        drawCircle(radialBrush(listOf(violet.copy(alpha = 0.4f * fade), Color.Transparent), center = at, radius = r * 1.5f), radius = r * 1.5f, center = at)
         drawCircle(gold, r, at, alpha = fade * 0.4f, style = Stroke(5f * d))
         drawCircle(gold, r, at, alpha = fade, style = Stroke(1.6f * d))
         drawCircle(gold, r * 0.78f, at, alpha = fade * 0.8f, style = Stroke(1f * d))
@@ -2419,7 +2421,7 @@ class TouchFxState(private val density: Float) {
         val r = 34f * density
         val full = chargeLevel >= 0.99f
         val pulse = if (full) 0.7f + 0.3f * sin(clock * 20f) else 1f
-        drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.45f * chargeLevel * pulse), Color.Transparent), center = chargeAt, radius = r * 1.6f), radius = r * 1.6f, center = chargeAt)
+        drawCircle(radialBrush(listOf(c.copy(alpha = 0.45f * chargeLevel * pulse), Color.Transparent), center = chargeAt, radius = r * 1.6f), radius = r * 1.6f, center = chargeAt)
         drawCircle(Color.White, radius = r, center = chargeAt, alpha = 0.15f, style = Stroke(3f * density))
         drawArc(
             c, -90f, 360f * chargeLevel, false,
@@ -2431,7 +2433,7 @@ class TouchFxState(private val density: Float) {
     private fun DrawScope.drawCursor() {
         val c = packColor(pack, clock)
         val r = 22f * density
-        drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.35f), Color.Transparent), center = cursor, radius = r), radius = r, center = cursor)
+        drawCircle(radialBrush(listOf(c.copy(alpha = 0.35f), Color.Transparent), center = cursor, radius = r), radius = r, center = cursor)
         rotate(clock * 160f, pivot = cursor) {
             drawPath(starPath(cursor + Offset(r * 0.7f, 0f), 4f * density), Color.White, alpha = 0.8f)
         }

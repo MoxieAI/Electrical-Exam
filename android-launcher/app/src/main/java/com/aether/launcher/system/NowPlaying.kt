@@ -46,7 +46,7 @@ fun rememberNowPlaying(enabled: Boolean): State<NowPlaying?> {
         val watched = mutableListOf<Pair<MediaController, MediaController.Callback>>()
         var colorCache: Pair<String, Color?>? = null
 
-        fun refresh() {
+        fun refreshNow() {
             val playing = watched.map { it.first }.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
             val c = playing ?: run {
                 state.value = state.value?.copy(playing = false)
@@ -66,21 +66,31 @@ fun rememberNowPlaying(enabled: Boolean): State<NowPlaying?> {
             state.value = NowPlaying(title, artist, color, true, c.sessionActivity)
         }
 
+        // Media apps send whatever they like (recycled or locked art, odd metadata), and these
+        // callbacks run on the main thread: a bad update is ignored, never a crash.
+        fun refresh() {
+            runCatching { refreshNow() }
+        }
+
         fun watch(controllers: List<MediaController>?) {
-            watched.forEach { (c, cb) -> c.unregisterCallback(cb) }
+            watched.forEach { (c, cb) -> runCatching { c.unregisterCallback(cb) } }
             watched.clear()
             controllers.orEmpty().forEach { c ->
                 val cb = object : MediaController.Callback() {
-                    override fun onPlaybackStateChanged(s: PlaybackState?) = refresh()
-                    override fun onMetadataChanged(m: MediaMetadata?) = refresh()
+                    override fun onPlaybackStateChanged(s: PlaybackState?) {
+                        refresh()
+                    }
+
+                    override fun onMetadataChanged(m: MediaMetadata?) {
+                        refresh()
+                    }
                 }
-                c.registerCallback(cb, handler)
-                watched += c to cb
+                if (runCatching { c.registerCallback(cb, handler) }.isSuccess) watched += c to cb
             }
             refresh()
         }
 
-        val sessions = MediaSessionManager.OnActiveSessionsChangedListener { watch(it) }
+        val sessions = MediaSessionManager.OnActiveSessionsChangedListener { runCatching { watch(it) } }
         // Throws SecurityException until notification access is granted.
         val ok = runCatching {
             manager?.addOnActiveSessionsChangedListener(sessions, listener, handler)
@@ -88,7 +98,7 @@ fun rememberNowPlaying(enabled: Boolean): State<NowPlaying?> {
         }.isSuccess
         onDispose {
             if (ok) runCatching { manager?.removeOnActiveSessionsChangedListener(sessions) }
-            watched.forEach { (c, cb) -> c.unregisterCallback(cb) }
+            watched.forEach { (c, cb) -> runCatching { c.unregisterCallback(cb) } }
             watched.clear()
         }
     }
@@ -99,8 +109,13 @@ fun rememberNowPlaying(enabled: Boolean): State<NowPlaying?> {
  * The most vivid color in [art]: samples a small copy, scores each pixel by saturation
  * and brightness, and averages the best ones. Null for gray or very dark art.
  */
-fun vividColor(art: Bitmap): Color? {
-    val small = runCatching { Bitmap.createScaledBitmap(art, 24, 24, true) }.getOrNull() ?: return null
+fun vividColor(art: Bitmap): Color? = runCatching { vividColorOf(art) }.getOrNull()
+
+private fun vividColorOf(art: Bitmap): Color? {
+    if (art.isRecycled || art.width <= 0 || art.height <= 0) return null
+    // Pixels of a hardware bitmap can't be read; copy it into memory first.
+    val readable = if (art.config == Bitmap.Config.HARDWARE) art.copy(Bitmap.Config.ARGB_8888, false) ?: return null else art
+    val small = runCatching { Bitmap.createScaledBitmap(readable, 24, 24, true) }.getOrNull() ?: return null
     val hsv = FloatArray(3)
     var r = 0f
     var g = 0f
@@ -118,7 +133,8 @@ fun vividColor(art: Bitmap): Color? {
             weight += w
         }
     }
-    if (small != art) small.recycle()
+    if (small != art && small != readable) small.recycle()
+    if (readable != art) readable.recycle()
     if (weight < 1f) return null
     val avg = android.graphics.Color.rgb((r / weight).toInt(), (g / weight).toInt(), (b / weight).toInt())
     android.graphics.Color.colorToHSV(avg, hsv)

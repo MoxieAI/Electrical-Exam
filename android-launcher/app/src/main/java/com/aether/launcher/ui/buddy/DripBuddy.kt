@@ -63,6 +63,7 @@ import com.aether.launcher.ui.motion.LocalTilt
 import com.aether.launcher.ui.theme.ChromeMaterial
 import com.aether.launcher.ui.theme.LocalIconLook
 import com.aether.launcher.ui.theme.Materials
+import com.aether.launcher.ui.theme.roundSafe
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -71,6 +72,7 @@ import kotlin.math.sign
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
+import com.aether.launcher.ui.theme.clampTo
 
 private val BoxW = 56.dp
 private val BoxH = 64.dp
@@ -365,7 +367,7 @@ internal fun DripBuddy(
                     // Read the clock so placement follows the physics every frame.
                     time.value
                     if (state.x.isNaN()) IntOffset(-10_000, -10_000)
-                    else IntOffset((state.x - boxW / 2f).roundToInt(), (state.y - boxH).roundToInt())
+                    else IntOffset((state.x - boxW / 2f).roundSafe(), (state.y - boxH).roundSafe())
                 }
                 .size(BoxW, BoxH)
                 .graphicsLayer {
@@ -422,7 +424,7 @@ internal fun DripBuddy(
                 .offset {
                     time.value
                     if (state.x.isNaN()) IntOffset(-10_000, -10_000)
-                    else IntOffset((state.x - hitW / 2f).roundToInt(), (state.y - hitH).roundToInt())
+                    else IntOffset((state.x - hitW / 2f).roundSafe(), (state.y - hitH).roundSafe())
                 }
                 .size(HitW, HitH)
                 .semantics { contentDescription = "${currentLook().species.label}, your buddy. Hold to open the Buddy House" }
@@ -769,7 +771,7 @@ private fun step(
                 s.curious += dt
                 if (s.curious > 0.7f && s.emote == null) s.pop(Emote.QUESTION, 1.3f)
                 if (s.curious > 1.6f && abs(finger.x - s.x) > 34f * d && freedom != Freedom.STAY_HOME && !reducedMotion) {
-                    startHops(s, (finger.x + (if (finger.x > s.x) -26f else 26f) * d).coerceIn(minX, maxX), d)
+                    startHops(s, (finger.x + (if (finger.x > s.x) -26f else 26f) * d).clampTo(minX, maxX), d)
                     s.curious = 0.9f
                 }
             } else {
@@ -791,7 +793,7 @@ private fun step(
             if (!napping && !reducedMotion && s.mode == Mode.IDLE && hypot(dx, dy) < 78f * d && freedom != Freedom.STAY_HOME) {
                 val away = if (dx > 0f) -1f else 1f
                 s.stopActivity()
-                startHops(s, (s.x + away * (70f + r.nextFloat() * 40f) * d).coerceIn(minX, maxX), d)
+                startHops(s, (s.x + away * (70f + r.nextFloat() * 40f) * d).clampTo(minX, maxX), d)
                 s.awake = 4f
             }
         }
@@ -910,7 +912,7 @@ private fun step(
                     s.mode = Mode.IDLE
                     s.idleLeft = 0.8f + r.nextFloat() * 1.5f
                     // Landed off the dock's ends: walk back on.
-                    if (landKey == null && (s.x < dockMin || s.x > dockMax)) startHops(s, s.x.coerceIn(dockMin, dockMax), d)
+                    if (landKey == null && (s.x < dockMin || s.x > dockMax)) startHops(s, s.x.clampTo(dockMin, dockMax), d)
                 }
             }
         }
@@ -962,7 +964,7 @@ private fun step(
             s.y = ground
             val act = s.activity
             if (s.x < minX - 1f || s.x > maxX + 1f) {
-                if (freedom != Freedom.STAY_HOME || s.perch != null) startHops(s, s.x.coerceIn(minX, maxX), d)
+                if (freedom != Freedom.STAY_HOME || s.perch != null) startHops(s, s.x.clampTo(minX, maxX), d)
             } else if (act != null) {
                 doActivity(s, act, dt, d, minX, maxX, life)
             } else if (s.petting || s.fidget != null) {
@@ -1008,7 +1010,7 @@ private fun roam(s: BuddyState, d: Float, minX: Float, maxX: Float, spec: Spec?)
     val r = s.random
     var target = minX + r.nextFloat() * (maxX - minX)
     if (abs(target - s.x) < 50f * d) target = if (s.x - minX > maxX - s.x) s.x - 90f * d else s.x + 90f * d
-    target = target.coerceIn(minX, maxX)
+    target = target.clampTo(minX, maxX)
     when (r.nextInt(10)) {
         in 0..5 -> startHops(s, target, d)
         in 6..8 -> if (spec?.melts != false) startMelt(s, target) else startHops(s, target, d)
@@ -1047,7 +1049,7 @@ private fun decideAndGo(
         a == Activity.WANDER -> {
             var target = minX + r.nextFloat() * (maxX - minX)
             if (abs(target - s.x) < 50f * d) target = if (s.x - minX > maxX - s.x) s.x - 90f * d else s.x + 90f * d
-            target = target.coerceIn(minX, maxX)
+            target = target.clampTo(minX, maxX)
             if (spec?.melts == true && r.nextInt(3) == 0) startMelt(s, target) else startHops(s, target, d)
             life.finished(a)
         }
@@ -1058,7 +1060,7 @@ private fun decideAndGo(
         }
         a.pair && mates.isNotEmpty() -> {
             val p = mates[r.nextInt(mates.size)]
-            val mid = ((s.x + p.x) / 2f).coerceIn(minX + 26f * d, maxX - 26f * d)
+            val mid = ((s.x + p.x) / 2f).clampTo(minX + 26f * d, maxX - 26f * d)
             val gap = if (a == Activity.NAP_PILE) 16f * d else 26f * d
             val left = s.x <= p.x
             start(s, a, if (left) mid - gap else mid + gap)
@@ -1087,8 +1089,8 @@ private fun doActivity(s: BuddyState, a: Activity, dt: Float, d: Float, minX: Fl
         if (abs(s.anchorX - s.x) < 2f) {
             s.arrived = true
         } else {
-            startHops(s, s.anchorX.coerceIn(minX, maxX), d)
-            if (abs(s.anchorX.coerceIn(minX, maxX) - s.x) < 2f) s.arrived = true
+            startHops(s, s.anchorX.clampTo(minX, maxX), d)
+            if (abs(s.anchorX.clampTo(minX, maxX) - s.x) < 2f) s.arrived = true
             return
         }
     }
@@ -1118,7 +1120,7 @@ private fun doActivity(s: BuddyState, a: Activity, dt: Float, d: Float, minX: Fl
             val it = ((s.activityT / 2.5f).toInt() % 2 == 0) == (s.hashCode() < p.hashCode())
             if (s.mode == Mode.IDLE) {
                 val target = if (it) p.x else s.x + (if (s.x > p.x) 1f else -1f) * 60f * d
-                if (abs(target - s.x) > 20f * d) startHops(s, target.coerceIn(minX, maxX), d)
+                if (abs(target - s.x) > 20f * d) startHops(s, target.clampTo(minX, maxX), d)
             }
         }
     }
@@ -1135,7 +1137,7 @@ private fun startHops(s: BuddyState, target: Float, d: Float) {
     s.melt = 0f
     s.toX = target
     val dist = abs(target - s.x)
-    s.hopsLeft = (dist / (30f * d)).roundToInt().coerceIn(1, 12)
+    s.hopsLeft = (dist / (30f * d)).roundSafe().coerceIn(1, 12)
     s.facing = if (target >= s.x) 1f else -1f
     nextHop(s)
 }

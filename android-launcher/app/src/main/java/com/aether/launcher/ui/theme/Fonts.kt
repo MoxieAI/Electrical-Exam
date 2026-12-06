@@ -183,29 +183,29 @@ fun rememberClockFamily(font: ClockFont, battery: State<BatteryState>, tilt: Sta
             val b = battery.value
             if (face.isNotEmpty()) {
                 return@derivedStateOf when (living) {
-                    is Living.Morph -> ((sin(time.value * 0.3f) * 0.5f + 0.5f) * 15f).roundToInt()
+                    is Living.Morph -> ((sin(time.value * 0.3f) * 0.5f + 0.5f) * 15f).roundSafe()
                     Living.Tilt -> {
                         val t = tilt.value
-                        ((t.x * 15f).roundToInt().coerceIn(-15, 15) + 15) * 31 + ((t.y * 15f).roundToInt().coerceIn(-15, 15) + 15)
+                        ((t.x * 15f).roundSafe().coerceIn(-15, 15) + 15) * 31 + ((t.y * 15f).roundSafe().coerceIn(-15, 15) + 15)
                     }
-                    is Living.Charge -> if (b.percent < 0) 10 else (b.percent / 10f).roundToInt()
+                    is Living.Charge -> if (b.percent < 0) 10 else (b.percent / 10f).roundSafe()
                     else -> 0
                 }
             }
             when (font) {
                 // 1979 = solid ice, 2050 = melted: the clock melts as the battery drains.
-                ClockFont.CLIMATE_CRISIS -> if (b.percent < 0) 0 else ((100 - b.percent) / 5f).roundToInt()
+                ClockFont.CLIMATE_CRISIS -> if (b.percent < 0) 0 else ((100 - b.percent) / 5f).roundSafe()
                 // Letters turn as you tilt the phone, in 3° steps.
                 ClockFont.TILT_PRISM -> {
                     val t = tilt.value
-                    ((t.x * 15f).roundToInt().coerceIn(-15, 15) + 15) * 31 + ((t.y * 15f).roundToInt().coerceIn(-15, 15) + 15)
+                    ((t.x * 15f).roundSafe().coerceIn(-15, 15) + 15) * 31 + ((t.y * 15f).roundSafe().coerceIn(-15, 15) + 15)
                 }
                 // Bolder as it charges.
-                ClockFont.UNBOUNDED -> if (b.percent < 0) 10 else (b.percent / 10f).roundToInt()
+                ClockFont.UNBOUNDED -> if (b.percent < 0) 10 else (b.percent / 10f).roundSafe()
                 // Slowly morphs between shapes.
-                ClockFont.HONK -> ((sin(time.value * 0.25f) * 0.5f + 0.5f) * 15f).roundToInt()
+                ClockFont.HONK -> ((sin(time.value * 0.25f) * 0.5f + 0.5f) * 15f).roundSafe()
                 // CRT bleed pulses while charging.
-                ClockFont.WORKBENCH -> if (b.charging) ((sin(time.value * 2f) * 0.5f + 0.5f) * 5f).roundToInt() + 1 else 0
+                ClockFont.WORKBENCH -> if (b.charging) ((sin(time.value * 2f) * 0.5f + 0.5f) * 5f).roundSafe() + 1 else 0
                 else -> 0
             }
         }

@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.aether.launcher.data.LauncherSettings
 import com.aether.launcher.ui.motion.LocalAnimTime
+import com.aether.launcher.ui.theme.radialBrush
 import com.aether.launcher.ui.theme.themed
 import kotlin.math.PI
 import kotlin.math.cos
@@ -358,7 +359,7 @@ fun BootScreen(progress: () -> Float, accent: Color, modifier: Modifier = Modifi
                 // A soft bloom of the accent behind the logo.
                 val c = Offset(size.width / 2f, size.height * 0.42f)
                 val bloom = (p / 0.4f).coerceIn(0f, 1f)
-                drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.35f * bloom), Color.Transparent), c, size.width * 0.7f), size.width * 0.7f, c)
+                drawCircle(radialBrush(listOf(accent.copy(alpha = 0.35f * bloom), Color.Transparent), c, size.width * 0.7f), size.width * 0.7f, c)
                 bootSparks(c, p, accent, time.value)
                 val logo = ((p - 0.12f) / 0.35f).coerceIn(0f, 1f)
                 if (logo > 0f) {
@@ -422,7 +423,7 @@ fun DrawScope.aetherLogo(accent: Color, t: Float, reveal: Float) = drawLogoIn(si
 private fun DrawScope.drawLogoIn(box: Size, accent: Color, t: Float, reveal: Float) {
     val c = Offset(box.width / 2f, box.height / 2f)
     val r = box.minDimension / 2f
-    drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.55f * reveal), Color.Transparent), c, r), r, c)
+    drawCircle(radialBrush(listOf(accent.copy(alpha = 0.55f * reveal), Color.Transparent), c, r), r, c)
     val sw = r * 0.06f
     for (k in 0 until 2) {
         val tilt = if (k == 0) 28f else -28f
@@ -437,7 +438,7 @@ private fun DrawScope.drawLogoIn(box: Size, accent: Color, t: Float, reveal: Flo
     }
     // The core.
     val core = r * 0.3f * (0.6f + 0.4f * reveal)
-    drawCircle(Brush.radialGradient(listOf(Color.White, accent), c, core), core, c)
+    drawCircle(radialBrush(listOf(Color.White, accent), c, core), core, c)
     // A moon on the first orbit.
     if (reveal > 0.6f) {
         val a = t * 1.4f
