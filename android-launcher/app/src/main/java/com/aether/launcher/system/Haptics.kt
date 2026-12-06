@@ -95,6 +95,17 @@ class Haptics(context: Context) {
                 TouchFx.BOING -> listOf(Triple(thud, 0.6f, 0), Triple(low, 0.5f, 90), Triple(low, 0.3f, 90))
                 TouchFx.SPRAY -> listOf(Triple(tick, 0.3f, 0), Triple(tick, 0.3f, 20), Triple(tick, 0.3f, 20), Triple(thud, 0.5f, 30))
                 TouchFx.BAT_SWARM -> listOf(Triple(tick, 0.4f, 0), Triple(tick, 0.4f, 35), Triple(tick, 0.4f, 35), Triple(tick, 0.4f, 35))
+                // The lid pops off the pumpkin, then a cackle of ticks.
+                TouchFx.PUMPKIN -> listOf(Triple(thud, 0.7f, 0), Triple(tick, 0.4f, 70), Triple(tick, 0.3f, 50), Triple(tick, 0.2f, 50))
+                TouchFx.GULAL -> listOf(Triple(rise, 0.5f, 0), Triple(tick, 0.3f, 30), Triple(tick, 0.25f, 25), Triple(tick, 0.2f, 25))
+                // Mwah: a soft press and a little pop.
+                TouchFx.KISS -> listOf(Triple(low, 0.6f, 0), Triple(click, 0.4f, 110))
+                TouchFx.GIFT -> listOf(Triple(tick, 0.4f, 0), Triple(tick, 0.4f, 40), Triple(click, 0.8f, 60))
+                TouchFx.RANGOLI -> listOf(Triple(low, 0.4f, 0), Triple(low, 0.4f, 45), Triple(low, 0.4f, 45), Triple(tick, 0.5f, 45))
+                TouchFx.DREIDEL -> listOf(Triple(rise, 0.5f, 0), Triple(tick, 0.4f, 50), Triple(tick, 0.35f, 60), Triple(tick, 0.3f, 80), Triple(thud, 0.4f, 100))
+                // Doom-ka-tak.
+                TouchFx.DRUM -> listOf(Triple(thud, 0.9f, 0), Triple(click, 0.5f, 120), Triple(click, 0.6f, 80))
+                TouchFx.FIRECRACKER -> listOf(Triple(click, 0.7f, 0), Triple(click, 0.6f, 30), Triple(click, 0.8f, 25), Triple(click, 0.5f, 35), Triple(click, 0.7f, 25))
                 TouchFx.NONE -> return null
             }
         }

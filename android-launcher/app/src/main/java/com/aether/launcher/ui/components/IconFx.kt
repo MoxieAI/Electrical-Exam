@@ -76,6 +76,41 @@ fun tilePath(shape: IconShape, w: Float, h: Float, t: Float): Path? {
             p.cubicTo(w * 0.08f, h * 0.36f, w * 0.38f, h * 0.14f, w * 0.5f, 0f)
             p.close()
         }
+        IconShape.HEART -> {
+            p.moveTo(w * 0.5f, h * 0.98f)
+            p.cubicTo(w * 0.2f, h * 0.78f, -w * 0.04f, h * 0.56f, w * 0.02f, h * 0.32f)
+            p.cubicTo(w * 0.08f, h * 0.06f, w * 0.40f, -h * 0.02f, w * 0.5f, h * 0.2f)
+            p.cubicTo(w * 0.60f, -h * 0.02f, w * 0.92f, h * 0.06f, w * 0.98f, h * 0.32f)
+            p.cubicTo(w * 1.04f, h * 0.56f, w * 0.8f, h * 0.78f, w * 0.5f, h * 0.98f)
+            p.close()
+        }
+        IconShape.STAR -> roundedPolygon(
+            p,
+            List(10) { k ->
+                val a = (-90f + 36f * k) * PI.toFloat() / 180f
+                val r = if (k % 2 == 0) 0.6f else 0.36f
+                Offset(w / 2f + cos(a) * w * r, h * 0.54f + sin(a) * h * r)
+            },
+            0.28f,
+        )
+        // A round pumpkin with lobes and a little stem notch.
+        IconShape.PUMPKIN -> {
+            val steps = 96
+            for (i in 0..steps) {
+                val a = i * TAU / steps
+                val lobe = 1f - 0.07f * abs(sin(a * 3f))
+                val x = w / 2f + cos(a) * w * 0.52f * lobe
+                val y = h * 0.54f + sin(a) * h * 0.46f * lobe - (if (sin(a) < -0.96f) h * 0.04f else 0f)
+                if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
+            }
+            p.close()
+        }
+        // A paper lantern: round body with a cap and a base.
+        IconShape.LANTERN -> {
+            p.addRoundRect(RoundRect(Rect(w * 0.3f, 0f, w * 0.7f, h * 0.12f), CornerRadius(w * 0.04f)))
+            p.addOval(Rect(-w * 0.02f, h * 0.06f, w * 1.02f, h * 0.94f))
+            p.addRoundRect(RoundRect(Rect(w * 0.3f, h * 0.88f, w * 0.7f, h), CornerRadius(w * 0.04f)))
+        }
         else -> p.addRoundRect(RoundRect(Rect(0f, 0f, w, h), CornerRadius(w * 0.27f)))
     }
     if (shapeCache.size > 64) shapeCache.clear()

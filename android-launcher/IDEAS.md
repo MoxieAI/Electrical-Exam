@@ -3,7 +3,30 @@
 These ideas build on your *Chrome Launcher* idea book; I left out what it already covers.
 Each one is rated by how hard it is to build on top of this code.
 
-## Status: what's built (version 0.5)
+## Status: what's built (version 0.6)
+
+New in 0.6, Aether OS, seasons and living buddies:
+- **Done:**
+  - Aether's own status bar on home, a control center with 12 tiles, brightness and
+    volume sliders and the song playing, a 3D app switcher, the Aether OS hub (special
+    access, features, About), a boot animation, and double-tap to lock with a plain
+    explanation before Aether asks for the accessibility service.
+  - Eight seasonal worlds (Halloween, Holi, Valentine's, Christmas, Diwali, Hanukkah,
+    Kwanzaa, Lunar New Year), with their own skies, grounds, overlays, taps, trails, page
+    turns, icon shapes, card skins and buddies.
+  - 122 seasonal fonts bundled from the Google Fonts collections; a font library of every
+    Google family by season, theme and shape; living variable fonts; Import a font.
+  - Buddies pull faces, show signs, fidget, can be petted and poked, watch your finger,
+    notice new notifications and wave when you come back.
+  - Fixed: gentle rubs on a buddy used to read as a hold and lift it toward its house.
+- **Not built, and why:**
+  - A real lock screen, the phone's shade outside home, and other apps' status bars:
+    Android keeps those for the system.
+  - App previews in the switcher: Android only gives app screenshots to the system.
+  - Switching Wi-Fi, Bluetooth, mobile data or airplane mode directly: not allowed for
+    apps since Android 10, so the tiles open the phone's panels.
+  - Fonts from paid font stores: licensed per buyer, so they can't ship in the app. Import
+    a font covers ones you own.
 
 New in 0.5, themed worlds:
 - **Done:**
@@ -56,8 +79,9 @@ From idea book 2 and your earlier messages (version 0.2): 10 presets, 13 clock f
 layers to the left of home, swipe-to-open, the first-run home-app prompt, cover-flow and
 jukebox drawers with the A–Z rail, and living icons.
 
-**Next up:** drag to rearrange icons, then folders and widgets; melt-launch; petting and
-visitors for the buddy; setup cards with QR codes.
+**Next up:** drag to rearrange icons, then folders; melt-launch; notification actions
+(reply, mark as read) in the notification center; a world that changes with the
+calendar (Halloween in October, and so on); testing on a real phone.
 
 ## 1. Interactions only a liquid-metal launcher can do
 
@@ -84,8 +108,8 @@ visitors for the buddy; setup cards with QR codes.
 - **Reflects your day.** Drip's chrome mirrors the sky behind it, so it looks warm at
   sunset and blue under the aurora. It also "wears" the weather: a little puddle-umbrella
   when it rains.
-- **Petting.** Rubbing back and forth on Drip makes it purr: a soft haptic buzz and
-  hearts made of droplets.
+- **Petting** *(built in 0.6)*. Rubbing back and forth makes it lean in, tick under your
+  finger, then show hearts and purr.
 - **Shy mode.** Drip notices when you've been scrolling for a while and curls up quietly
   in the corner. It's the opposite of attention bait, and that is a story worth telling.
 
@@ -112,7 +136,7 @@ looks. In rough order:
 5. **Icon pack support** (the Nova/ADW format, which hundreds of packs use), plus
    chrome framing for packs.
 6. Import your layout from another launcher.
-7. Double-tap to lock (needs an accessibility service; explain why when you ask for it).
+7. Double-tap to lock *(built in 0.6, with the explanation first)*.
 8. Backup and restore of the layout.
 
 ## 5. Making the chrome even more real

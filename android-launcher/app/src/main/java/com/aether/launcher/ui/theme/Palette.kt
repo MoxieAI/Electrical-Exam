@@ -65,6 +65,22 @@ data class Palette(
     val zine: Float = 0f,
     /** 0..1 a gothic night: moon, spires, bats and fog. */
     val gothic: Float = 0f,
+    /** 0..1 a pumpkin patch under a harvest moon. */
+    val harvest: Float = 0f,
+    /** 0..1 clouds of Holi color powder. */
+    val holi: Float = 0f,
+    /** 0..1 a rose sky of heart balloons. */
+    val valentine: Float = 0f,
+    /** 0..1 a snowy Christmas eve with a lit tree. */
+    val xmas: Float = 0f,
+    /** 0..1 diyas, a rangoli and fireworks. */
+    val diwali: Float = 0f,
+    /** 0..1 a menorah under a blue night. */
+    val hanukkah: Float = 0f,
+    /** 0..1 a kinara and woven kente light. */
+    val kwanzaa: Float = 0f,
+    /** 0..1 red lanterns and a dragon. */
+    val lunar: Float = 0f,
 )
 
 fun lerp(a: Palette, b: Palette, t: Float) = Palette(
@@ -93,6 +109,14 @@ fun lerp(a: Palette, b: Palette, t: Float) = Palette(
     toon = mix(a.toon, b.toon, t),
     zine = mix(a.zine, b.zine, t),
     gothic = mix(a.gothic, b.gothic, t),
+    harvest = mix(a.harvest, b.harvest, t),
+    holi = mix(a.holi, b.holi, t),
+    valentine = mix(a.valentine, b.valentine, t),
+    xmas = mix(a.xmas, b.xmas, t),
+    diwali = mix(a.diwali, b.diwali, t),
+    hanukkah = mix(a.hanukkah, b.hanukkah, t),
+    kwanzaa = mix(a.kwanzaa, b.kwanzaa, t),
+    lunar = mix(a.lunar, b.lunar, t),
 )
 
 object Palettes {
@@ -225,6 +249,46 @@ object Palettes {
         Color(0xFF7A1FA2), Color(0xFFB0102A), Color(0xFF4B3B78),
         accent = Color(0xFFC9A9FF), stars = 0.7f, aurora = 0f, gothic = 1f,
     )
+    val Harvest = Palette(
+        Color(0xFF12061E), Color(0xFF3A1430),
+        Color(0xFFFF7A1A), Color(0xFF8A2BE2), Color(0xFF5CFF6A),
+        accent = Color(0xFFFF8C2B), stars = 0.6f, aurora = 0f, harvest = 1f,
+    )
+    val Holi = Palette(
+        Color(0xFF4A0F6A), Color(0xFFD9512A),
+        Color(0xFFFF2E9A), Color(0xFF00C2FF), Color(0xFFFFD000),
+        accent = Color(0xFFFF2E9A), stars = 0f, aurora = 0f, holi = 1f,
+    )
+    val Valentine = Palette(
+        Color(0xFF3A0618), Color(0xFFB0124A),
+        Color(0xFFFF4F8B), Color(0xFFFF9EC2), Color(0xFFFFD1E0),
+        accent = Color(0xFFFF6FA0), stars = 0.25f, aurora = 0f, valentine = 1f,
+    )
+    val Xmas = Palette(
+        Color(0xFF040B24), Color(0xFF123A5E),
+        Color(0xFFE0203C), Color(0xFF1FAF5A), Color(0xFFFFD36B),
+        accent = Color(0xFFFFD36B), stars = 0.8f, aurora = 0f, xmas = 1f,
+    )
+    val Diwali = Palette(
+        Color(0xFF0D0626), Color(0xFF3B0F4A),
+        Color(0xFFFFB020), Color(0xFFFF3D7F), Color(0xFF7A3BFF),
+        accent = Color(0xFFFFC24A), stars = 0.7f, aurora = 0f, diwali = 1f,
+    )
+    val Hanukkah = Palette(
+        Color(0xFF040C2E), Color(0xFF0E2A6B),
+        Color(0xFF4FA8FF), Color(0xFFD9E6FF), Color(0xFFFFD36B),
+        accent = Color(0xFF8CC8FF), stars = 1f, aurora = 0f, hanukkah = 1f,
+    )
+    val Kwanzaa = Palette(
+        Color(0xFF120806), Color(0xFF3A1408),
+        Color(0xFFE0262B), Color(0xFF1E9E48), Color(0xFFFFB830),
+        accent = Color(0xFFFFB830), stars = 0.4f, aurora = 0f, kwanzaa = 1f,
+    )
+    val Lunar = Palette(
+        Color(0xFF2A0306), Color(0xFF7A0E14),
+        Color(0xFFFF3B2F), Color(0xFFFFC23D), Color(0xFFFF8A3D),
+        accent = Color(0xFFFFC23D), stars = 0.3f, aurora = 0f, lunar = 1f,
+    )
     val Wallpaper = Night.copy(stars = 0.3f, aurora = 0.15f, wallpaper = 1f, accent = Color(0xFFE6F0FF))
 }
 
@@ -275,9 +339,20 @@ fun paletteFor(mode: ThemeMode, hour: Float): Palette = when (mode) {
     ThemeMode.TOON -> Palettes.Toon
     ThemeMode.ZINE -> Palettes.Zine
     ThemeMode.GOTHIC -> Palettes.Gothic
+    ThemeMode.HARVEST -> Palettes.Harvest
+    ThemeMode.HOLI -> Palettes.Holi
+    ThemeMode.VALENTINE -> Palettes.Valentine
+    ThemeMode.WINTER_NIGHT -> Palettes.Xmas
+    ThemeMode.DIWALI -> Palettes.Diwali
+    ThemeMode.HANUKKAH -> Palettes.Hanukkah
+    ThemeMode.KWANZAA -> Palettes.Kwanzaa
+    ThemeMode.LUNAR -> Palettes.Lunar
 }
 
-fun currentHour(): Float = LocalTime.now().let { it.hour + it.minute / 60f }
+/** Pins the time of day for the picture tests, so a buddy isn't asleep because they ran at night. */
+internal var fixedHour: Float? = null
+
+fun currentHour(): Float = fixedHour ?: LocalTime.now().let { it.hour + it.minute / 60f }
 
 /**
  * Cross-fades to each new [target]. Returned as State so the background reads it while

@@ -1,4 +1,5 @@
 Fonts used by this app, with their licenses. Full license texts follow the list.
+Fonts you load from the Google Fonts library inside the app come from Google Fonts under their own open licenses (fonts.google.com).
 
 Climate Crisis (OFL-1.1): Copyright 2020 The Climate Crisis Project Authors (https://github.com/dancoull/ClimateCrisis)
 Tilt Prism (OFL-1.1): Copyright 2019 The Tilt Project Authors (https://github.com/googlefonts/Tilt-Fonts)
@@ -43,6 +44,130 @@ Metal Mania (OFL-1.1): Copyright (c) 2012 by Open Window (dathanboardman@gmail.c
 Pirata One (OFL-1.1): Copyright (c) 2012, Rodrigo Fuenzalida, Nicolas Massi (www.taip.com.ar / abc.taip.com.ar), with Reserved Font Name 'Pirata'
 UnifrakturMaguntia (OFL-1.1): Copyright (c) 2010 j. 'mach' wust with Reserved Font Name UnifrakturMaguntia. Copyright (c) 2009 Peter Wiegel. This Font Software is licensed under the SIL Open Font License, Version 1.1.
 Grenze Gotisch (OFL-1.1): Copyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)
+
+Seasonal collections from Google Fonts (Halloween, Holi, Valentine's Day, Christmas, Diwali, Hanukkah, Kwanzaa, Lunar New Year):
+Amatic SC (OFL-1.1): Copyright 2015 The Amatic SC Project Authors (https://github.com/googlefonts/AmaticSC) (subset to Latin characters)
+Are You Serious (OFL-1.1): Copyright 2004 The Are You Serious Project Authors (https://github.com/googlefonts/are-you-serious) (subset to Latin characters)
+Asimovian (OFL-1.1): Copyright 2024 The Asimovian Project Authors (https://github.com/carolinashort/asimovian) (subset to Latin characters)
+Asset (OFL-1.1): Copyright 2023 The Asset Project Authors (https://github.com/SorkinType/Asset) (subset to Latin characters)
+Bahiana (OFL-1.1): Copyright 2016 The Bahiana Project Authors (omnibus.type@gmail.com) (subset to Latin characters)
+Barriecito (OFL-1.1): Copyright 2018 The Barriecito Project Authors (https://github.com/Omnibus-Type/Barrio/Barriecito) (subset to Latin characters)
+Barrio (OFL-1.1): Copyright 2016 The Barrio Project Authors (omnibus.type@gmail.com) (subset to Latin characters)
+Butcherman (OFL-1.1): Copyright (c) 2011, Typomondo,
+Ceviche One (OFL-1.1): Copyright (c) 2011 by LatinoType Limitada (luciano@latinotype.com),
+Eater (OFL-1.1): Copyright (c) 2011, Typomondo,
+Emilys Candy (OFL-1.1): Copyright (c) 2012, Font Diner (www.fontdiner.com),
+Flavors (OFL-1.1): Copyright (c) 2011, Sideshow (a DBA of Font Diner, Inc) (www.fontdiner.com),
+Freckle Face (OFL-1.1): Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name 'Freckle Face'
+Henny Penny (OFL-1.1): Copyright (c) 2011, BrownFox (gayaneh.b@gmail.com|www.brownfox.org),
+Irish Grover (Apache-2.0): see the Apache-2.0 text below. Modified: subset to Latin characters.
+Jolly Lodger (OFL-1.1): Copyright (c) 2012, Font Diner (www.fontdiner.com), with Reserved Font Name "Jolly Lodger".
+Kablammo (OFL-1.1): Copyright 2023 The Kablammo Project Authors (https://github.com/Vectro-Type-Foundry/kablammo) (subset to Latin characters)
+Manufacturing Consent (OFL-1.1): Copyright 2019 The Manufacturing Consent Project Authors (https://github.com/googlefonts/manufacturing-consent-font) (subset to Latin characters)
+Meddon (OFL-1.1): Copyright (c) 2010, 2011 by vernon adams (vern@newtypography.co.uk),
+Mystery Quest (OFL-1.1): Copyright (c) 2012, Font Diner (www.fontdiner.com),
+New Rocker (OFL-1.1): Copyright (c) 2011, Pablo Impallari (www.impallari.com|impallari@gmail.com),
+Nosifer (OFL-1.1): Copyright (c) 2011, Typomondo,
+Purple Purse (OFL-1.1): Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+Road Rage (OFL-1.1): Copyright 2010 The Road Rage Project Authors (https://github.com/googlefonts/road-rage) (subset to Latin characters)
+Rubik Beastly (OFL-1.1): Copyright 2020 The Rubik Filtered Project Authors (https://https://github.com/NaN-xyz/Rubik-Filtered) (subset to Latin characters)
+Rubik Burned (OFL-1.1): Copyright 2020 The Rubik Filtered Project Authors (https://https://github.com/NaN-xyz/Rubik-Filtered) (subset to Latin characters)
+Rubik Distressed (OFL-1.1): Copyright 2020 The Rubik Filtered Project Authors (https://https://github.com/NaN-xyz/Rubik-Filtered) (subset to Latin characters)
+Rubik Gemstones (OFL-1.1): Copyright 2020 The Rubik Filtered Project Authors (https://https://github.com/NaN-xyz/Rubik-Filtered) (subset to Latin characters)
+Rubik Puddles (OFL-1.1): Copyright 2020 The Rubik Filtered Project Authors (https://https://github.com/NaN-xyz/Rubik-Filtered) (subset to Latin characters)
+Ruslan Display (OFL-1.1): Copyright 2011 Oleg Snarsky, Denis Masharov, Vladimir Rabdu, with Reserved Font Name 'Ruslan', 'Ruslan Display'.
+Sancreek (OFL-1.1): Copyright 2011 The Sancreek Project Authors (https://github.com/googlefonts/sancreek) (subset to Latin characters)
+Shadows Into Light Two (OFL-1.1): Copyright (c) 2012, Kimberly Geswein (kimberlygeswein.com) (subset to Latin characters)
+Shadows Into Light (OFL-1.1): Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com) (subset to Latin characters)
+Single Day (OFL-1.1): Copyright 2015 DXKorea Inc. All rights reserved. (subset to Latin characters)
+Stick (OFL-1.1): Copyright 2020 The Stick Project Authors (https://github.com/fontworks-fonts/Stick) (subset to Latin characters)
+Tillana (OFL-1.1): Copyright (c) 2014, Indian Type Foundry (info@indiantypefoundry.com). (subset to Latin characters)
+Trade Winds (OFL-1.1): Copyright (c) 2011, Sideshow (a DBA of Font Diner, Inc) (www.fontdiner.com),
+Underdog (OFL-1.1): Copyright (c) 2012, Sergey Steblina (sergey@steblina.com), Jovanny Lemonad (lemonad@jovanny.ru), with Reserved Font Name 'Underdog'
+WindSong (OFL-1.1): Copyright 2013 The WindSong Project Authors (https://github.com/googlefonts/windsong) (subset to Latin characters)
+Shrikhand (OFL-1.1): Copyright (c) 2015 Jonny Pinhorn (jonpinhorn.typedesign@gmail.com) (subset to Latin characters)
+Rozha One (OFL-1.1): Copyright (c) 2014, Indian Type Foundry (info@indiantypefoundry.com). (subset to Latin characters)
+Coiny (OFL-1.1): Copyright 2015 Marcelo Magalhaes (marcelommp@gmail.com @marcelommp) (subset to Latin characters)
+Modak (OFL-1.1): Copyright (c) 2015 Ek Type (www.ektype.in) (subset to Latin characters)
+Kumar One (OFL-1.1): Copyright (c) 2015 Indian Type Foundry (info@indiantypefoundry.com) (subset to Latin characters)
+Splash (OFL-1.1): Copyright 2017-2021 The Splash Project Authors (https://github.com/googlefonts/splash) (subset to Latin characters)
+Bagel Fat One (OFL-1.1): Copyright 2022 The Bagel Fat Project Authors (https://github.com/JAMO-TYPEFACE/BagelFat) (subset to Latin characters)
+DynaPuff (OFL-1.1): Copyright 2021 The DynaPuff Project Authors (https://github.com/googlefonts/dynapuff) (subset to Latin characters)
+Alkatra (OFL-1.1): Copyright 2022 The Alkatra Project Authors (https://github.com/suman51284/Alkatra) (subset to Latin characters)
+Mogra (OFL-1.1): Copyright 2015 The Mogra Project Authors (https://github.com/lipiraval/mogra) (subset to Latin characters)
+Updock (OFL-1.1): Copyright 1991-2021 The Up Dock Project Authors (https://github.com/googlefonts/updock) (subset to Latin characters)
+Oi (OFL-1.1): Copyright 2019 The Oi! Project Authors (https://github.com/kosbarts/Oi) (subset to Latin characters)
+Knewave (OFL-1.1): Copyright (c) 2010, Tyler Finck <hello@sursly.com>, with Reserved Font Name: "Knewave".
+Ranchers (OFL-1.1): Copyright (c) 2012, Pablo Impallari (www.impallari.com|impallari@gmail.com), Copyright (c) 2012, Brenda Gallo. (gbrenda1987@gmail.com), with Reserved Font Name Ranchers.
+Great Vibes (OFL-1.1): Copyright 2015 The Great Vibes Pro Project Authors (https://github.com/googlefonts/great-vibes) (subset to Latin characters)
+Dancing Script (OFL-1.1): Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Name 'Dancing Script'.
+Mea Culpa (OFL-1.1): Copyright 2003-2021 The Mea Culpa Project Authors (https://github.com/googlefonts/mea-culpa) (subset to Latin characters)
+Ballet (OFL-1.1): Copyright 2020 The Ballet Project Authors (https://github.com/Omnibus-Type/Ballet) (subset to Latin characters)
+Grey Qo (OFL-1.1): Copyright 2008-2021 The Grey Qo Project Authors (https://github.com/googlefonts/grey-qo) (subset to Latin characters)
+Fleur De Leah (OFL-1.1): Copyright 2008-2021 The Fleur De Leah Project Authors (https://github.com/googlefonts/fleurdeleah) (subset to Latin characters)
+Love Light (OFL-1.1): Copyright 2003 The Love Light Project Authors (https://github.com/googlefonts/love-light) (subset to Latin characters)
+Courgette (OFL-1.1): Copyright (c) 2012 by Sorkin Type Co (www.sorkintype.com), with Reserved Font Name "Courgette".
+Oooh Baby (OFL-1.1): Copyright 2004-2021 The Oooh Baby Project Authors (https://github.com/googlefonts/oooh-baby) (subset to Latin characters)
+Birthstone Bounce (OFL-1.1): Copyright 2019 The Birthstone Bounce Project Authors (https://github.com/googlefonts/birthstone-bounce) (subset to Latin characters)
+Lovers Quarrel (OFL-1.1): Copyright 2004 The Lovers Quarrel Project Authors (https://github.com/googlefonts/lovers-quarrel) (subset to Latin characters)
+Sarina (OFL-1.1): Copyright (c) 2011 by Sorkin Type Co (www.sorkintype.com),
+Meow Script (OFL-1.1): Copyright 2017 The Meow Script Project Authors (https://github.com/googlefonts/meow-script) (subset to Latin characters)
+Spicy Rice (OFL-1.1): Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+Bonbon (OFL-1.1): Copyright (c) 2011, Cyreal (www.cyreal.org),
+Mountains of Christmas (Apache-2.0): see the Apache-2.0 text below. Modified: subset to Latin characters.
+Berkshire Swash (OFL-1.1): Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names "Berkshire Swash"
+Kings (OFL-1.1): Copyright 2013-2021 The Kings Project Authors (https://github.com/googlefonts/kings) (subset to Latin characters)
+Almendra (OFL-1.1): Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra'
+Pinyon Script (OFL-1.1): Copyright 2024 The Pinyon Project Authors (https://github.com/SorkinType/Pinyon) (subset to Latin characters)
+Molle (OFL-1.1): Copyright (c) 2012 by Sorkin Type Co (www.sorkintype.com), with Reserved Font Name "Molle"
+Ewert (OFL-1.1): Copyright (c) 2011 Johan Kallas (johankallas@gmail.com),
+Codystar (OFL-1.1): Copyright (c) 2012, Font Diner (www.fontdiner.com),
+Rubik Moonrocks (OFL-1.1): Copyright 2020 The Rubik Filtered Project Authors (https://https://github.com/NaN-xyz/Rubik-Filtered) (subset to Latin characters)
+Kranky (Apache-2.0): see the Apache-2.0 text below. Modified: subset to Latin characters.
+Chicle (OFL-1.1): Copyright (c) 2011 Angel Koziupa (sudtipos@sudtipos.com),
+Caveat Brush (OFL-1.1): Copyright 2015 Google Inc. All Rights Reserved. (subset to Latin characters)
+Merienda (OFL-1.1): Copyright 2017 The Merienda Project Authors (https://github.com/etunni/merienda)
+Bungee Spice (OFL-1.1): Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee) (subset to Latin characters)
+Sirivennela (OFL-1.1): Copyright 2021 The Sirivennela Font Project Authors (https://github.com/appajid/Sirivennela) (subset to Latin characters)
+Akaya Telivigala (OFL-1.1): Copyright 2015 The Akaya Telivigala Project Authors (https://github.com/vaishnavimurthy/Akaya-Telivigala) (subset to Latin characters)
+Jaini (OFL-1.1): ﻿Copyright 2016 The Jaini Project Authors (https://github.com/EkType/Jaini) (subset to Latin characters)
+Elsie Swash Caps (OFL-1.1): Copyright (c) 2010-2012, Alejandro Inler (alejandroinler@gmail.com), with Reserved Font Name 'Elsie'
+Quintessential (OFL-1.1): Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names 'Quintessential'
+Twinkle Star (OFL-1.1): Copyright 2003 The Twinkle Star Project Authors (https://github.com/googlefonts/twinkle-star) (subset to Latin characters)
+Neonderthaw (OFL-1.1): Copyright 2014-2021 The Neonderthaw Project Authors (https://github.com/googlefonts/neonderthaw) (subset to Latin characters)
+Festive (OFL-1.1): Copyright 2015 The Festive Pro Project Authors (https://github.com/googlefonts/festive) (subset to Latin characters)
+Eagle Lake (OFL-1.1): Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names "Eagle Lake"
+Butterfly Kids (OFL-1.1): Copyright (c) 2012, Font Diner (www.fontdiner.com),
+BhuTuka Expanded One (OFL-1.1): Copyright 2017 The BhuTuka Expanded One Project Authors (https://github.com/erinmclaughlin/BhuTuka-Extended-One) (subset to Latin characters)
+Imperial Script (OFL-1.1): Copyright 2008 The Imperial Script Project Authors (https://github.com/googlefonts/imperial-script) (subset to Latin characters)
+Savate (OFL-1.1): Copyright 2024 The Savate Project Authors (https://github.com/maxesnee/savate) (subset to Latin characters)
+Ojuju (OFL-1.1): Copyright 2024 The Ojuju Project Authors (https://github.com/jobosonchisa/ojuju) (subset to Latin characters)
+Menbere (OFL-1.1): Copyright 2022 The Menbere Project Authors (https://github.com/SorkinType/Menbere/) (subset to Latin characters)
+Sigmar One (OFL-1.1): Copyright 2011 The Sigmar One Project Authors (contact@sansoxygen.com) (subset to Latin characters)
+Diplomata SC (OFL-1.1): Copyright 2011 The Diplomata Project Authors (https://github.com/etunni/diplomata), with Reserved Font Name "Diplomata"
+Agbalumo (OFL-1.1): Copyright 2023 The Agbalumo Project Authors (https://github.com/SorkinType/Agbalumo) (subset to Latin characters)
+Zen Tokyo Zoo (OFL-1.1): Copyright 2021 The TokyoZoo Project Authors (https://github.com/googlefonts/zen-tokyo-zoo) (subset to Latin characters)
+Sankofa Display (OFL-1.1): Copyright 2023 The Sankofa Display Project Authors (https://github.com/batsimadz/Sankofa-Display) (subset to Latin characters)
+Fascinate Inline (OFL-1.1): Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+Passion One (OFL-1.1): Copyright (c) 2011 Fontstage (info@fontstage.com), with Reserved Font Names, 'Passion'
+Tilt Warp (OFL-1.1): Copyright 2019 The Tilt Project Authors (https://github.com/googlefonts/Tilt-Fonts) (subset to Latin characters)
+Bungee Outline (OFL-1.1): Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee) (subset to Latin characters)
+Miltonian Tattoo (OFL-1.1): Copyright (c) 2011 by Pablo Impallari (www.impallari.com impallari@gmail.com). Igino Marini (www.ikern.com) (subset to Latin characters)
+Gveret Levin (OFL-1.1): Copyright 2024 The Gveret Levin Project Authors (https://github.com/AlefAlefAlef/gveret-levin) (subset to Latin characters)
+Frank Ruhl Libre (OFL-1.1): Copyright 2015 The Frank Ruhl Libre Project Authors (https://github.com/fontef/frankruhllibre) (subset to Latin characters)
+Varela Round (OFL-1.1): Copyright 2023 The Varela Round Project Authors (https://github.com/alefalefalef/Varela-Round-Hebrew/), with Reserved Font Names 'Varela' and ‘Varela Round’.
+Bungee (OFL-1.1): Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee) (subset to Latin characters)
+Carter One (OFL-1.1): Copyright (c) 2011, Vernon Adams (vern@newtypography.co.uk),
+Kaushan Script (OFL-1.1): Copyright (c) 2011, Pablo Impallari (www.impallari.com|impallari@gmail.com),
+Erica One (OFL-1.1): Copyright (c) 2011 by LatinoType Limitada (luciano@latinotype.com),
+Calistoga (OFL-1.1): Copyright 2019 The Calistoga Project Authors (https://github.com/SorkinType/Calistoga) (subset to Latin characters)
+Ma Shan Zheng (OFL-1.1): Copyright 2018 The Ma Shan Zheng Project Authors (https://github.com/googlefonts/mashanzheng) (subset to Latin characters)
+Zhi Mang Xing (OFL-1.1): Copyright 2018 The Zhi Mang Xing Project Authors (https://github.com/googlefonts/zhimangxing) (subset to Latin characters)
+Long Cang (OFL-1.1): Copyright 2018 The Long Cang Project Authors (https://github.com/googlefonts/longcang) (subset to Latin characters)
+Gasoek One (OFL-1.1): Copyright 2022 The Gasoek Project Authors (https://github.com/JAMO-TYPEFACE/Gasoek) (subset to Latin characters)
+Playball (OFL-1.1): Copyright 2011 The Playball Project Authors (https://github.com/googlefonts/play-ball) (subset to Latin characters)
+Grandiflora One (OFL-1.1): Copyright 2022 The Grandiflora Project Authors (https://github.com/JAMO-TYPEFACE/Grandiflora) (subset to Latin characters)
+Black Han Sans (OFL-1.1): Copyright 2015 The Black Han Sans Project Authors (https://github.com/zesstype/Black-Han-Sans) (subset to Latin characters)
 
 ==================== OFL-1.1 ====================
 

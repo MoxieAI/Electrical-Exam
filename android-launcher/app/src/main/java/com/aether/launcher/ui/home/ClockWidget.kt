@@ -118,6 +118,8 @@ fun ClockWidget(
     onDateTap: () -> Unit,
     modifier: Modifier = Modifier,
     drippingColon: Boolean = false,
+    /** A font-library face that replaces [font]; see [com.aether.launcher.data.Faces]. */
+    face: String = "",
 ) {
     val context = LocalContext.current
     val time = LocalAnimTime.current
@@ -131,14 +133,14 @@ fun ClockWidget(
         }
     }
     val battery = rememberBattery()
-    val family = rememberClockFamily(font, battery, tilt)
+    val family = rememberClockFamily(font, battery, tilt, face)
     val textFamily = LocalTextFamily.current
     val is24h = DateFormat.is24HourFormat(context)
     val hour = if (is24h) now.hour else (now.hour + 11) % 12 + 1
     val text = if (is24h) "%02d:%02d".format(hour, now.minute) else "%d:%02d".format(hour, now.minute)
     val subStyle = SubStyle.copy(fontFamily = textFamily)
 
-    val scale = clockScale(font)
+    val scale = clockScale(font, face)
     var digitStyle = ClockStyleBase.copy(
         fontFamily = family,
         fontSize = 80.sp * scale,
@@ -159,7 +161,7 @@ fun ClockWidget(
         ClockStyle.TYPEWRITER -> digitStyle = digitStyle.copy(color = Color(0xFFF2EEE3))
         else -> Unit
     }
-    val chromeFill = style == ClockStyle.CHROME && !isColorFont(font)
+    val chromeFill = style == ClockStyle.CHROME && !isColorFont(font, face)
 
     Column(modifier) {
         Pressable(onClick = onTimeTap, pressedScale = 0.96f) {

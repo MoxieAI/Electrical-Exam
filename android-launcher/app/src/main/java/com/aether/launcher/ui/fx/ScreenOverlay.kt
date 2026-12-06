@@ -79,6 +79,14 @@ fun ScreenOverlay(
             ScreenFx.ACTION_LINES -> actionLines(t)
             ScreenFx.SPRAY_PAINT -> sprayPaint(t, palette.value)
             ScreenFx.BATS -> batsAndFog(seeds, t, palette.value)
+            ScreenFx.GHOSTS -> ghostsOverlay(seeds, t)
+            ScreenFx.COLOR_POWDER -> colorPowder(seeds, t)
+            ScreenFx.CANDY_HEARTS -> candyHearts(seeds, t)
+            ScreenFx.STRING_LIGHTS -> stringLights(t)
+            ScreenFx.FIREWORKS -> fireworksOverlay(seeds, t)
+            ScreenFx.GELT -> geltRain(seeds, t)
+            ScreenFx.KENTE -> kenteStreamers(seeds, t)
+            ScreenFx.SKY_LANTERNS -> skyLanterns(seeds, t)
             ScreenFx.NONE -> Unit
         }
     }
@@ -86,7 +94,7 @@ fun ScreenOverlay(
 
 /** Effects that sit over the icons instead of behind them. */
 val ScreenFx.inFront get() = this == ScreenFx.SCANLINES || this == ScreenFx.FILM_GRAIN || this == ScreenFx.RGB_GLOW ||
-    this == ScreenFx.HUD || this == ScreenFx.CRACKED || this == ScreenFx.ACTION_LINES
+    this == ScreenFx.HUD || this == ScreenFx.CRACKED || this == ScreenFx.ACTION_LINES || this == ScreenFx.STRING_LIGHTS
 
 private fun DrawScope.stardust(seeds: List<FloatArray>, t: Float, accent: Color) {
     val d = density

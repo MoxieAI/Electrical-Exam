@@ -48,6 +48,22 @@ import com.aether.launcher.ui.fx.star5Path
 import com.aether.launcher.ui.fx.twinklePath
 import com.aether.launcher.ui.motion.LocalAnimTime
 import com.aether.launcher.ui.theme.clockPreviewFamily
+import com.aether.launcher.ui.theme.facePreviewFamily
+import androidx.compose.ui.platform.LocalContext
+import com.aether.launcher.ui.fx.CandyHeartColors
+import com.aether.launcher.ui.fx.HoliColors
+import com.aether.launcher.ui.fx.candyHeart
+import com.aether.launcher.ui.fx.diya
+import com.aether.launcher.ui.fx.firecracker
+import com.aether.launcher.ui.fx.ghost
+import com.aether.launcher.ui.fx.glow
+import com.aether.launcher.ui.fx.kinara
+import com.aether.launcher.ui.fx.kiss
+import com.aether.launcher.ui.fx.menorah
+import com.aether.launcher.ui.fx.pumpkin
+import com.aether.launcher.ui.fx.rangoli
+import com.aether.launcher.ui.fx.redLantern
+import com.aether.launcher.ui.fx.xmasTree
 import com.aether.launcher.ui.theme.paletteFor
 import kotlin.math.cos
 import kotlin.math.sin
@@ -60,7 +76,8 @@ import kotlin.math.sin
 internal fun WorldCard(preset: Preset, selected: Boolean, accent: Color, hour: Float, onClick: () -> Unit) {
     val time = LocalAnimTime.current
     val palette = remember(preset, hour.toInt()) { paletteFor(preset.theme, hour) }
-    val family = remember(preset) { clockPreviewFamily(preset.clockFont) }
+    val filesDir = LocalContext.current.filesDir
+    val family = remember(preset) { if (preset.face.isNotEmpty()) facePreviewFamily(preset.face, filesDir) else clockPreviewFamily(preset.clockFont) }
     val shape = RoundedCornerShape(20.dp)
     val border by animateColorAsState(if (selected) accent else Color.White.copy(alpha = 0.14f), label = "worldBorder")
     Pressable(onClick = onClick, burstColor = palette.accent) {
@@ -197,6 +214,44 @@ private fun DrawScope.drawEmblem(preset: Preset, t: Float, accent: Color, glow1:
                 drawPath(batShape(x, y, (7f - i) * px, sin(t * 14f + i * 2f)), Color(0xFF07040C))
             }
             drawRect(Brush.verticalGradient(listOf(Color.Transparent, glow3.copy(alpha = 0.4f)), startY = size.height * 0.6f), topLeft = Offset(0f, size.height * 0.6f))
+        }
+        Preset.HALLOWEEN -> {
+            val light = (0.65f + 0.35f * sin(t * 19f) * sin(t * 5f)).coerceIn(0.2f, 1f)
+            pumpkin(Offset(c.x - r * 0.35f, c.y + r * 0.25f), r * 0.75f, light, 1f, 1)
+            ghost(Offset(c.x + r * 0.9f, c.y - r * 0.35f + sin(t * 1.6f) * r * 0.18f), r * 0.38f, t, 0.9f)
+        }
+        Preset.HOLI -> {
+            for (i in 0 until 5) {
+                val a = i / 5f * TAU_F + t * 0.5f
+                val pulse = 0.8f + 0.2f * sin(t * 2f + i)
+                glow(c + Offset(cos(a), sin(a) * 0.6f) * r * 0.7f, r * 0.9f * pulse, HoliColors[i], 0.75f)
+            }
+            for (i in 0 until 14) {
+                val a = i * 0.9f + t * 0.3f
+                drawCircle(HoliColors[i % HoliColors.size], (1.2f + i % 3) * px, c + Offset(cos(a), sin(a)) * r * (1.1f + 0.2f * sin(t + i)))
+            }
+        }
+        Preset.VALENTINES -> {
+            val beat = 1f + 0.08f * sin(t * 4.2f).coerceAtLeast(0f)
+            candyHeart(Offset(c.x - r * 0.25f, c.y), r * 0.9f * beat, CandyHeartColors[0], "BE MINE", 1f)
+            rotate(-18f, Offset(c.x + r * 1.05f, c.y - r * 0.4f)) { kiss(Offset(c.x + r * 1.05f, c.y - r * 0.4f), r * 0.42f, Color(0xFFE0103C), 0.95f) }
+        }
+        Preset.CHRISTMAS -> {
+            xmasTree(Offset(c.x, c.y + r * 1.05f), r * 1.85f, t, 1f)
+            for (i in 0 until 10) {
+                val ph = (t * 0.15f + i * 0.1f) % 1f
+                drawCircle(Color.White, (1f + i % 2) * px, Offset(size.width * ((i * 0.37f) % 1f), size.height * ph), alpha = 0.8f)
+            }
+        }
+        Preset.DIWALI -> {
+            rangoli(c, r * 1.25f, t * 12f, 1f, listOf(Color(0xFFFF3D7F), Color(0xFFFFB020), Color(0xFF7A3BFF), Color(0xFF16C5B0)), 0.4f)
+            diya(Offset(c.x - r * 0.15f, c.y + r * 0.35f), r * 0.55f, t, 1f)
+        }
+        Preset.HANUKKAH -> menorah(Offset(c.x, c.y + r * 0.55f), r * 2.6f, ((t / 0.8f).toInt() % 10).coerceAtMost(8), t, 1f)
+        Preset.KWANZAA -> kinara(Offset(c.x, c.y + r * 0.75f), r * 2.5f, ((t / 0.8f).toInt() % 9).coerceAtMost(7), t, 1f)
+        Preset.LUNAR_NEW_YEAR -> {
+            redLantern(Offset(c.x - r * 0.4f, 0f), r * 0.55f, sin(t * 1.4f) * 8f, 0.8f + 0.2f * sin(t * 3f), 1f, mark = "\u798F")
+            rotate(30f, Offset(c.x + r * 0.9f, c.y + r * 0.3f)) { firecracker(Offset(c.x + r * 0.9f, c.y + r * 0.3f), r * 0.35f, t, 1f) }
         }
         else -> Unit
     }

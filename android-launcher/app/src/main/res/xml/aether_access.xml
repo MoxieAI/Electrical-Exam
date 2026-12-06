@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Aether system actions. No event types and no window content: the service only performs the
+    global actions (lock, screenshot, power menu, recents) the user asks for inside Aether.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeAnnouncement"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/access_description"
+    android:isAccessibilityTool="false"
+    android:notificationTimeout="1000"
+    android:packageNames="com.aether.launcher.none"
+    android:summary="@string/access_summary" />

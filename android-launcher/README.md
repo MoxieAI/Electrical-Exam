@@ -52,6 +52,44 @@ liquid-chrome board.
 |---|
 | ![](docs/settings-buddy.jpg) |
 
+**New in 0.6: Aether OS**
+
+| Aether's own status bar | Control center (pull down on the right) | Control center in Halloween | App switcher |
+|---|---|---|---|
+| ![](docs/os-status-bar.jpg) | ![](docs/os-control-center.jpg) | ![](docs/os-control-center-halloween.jpg) | ![](docs/os-app-switcher.jpg) |
+
+| Flicking a card away | Aether OS: access and features | Asking before system actions | Font library: Halloween shelf |
+|---|---|---|---|
+| ![](docs/os-app-switcher-flick.jpg) | ![](docs/os-hub.jpg) | ![](docs/os-access.jpg) | ![](docs/font-library.jpg) |
+
+| Boot animation |
+|---|
+| ![](docs/os-boot.jpg) |
+
+**New in 0.6: seasonal worlds**
+
+| Halloween | Christmas | Diwali | Lunar New Year |
+|---|---|---|---|
+| ![](docs/world-halloween.jpg) | ![](docs/world-christmas.jpg) | ![](docs/world-diwali.jpg) | ![](docs/world-lunar-new-year.jpg) |
+
+| All eight: Halloween, Holi, Valentine's, Christmas, Diwali, Hanukkah, Kwanzaa, Lunar New Year | Their trails and page turns, mid-swipe | Their notification cards |
+|---|---|---|
+| ![](docs/seasonal-worlds.jpg) | ![](docs/seasonal-swipes.jpg) | ![](docs/seasonal-notification-skins.jpg) |
+
+**New in 0.6: buddies that feel alive**
+
+| Faces and signs |
+|---|
+| ![](docs/buddy-moods.jpg) |
+
+| Petting: it leans in, then "purr~" |
+|---|
+| ![](docs/buddy-petting.jpg) |
+
+| Watching your finger (the ring), wondering, then hopping over |
+|---|
+| ![](docs/buddy-watching.jpg) |
+
 **New in 0.5: themed worlds**
 
 | Wizard | Military | Math Lab | Magical Girl | Pink Silk |
@@ -90,6 +128,106 @@ Honk (the Molten clock) without their color layers; phones on Android 13+ show t
 full color.
 
 ## What's in it
+
+### New in 0.6: Aether OS, seasonal worlds and fonts, and buddies that feel alive
+
+**Aether OS.** The home screen now works like a small OS of its own, drawn in the world
+you picked.
+- **Status bar.** Aether hides the phone's status bar on home and draws its own: the time,
+  icons of the apps with alerts, and Do Not Disturb, ring mode, VPN, Bluetooth, airplane
+  mode, Wi-Fi or mobile signal and the battery. A pill in the middle shows the song
+  playing, a focus timer, or charging. Tap the left half for notifications, the right half
+  for the control center, and hold it for recent apps. Swipe down from the top edge to
+  see the phone's own bar for a moment.
+- **Control center.** Pull down on the right half of home. Twelve tiles: Wi-Fi, mobile
+  data, Bluetooth, airplane mode, torch, Do Not Disturb, sound (ring, vibrate, silent),
+  location, auto-rotate, screenshot, lock and the power menu. Below them: brightness
+  (with Auto) and media volume sliders, a card for the song playing with previous,
+  play/pause and next, and buttons for Aether's recent apps, the phone's quick settings,
+  Aether OS and settings.
+- **App switcher.** A 3D carousel of the apps you opened from Aether, newest first. Flick
+  a card up to forget it, tap to open it, or **Clear all**. With usage access, apps you
+  opened anywhere else show up too.
+- **Aether OS hub** (control center → Aether OS, or Settings → Aether OS). Which special
+  access Aether has, with a button for each one it's missing; switches for the status
+  bar, control center, app switcher, boot animation and double-tap to lock; the version,
+  Android version and phone; and Replay boot.
+- **Boot animation.** Sparks converge into the Aether logo whenever the launcher starts
+  fresh: after the phone restarts, after an update, or after Android closed it to free
+  memory. Tap to skip, or switch it off.
+- **Double-tap to lock** empty space on home (off until you switch it on).
+
+Android only lets a home app do some of this. How each part works, and what it needs:
+
+| Part | How | Needs |
+|---|---|---|
+| Torch, media keys, media volume, ring and vibrate | Directly | Nothing |
+| Wi-Fi, mobile data, Bluetooth, airplane, location | Opens the phone's own panel for it (Android 10+ lets no app switch these) | Nothing |
+| Do Not Disturb, silent mode | Switches them directly | Do Not Disturb access |
+| Brightness, auto-rotate | Sets them directly | "Modify system settings" |
+| Lock, screenshot, power menu, the phone's recents | Through Aether's accessibility service | Accessibility, switched on by you |
+| Apps opened outside Aether in the switcher | Reads which apps you used and when | Usage access |
+| Alert icons and the song in the status bar | Reads notifications in memory only | Notification access |
+
+Before sending you to switch the accessibility service on, Aether says what it does: it
+only performs the lock, screenshot, power-menu and recents actions you tap, and it reads
+nothing on the screen. Every OS piece can be turned off on its own.
+
+**Eight seasonal worlds**, one for each seasonal collection on Google Fonts. They sit
+after the nine worlds in Settings → Worlds.
+
+| World | Sky and ground | Overlays | Taps | Trail | Page turn | Buddy | Fonts |
+|---|---|---|---|---|---|---|---|
+| Halloween | A huge harvest moon with a witch crossing it; a pumpkin patch of glowing jack-o'-lanterns | Ghosts, bats | Jack-o'-lantern | Ectoplasm | Creaky door | Jack, clay | Nosifer, Mystery Quest |
+| Holi | Clouds of color powder blooming in a bright sky, petals | Color powder, confetti | Color burst | Color splash | Pinwheel | Prism, gummy | Shrikhand, Coiny |
+| Valentine's | A soft giant heart, heart balloons rising, a cupid's arrow now and then | Candy hearts, petals | Kiss | Cupid's ribbon | Heart reveal | Coo, chibi | Love Light, Courgette |
+| Christmas | A snowy night with a sleigh crossing; hills, a lit tree and little houses | Snow, string lights | Gift pop | Candy cane | Curtain drop | Yeti, crochet | Mountains of Christmas, Merienda |
+| Diwali | A rangoli turning behind fireworks and lanterns; a row of flickering diyas | Fireworks, sky lanterns | Rangoli bloom | Sparkler | Portal | Wick, stained glass | Rozha One, Alkatra |
+| Hanukkah | A deep blue night with a star of silver light; a menorah lighting candle by candle | Dreidels and gelt, snow | Dreidel spin | Starlight | Card flip | Bulb, neon | Calistoga, Varela Round |
+| Kwanzaa | Kente light bands sliding across a warm night; a kinara lighting from the center out | Kente ribbons, embers | Drum beat | Kente weave | Stack | Capy, felt | Sankofa Display, Savate |
+| Lunar New Year | A red night with a dragon weaving through fireworks; swaying lanterns and plum blossoms | Sky lanterns, fireworks | Firecrackers | Dragon | Curtain drop | Hoard, flat | Ma Shan Zheng, Grandiflora One |
+
+Each one also has an icon shape (pumpkin, heart, star or lantern among the new ones) and
+a notification card skin (tombstone, color splash, love letter, gift tag, rangoli, blue
+and silver, kente, red envelope).
+
+**Fonts.**
+- **122 seasonal fonts ship inside the app**: the Halloween, Holi, Valentine's Day,
+  Christmas, Diwali, Hanukkah, Kwanzaa and Lunar New Year collections from Google Fonts,
+  most of them cut down to Latin characters so they stay small. They work offline.
+- **Font library** (Settings → Clock font → Font library; Text font → More fonts). Season
+  chips under the clock fonts open the library on that season's shelf.
+  Every family on Google Fonts (about 1,950), on shelves by season, by theme (blackletter,
+  brush, pixel, distressed, wacky, techno, cute, loud and 13 more) and by shape, with
+  search. Fonts that aren't bundled download once through Google Play services and are
+  shared with other apps.
+- **Living fonts.** A few variable fonts move: Tilt Warp turns as you tilt the phone,
+  Kablammo wobbles, and DynaPuff, Ojuju and Savate get bolder as the phone charges.
+- **Import a font.** Load any .ttf or .otf from the phone, including fonts you've
+  licensed somewhere else. Imported fonts stay in Aether's private storage on that phone.
+- The licenses for every bundled font are in `app/src/main/assets/licenses/fonts.txt`.
+
+**Buddies that feel alive.**
+- **They pull faces**: love, bliss, dizzy, grumpy, surprised, giggling and yawning, with
+  little signs over their heads (hearts, !, ?, a sweat drop, an anger mark, stars,
+  sparkles and a wave).
+- **They fidget** when left alone: glance around, stretch, yawn (more at night), wiggle,
+  bounce, wave, sit down, tap a foot or peek. They sway and lean as you tilt the phone.
+- **Pet them.** Rub a buddy side to side and it squishes and leans into your finger, a
+  tick under your finger for each stroke, then hearts and a "purr~". Petting counts
+  toward its social need.
+- **Poke them.** A few taps and it giggles. Bonk it on the head and it squishes with
+  stars instead of jumping. Keep poking and it gets grumpy, turns away and says so.
+- **They watch you.** Its eyes follow your finger while it's on the screen. Let your
+  finger rest near it partway through a swipe and a "?" pops up, then it hops over to
+  see. A finger lingering near a napping buddy wakes it.
+- **They notice things.** A new notification gets a "!" and a look toward it. Come back
+  after a while away and they wave hello. Throw one too hard and it sweats; land too hard
+  and it's dizzy.
+
+Share codes are version 6. They now carry Google and imported fonts by name and use a
+stronger check, so one wrong character is always caught. Version 1 to 5 codes still open.
+The OS settings are about this phone, so they're never in a share code.
 
 ### New in 0.5: themed worlds, swipe effects and a notification center
 
@@ -478,6 +616,16 @@ choose **Aether**). Settings → Apps → Default apps → Home app switches bac
 To get the notification center, notification weather and drip badges, open settings →
 **Notifications** → **Allow notification access** and switch Aether on.
 
+Everything else Aether can be given is listed in **Aether OS** (pull down on the right
+half of home, then tap Aether OS), with a button for each: usage access, Do Not Disturb
+access, "Modify system settings" and the system actions accessibility service. All of
+them are optional.
+
+On Android 13 and later, an app installed from an APK (not from a store) can't get
+notification access or an accessibility service until you allow it: if the switch is
+greyed out, open Settings → Apps → Aether → ⋮ (top right) → **Allow restricted
+settings**, then try again.
+
 The minimum version is Android 8.0 (API 26). Glyph extraction works best on Android 13+,
 where apps ship monochrome icons.
 
@@ -494,6 +642,19 @@ throwing Drip. They save screenshots to `app/build/screenshots/`. Unit tests als
 share codes (every icon effect, pack, dock and buddy round-trips; old-format codes and
 typo detection), keyword matching, the keyboard (typing and delete) and the focus
 puddle (a melted app won't open with a tap).
+
+New in 0.6: the control center tiles say the right thing for every phone state (Wi-Fi
+signal bars, missing torch, access not given yet); recent apps sort newest first, count
+each app once and stay hidden after Clear all until reopened; buddy faces and signs wear
+off, petting shows bliss, idle buddies fidget and stop, sleepy hours bring yawns, taps
+tickle then annoy, and a bonk on the head squishes instead of jumping. Version 5 share
+codes still open, and the new check catches every single mistyped character. The UI
+tests open the status bar and the control center, tap tiles, swipe the app switcher and
+flick a card away, open Aether OS, double-tap to lock (which asks first when system
+actions are off), play the boot animation once, wait for the Google Fonts list on the
+Halloween shelf, rub a buddy in small strokes (it must be petted, not picked up or sent
+to its house) and hold a finger near one until it hops over. They pin the time of day to
+the afternoon, so a buddy isn't asleep because the tests ran at night.
 
 New in 0.5: every world sets its buddy, trail and page turn and survives a share code;
 version 4 codes still open with the new options at their defaults; the look guide
@@ -545,6 +706,16 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | `ui/fx/WorldSkies.kt`, `ui/fx/WorldOverlays.kt`, `ui/fx/WorldArt.kt` | The nine worlds' skies, overlays and shared shapes (runes, bats, bows, splats) |
 | `ui/overlay/NotificationPanel.kt` | The notification center and its card skins |
 | `ui/overlay/WorldCards.kt` | The world picker cards in settings |
+| `ui/fx/SeasonSkies.kt`, `ui/fx/SeasonOverlays.kt`, `ui/fx/SeasonArt.kt` | The eight seasonal worlds' skies, grounds, overlays and shapes |
+| `ui/theme/FontCatalog.kt`, `data/GoogleFonts.kt`, `system/FontFiles.kt` | Bundled fonts, the Google Fonts index, downloads and imported fonts |
+| `ui/overlay/FontLibrary.kt` | The font library |
+| `ui/os/StatusBar.kt` | Aether's status bar, its icons and the pill in the middle |
+| `ui/os/ControlCenter.kt` | The control center: tiles, sliders and the song card |
+| `ui/os/AppSwitcher.kt` | The recent apps carousel |
+| `ui/os/SystemHub.kt` | Aether OS, the system actions disclosure and the boot animation |
+| `system/OsControls.kt` | Reading and changing phone state: network, sound, torch, brightness, panels, app usage |
+| `system/AetherAccess.kt` | The accessibility service behind lock, screenshot, the power menu and recents |
+| `ui/buddy/Alive.kt` | Faces, signs, fidgets and poses that make buddies feel alive |
 | `system/PhoneEvents.kt` | Charger, battery, unlock, airplane, headphones, shake |
 | `system/NowPlaying.kt` | The song playing and its album color |
 | `ui/keyboard/ChromeKeyboard.kt`, `system/ChromeKeysService.kt` | Chrome Keys |
@@ -575,4 +746,19 @@ lambdas, so animating never recomposes the UI.
   option's name, colors, vibes, a few commands), not any sentence. A real language model
   would need a server or a large on-device model.
 - Weather needs the internet (Open-Meteo); everything else works offline.
+- **Aether OS is a home screen, not a new Android.** It can't replace the lock screen,
+  the phone's own shade outside home, or what other apps look like. Its status bar shows
+  on home only; inside other apps you see the phone's own.
+- **No app previews in the switcher.** Android only gives screenshots of other apps to
+  the system, so cards show each app's icon and color instead, and only apps Aether
+  opened, unless you allow usage access.
+- **Wi-Fi, mobile data, Bluetooth, airplane mode and location** open the phone's own
+  panels: since Android 10 no app may switch them by itself.
+- Lock, screenshot, the power menu and the phone's recents need the accessibility service,
+  which you switch on yourself; Android shows its own warning when you do. Do Not Disturb
+  and brightness need their own special access.
+- **Google fonts outside the app need Google Play services** to download. Without it, the
+  122 bundled fonts and fonts you import still work.
+- **Fonts from paid font sites can't ship in Aether**: their licenses are per buyer. If
+  you've licensed one, use Import a font to load it on your own phone.
 - Tested on the JVM only so far, not yet on a physical phone.

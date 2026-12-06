@@ -237,6 +237,63 @@ fun Modifier.pageLayer(pager: HomePager, index: Int, fx: PageFx = PageFx.SLIDE):
             scaleX = 1f + jitter * 0.08f * shake
             alpha = if (abs(jitter) > 0.38f && shake > 0.3f) 0.35f else 1f - 0.3f * k
         }
+        // A haunted door creaks open on its hinge; the room behind it is dim until it is wide open.
+        PageFx.DOOR -> if (top) {
+            transformOrigin = TransformOrigin(if (pager.value > index) 1f else 0f, 0.5f)
+            rotationY = (if (pager.value > index) 1f else -1f) * 105f * k
+            alpha = if (k < 0.75f) 1f else (1f - k) * 4f
+        } else {
+            val s = 0.92f + 0.08f * (1f - k)
+            scaleX = s
+            scaleY = s
+            alpha = 1f - 0.5f * k
+        }
+        // Spun away in a whirl of color; the next page spins in to meet it.
+        PageFx.SPIN -> if (top) {
+            rotationZ = u * 200f
+            val s = 1f - 0.65f * k
+            scaleX = s
+            scaleY = s
+            alpha = 1f - k
+        } else {
+            rotationZ = -u * 70f
+            val s = 1f - 0.35f * k
+            scaleX = s
+            scaleY = s
+            alpha = 1f - 0.85f * k
+        }
+        // The next page shows through a heart that grows to fill the screen.
+        PageFx.HEART -> if (top) {
+            val r = (1f - k) * size.maxDimension * 1.05f
+            clip = true
+            shape = GenericShape { sz, _ ->
+                val cx = sz.width / 2f
+                val cy = sz.height * 0.48f
+                val rr = r.coerceAtLeast(0.5f)
+                moveTo(cx, cy + rr * 0.9f)
+                cubicTo(cx - rr * 1.4f, cy - rr * 0.1f, cx - rr * 0.7f, cy - rr * 1.1f, cx, cy - rr * 0.35f)
+                cubicTo(cx + rr * 0.7f, cy - rr * 1.1f, cx + rr * 1.4f, cy - rr * 0.1f, cx, cy + rr * 0.9f)
+                close()
+            }
+        } else {
+            // A heartbeat as the page goes.
+            val beat = 1f - 0.08f * k + 0.04f * sin(k * PI.toFloat() * 4f)
+            scaleX = beat
+            scaleY = beat
+            alpha = 1f - 0.6f * k
+        }
+        // A stage curtain: the page gathers up toward the top to reveal the next.
+        PageFx.CURTAIN -> if (top) {
+            transformOrigin = TransformOrigin(0.5f, 0f)
+            scaleY = (1f - k).coerceAtLeast(0.001f)
+            scaleX = 1f - 0.08f * sin(k * PI.toFloat())
+            alpha = 1f - 0.4f * k
+        } else {
+            val s = 1f - 0.06f * k
+            scaleX = s
+            scaleY = s
+            alpha = 1f - 0.45f * k
+        }
     }
 }
 

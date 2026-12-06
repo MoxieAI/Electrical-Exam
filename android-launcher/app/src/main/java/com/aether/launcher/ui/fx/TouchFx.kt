@@ -75,6 +75,17 @@ private const val KIND_TWINKLE = 22
 private const val KIND_BOW = 23
 private const val KIND_CASING = 24
 private const val KIND_PAINT = 25
+private const val KIND_PUMPKIN = 26
+private const val KIND_GHOST = 27
+private const val KIND_POWDER = 28
+private const val KIND_KISS = 29
+private const val KIND_CANDY = 30
+private const val KIND_ORNAMENT = 31
+private const val KIND_DREIDEL = 32
+private const val KIND_GELT = 33
+private const val KIND_KENTE = 34
+private const val KIND_LANTERN = 35
+private const val KIND_CRACKER = 36
 
 private const val STAMP_CROWN = 0
 private const val STAMP_COMIC = 1
@@ -100,6 +111,14 @@ private const val STAMP_SLASH = 20
 private const val STAMP_BOING = 21
 private const val STAMP_SPLAT = 22
 private const val STAMP_HEART = 23
+private const val STAMP_PUMPKIN = 24
+private const val STAMP_POWDER = 25
+private const val STAMP_KISS = 26
+private const val STAMP_GIFT = 27
+private const val STAMP_RANGOLI = 28
+private const val STAMP_DREIDEL = 29
+private const val STAMP_DRUM = 30
+private const val STAMP_CRACKERS = 31
 
 /** Things that can rain down the whole screen. */
 enum class Rain { HEARTS, COINS, CONFETTI, STARS, PETALS, NOTES, SNOW, EMBERS, BUBBLES }
@@ -124,6 +143,12 @@ private val PastelColors = listOf(Color.White, Color(0xFFFFB8EC), Color(0xFF9AE6
 private val BowColors = listOf(Color(0xFFFF6FA8), Color(0xFFFFB3D1), Color(0xFFFFE3EE), Color(0xFFE0457E))
 private val SprayColors = listOf(Color(0xFFFF2FA0), Color(0xFFCCFF00), Color(0xFF00E1FF), Color(0xFFFF6A00))
 private val BoingWords = listOf("BOING!", "SPROING!", "POP!", "ZOINK!", "BLOOP!")
+private val SpookyWords = listOf("BOO!", "TRICK!", "TREAT!", "EEK!")
+private val MarigoldColors = listOf(Color(0xFFFF9A1A), Color(0xFFFFD000), Color(0xFFFF6A00), Color(0xFFFFB84D))
+private val GiftColors = listOf(Color(0xFFE0203C), Color(0xFF1FAF5A), Color(0xFF2E7DFF), Color(0xFFB04DFF), Color(0xFFFFB020))
+private val HanukkahColors = listOf(Color.White, Color(0xFF7FB8FF), Color(0xFF3D7BFF), Color(0xFFD8E6FF))
+private val LunarColors = listOf(Color(0xFFFF2E2E), Color(0xFFFFC23D), Color(0xFFFF6A2E), Color(0xFFFFE8A8))
+private val KissColors = listOf(Color(0xFFE0103C), Color(0xFFFF2E6A), Color(0xFFB0003A), Color(0xFFFF5C8A))
 
 /** The color a click pack paints with. */
 fun packColor(pack: ClickPack, t: Float = 0f): Color = when (pack) {
@@ -144,6 +169,7 @@ fun packColor(pack: ClickPack, t: Float = 0f): Color = when (pack) {
     ClickPack.PHYSICS -> Color(0xFF5CFFD0)
 }
 private const val MAX_PARTICLES = 700
+private const val CRACKERS = 7
 
 private val EmberColors = listOf(Color(0xFFFFE08A), Color(0xFFFFA43B), Color(0xFFFF5A1F), Color(0xFFFF2E12))
 private val FeverColors = listOf(
@@ -188,6 +214,7 @@ class TouchFxState(private val density: Float) {
     ) {
         var age = -delay
         var fired = false
+        var fireCount = 0
     }
 
     private val particles = ArrayList<Particle>(256)
@@ -204,7 +231,7 @@ class TouchFxState(private val density: Float) {
     /** True when the trail is a continuous ribbon, so the finger should report small moves. */
     val ribbonOn: Boolean get() = trailFx != TrailFx.MATCH && trailFx != TrailFx.OFF
 
-    private class RibbonPt(val x: Float, val y: Float, val t: Float)
+    private class RibbonPt(val x: Float, val y: Float, val t: Float, val n: Int = 0)
 
     private val ribbon = ArrayList<RibbonPt>(96)
     private var ribbonCalls = 0
@@ -258,6 +285,8 @@ class TouchFxState(private val density: Float) {
         private set
     var pokes = 0
         private set
+    /** Where a finger is touching the screen right now (root coordinates), for buddies to watch. */
+    var finger: Offset = Offset.Unspecified
 
     /** The main click effect, in the current [style] unless one is given. */
     fun burst(at: Offset, color: Color, power: Float = 1f, style: TouchFx = this.style, poke: Boolean = true) {
@@ -370,6 +399,49 @@ class TouchFxState(private val density: Float) {
                 val paint = SprayColors[random.nextInt(SprayColors.size)]
                 stamps += Stamp(STAMP_SPLAT, at.x, at.y, 22f * d * power, paint, 2.4f, random.nextInt(1, 9999).toFloat())
                 spray(at, (14 * power).toInt().coerceAtLeast(8), KIND_PAINT, listOf(paint), 150f, 430f, 0.7f, 1.4f, 3f, 700f, 1.2f)
+            }
+            TouchFx.PUMPKIN -> {
+                // A jack-o'-lantern pops up grinning, ghosts drift out of it.
+                stamps += Stamp(STAMP_PUMPKIN, at.x, at.y, 22f * d * power, Color(0xFFFF7A1A), 1.1f, random.nextInt(3).toFloat())
+                spray(at, 2, KIND_GHOST, listOf(Color.White, Color(0xFFD8FFF0)), 50f, 110f, 1.6f, 8f, 11f, -70f, 1.4f, spread = 2.2f, spin = 30f)
+                spray(at, 10, KIND_EMBER, EmberColors, 60f, 200f, 0.9f, 1.5f, 3f, -100f, 1.5f)
+                if (random.nextInt(3) == 0) popups += Popup(SpookyWords[random.nextInt(SpookyWords.size)], at.x, at.y - 48f * d, Color(0xFFFF9A2E), 22f * d, 0.9f)
+            }
+            TouchFx.GULAL -> {
+                // A fistful of color powder thrown in the air.
+                stamps += Stamp(STAMP_POWDER, at.x, at.y, 34f * d * power, HoliColors[random.nextInt(HoliColors.size)], 1.3f, random.nextInt(1, 9999).toFloat())
+                spray(at, (8 * power).toInt().coerceAtLeast(5), KIND_POWDER, HoliColors, 80f, 260f, 1.3f, 6f, 10f, 60f, 2.2f)
+                spray(at, 18, KIND_DOT, HoliColors, 120f, 380f, 0.9f, 1f, 2f, 300f, 1.8f)
+            }
+            TouchFx.KISS -> {
+                stamps += Stamp(STAMP_KISS, at.x, at.y, 20f * d * power, KissColors[random.nextInt(KissColors.size)], 1.4f, (random.nextFloat() - 0.5f) * 40f)
+                spray(at, (5 * power).toInt().coerceAtLeast(3), KIND_HEART, listOf(Color(0xFFFF2E6A), Color(0xFFFF8FB8), Color.White), 70f, 180f, 1.3f, 4f, 7f, -70f, 1.6f, spin = 60f)
+                if (random.nextInt(2) == 0) spray(at, 1, KIND_CANDY, CandyHeartColors, 90f, 160f, 1.6f, 13f, 15f, -40f, 1.2f, spin = 60f)
+            }
+            TouchFx.GIFT -> {
+                // A present drops in, bounces and bursts open (see step()).
+                stamps += Stamp(STAMP_GIFT, at.x, at.y, 16f * d * power, GiftColors[random.nextInt(GiftColors.size)], 1.3f)
+                spray(at, 5, KIND_SNOW, listOf(Color.White), 40f, 120f, 1.2f, 3f, 5f, 60f, 2f, spin = 90f)
+            }
+            TouchFx.RANGOLI -> {
+                stamps += Stamp(STAMP_RANGOLI, at.x, at.y, 40f * d * power, Color(0xFFFF3D7F), 1.3f, random.nextFloat() * 360f)
+                spray(at, (10 * power).toInt().coerceAtLeast(6), KIND_PETAL, MarigoldColors, 90f, 240f, 1.6f, 4f, 6f, 160f, 2f, spin = 260f)
+                spray(at, 8, KIND_EMBER, EmberColors, 40f, 160f, 0.9f, 1.4f, 2.6f, -90f, 1.5f)
+            }
+            TouchFx.DREIDEL -> {
+                stamps += Stamp(STAMP_DREIDEL, at.x, at.y, 18f * d * power, Color(0xFF4FA8FF), 1.6f, random.nextFloat() * 6f, delay = 0f)
+                spray(at, (5 * power).toInt().coerceAtLeast(3), KIND_GELT, Gold, 150f, 330f, 1.3f, 5f, 7f, 900f, 1.2f, spread = 2.2f, spin = 600f)
+                spray(at, 8, KIND_STAR, HanukkahColors, 50f, 180f, 0.9f, 2.5f, 4f, -20f, 1.4f)
+            }
+            TouchFx.DRUM -> {
+                // Doom: the drum skin thumps, rings of kente color ripple out.
+                stamps += Stamp(STAMP_DRUM, at.x, at.y, 22f * d * power, Color(0xFFFFB830), 0.9f)
+                for ((i, c) in KenteColors.take(3).withIndex()) rings += Ring(at.x, at.y, (50f + i * 22f) * d * power, 0.6f, c, (4f - i) * d, -i * 0.07f)
+                spray(at, (7 * power).toInt().coerceAtLeast(4), KIND_KENTE, KenteColors, 140f, 320f, 1.2f, 5f, 8f, 700f, 1.4f, spin = 500f)
+            }
+            TouchFx.FIRECRACKER -> {
+                stamps += Stamp(STAMP_CRACKERS, at.x, at.y, 9f * d * power, Color(0xFFFF2E2E), 1.4f)
+                spray(at, 6, KIND_CONFETTI, listOf(Color(0xFFFF2E2E), Color(0xFFB00A10), Color(0xFFFFC23D)), 160f, 360f, 1.2f, 3f, 4.5f, 800f, 1.6f)
             }
             TouchFx.BAT_SWARM -> {
                 spray(at, (6 * power).toInt().coerceAtLeast(4), KIND_BAT, listOf(Color(0xFFB04DFF), Color(0xFFE0203C)), 140f, 300f, 1.6f, 5f, 8f, -80f, 0.9f, spread = 3f)
@@ -561,10 +633,18 @@ class TouchFxState(private val density: Float) {
                     TouchFx.BOING -> KIND_STAR
                     TouchFx.SPRAY -> KIND_PAINT
                     TouchFx.BAT_SWARM -> KIND_BAT
+                    TouchFx.PUMPKIN -> KIND_EMBER
+                    TouchFx.GULAL -> KIND_POWDER
+                    TouchFx.KISS -> KIND_HEART
+                    TouchFx.GIFT -> KIND_SNOW
+                    TouchFx.RANGOLI -> KIND_PETAL
+                    TouchFx.DREIDEL -> KIND_STAR
+                    TouchFx.DRUM -> KIND_KENTE
+                    TouchFx.FIRECRACKER -> KIND_SPARK
                     else -> KIND_DOT
                 }
         // Runes, symbols and bats are big, so fewer of them.
-        val big = kind == KIND_RUNE || kind == KIND_SYMBOL || kind == KIND_BAT || kind == KIND_TWINKLE
+        val big = kind == KIND_RUNE || kind == KIND_SYMBOL || kind == KIND_BAT || kind == KIND_TWINKLE || kind == KIND_POWDER || kind == KIND_KENTE
         val count = if (big) (if (random.nextFloat() < 0.45f) 1 else 0) else 2
         val tint = when (style) {
             TouchFx.TARGET -> Color(0xFF7CFF9E)
@@ -573,6 +653,13 @@ class TouchFxState(private val density: Float) {
             TouchFx.WAND -> PastelColors[random.nextInt(PastelColors.size)]
             TouchFx.SPRAY -> SprayColors[(clock * 0.5f).toInt() % SprayColors.size]
             TouchFx.BAT_SWARM -> Color(0xFFB04DFF)
+            TouchFx.PUMPKIN -> Color(0xFFFF7A1A)
+            TouchFx.GULAL -> HoliColors[random.nextInt(HoliColors.size)]
+            TouchFx.KISS -> Color(0xFFFF2E6A)
+            TouchFx.RANGOLI -> MarigoldColors[random.nextInt(MarigoldColors.size)]
+            TouchFx.DREIDEL -> HanukkahColors[random.nextInt(HanukkahColors.size)]
+            TouchFx.DRUM -> KenteColors[random.nextInt(KenteColors.size)]
+            TouchFx.FIRECRACKER -> LunarColors[random.nextInt(LunarColors.size)]
             else -> color
         }
         repeat(count) {
@@ -617,8 +704,8 @@ class TouchFxState(private val density: Float) {
         for (step in 1..steps) {
             val f = step / steps.toFloat()
             val p = Offset(from.x + (at.x - from.x) * f, from.y + (at.y - from.y) * f)
-            ribbon += RibbonPt(p.x, p.y, clock)
             ribbonCalls++
+            ribbon += RibbonPt(p.x, p.y, clock, ribbonCalls)
             ribbonSpawn(p, accent, ribbonCalls)
         }
         while (ribbon.size > 160) ribbon.removeAt(0)
@@ -644,6 +731,20 @@ class TouchFxState(private val density: Float) {
             TrailFx.BATS -> if (n % 7 == 0) spray(at, 1, KIND_BAT, listOf(Color(0xFFB04DFF)), 40f, 120f, 1.2f, 4f, 6f, -60f, 1f, spread = 3f)
             TrailFx.HEARTS -> if (n % 5 == 0) spray(at, 1, KIND_HEART, listOf(Color(0xFFFF6FA8), Color(0xFFFFB3D1)), 10f, 40f, 1f, 3.5f, 5f, -40f, 1.5f, spin = 60f)
             TrailFx.SLASH -> if (n % 3 == 0) spray(at, 1, KIND_SPARK, listOf(Color.White, Color(0xFFFF2E4D)), 120f, 260f, 0.25f, 1.2f, 2f, 300f, 2f)
+            TrailFx.ECTO -> {
+                if (n % 4 == 0) spray(at, 1, KIND_DOT, listOf(Color(0xFF7CFF6B), Color(0xFFB8FFE8)), 5f, 30f, 0.9f, 1.5f, 3f, 220f, 1.5f)
+                if (n % 40 == 0) spray(at, 1, KIND_GHOST, listOf(Color.White), 20f, 50f, 1.4f, 7f, 9f, -60f, 1.2f, spin = 20f)
+            }
+            TrailFx.SPLASH -> if (n % 3 == 0) spray(at, 1, KIND_POWDER, HoliColors, 20f, 80f, 1.1f, 5f, 8f, 30f, 2f)
+            TrailFx.CUPID -> if (n % 8 == 0) spray(at, 1, KIND_HEART, listOf(Color(0xFFFF2E6A), Color(0xFFFF8FB8)), 10f, 40f, 1f, 3.5f, 5f, -40f, 1.5f, spin = 60f)
+            TrailFx.CANDY_CANE -> if (n % 10 == 0) spray(at, 1, KIND_SNOW, listOf(Color.White), 10f, 30f, 1f, 2.5f, 4f, 40f, 2f, spin = 90f)
+            TrailFx.SPARKLER -> spray(at, 2, KIND_SPARK, listOf(Color.White, Color(0xFFFFE08A), Color(0xFFFFB020)), 120f, 320f, 0.28f, 1f, 1.8f, 250f, 2.2f)
+            TrailFx.STARLIGHT -> {
+                if (n % 3 == 0) spray(at, 1, KIND_TWINKLE, HanukkahColors, 10f, 50f, 0.8f, 3f, 5f, -20f, 1.8f, spin = 90f)
+                if (n % 30 == 0) spray(at, 1, KIND_GELT, Gold, 40f, 90f, 1f, 4f, 5f, 400f, 1.2f, spin = 400f)
+            }
+            TrailFx.KENTE -> if (n % 12 == 0) spray(at, 1, KIND_STAR, listOf(Color(0xFFFFB830)), 10f, 40f, 0.6f, 2.5f, 3.5f, 0f, 2f)
+            TrailFx.DRAGON -> if (n % 4 == 0) spray(at, 1, KIND_EMBER, LunarColors, 10f, 60f, 0.7f, 1.5f, 2.6f, -80f, 1.5f)
             TrailFx.MATCH, TrailFx.OFF -> Unit
         }
     }
@@ -666,6 +767,14 @@ class TouchFxState(private val density: Float) {
         TrailFx.BATS -> 0.55f
         TrailFx.HEARTS -> 0.6f
         TrailFx.SLASH -> 0.18f
+        TrailFx.ECTO -> 0.65f
+        TrailFx.SPLASH -> 1.3f
+        TrailFx.CUPID -> 0.4f
+        TrailFx.CANDY_CANE -> 0.75f
+        TrailFx.SPARKLER -> 0.3f
+        TrailFx.STARLIGHT -> 0.6f
+        TrailFx.KENTE -> 0.85f
+        TrailFx.DRAGON -> 0.9f
         TrailFx.MATCH, TrailFx.OFF -> 0.3f
     }
 
@@ -761,6 +870,78 @@ class TouchFxState(private val density: Float) {
                     seg(Color(0xFFFF2E4D), 8f * d * k * k, 0.4f * k)
                     seg(Color.White, 2.4f * d * k, k)
                 }
+                TrailFx.ECTO -> {
+                    // Ectoplasm: a gooey green stream that wobbles and drips.
+                    val wob = Offset(0f, sin(b.n * 0.5f + clock * 6f) * 3f * d * (1f - k))
+                    drawLine(Color(0xFF3DFF6B), p0 + wob, p1 + wob, strokeWidth = 18f * d * k, cap = StrokeCap.Round, alpha = 0.16f * k)
+                    drawLine(Color(0xFF7CFF6B), p0 + wob, p1 + wob, strokeWidth = 8f * d * k, cap = StrokeCap.Round, alpha = 0.55f * k)
+                    drawLine(Color(0xFFE0FFE8), p0 + wob, p1 + wob, strokeWidth = 2f * d, cap = StrokeCap.Round, alpha = 0.8f * k)
+                    if (b.n % 11 == 0) {
+                        val drip = (1f - k) * 22f * d
+                        drawLine(Color(0xFF7CFF6B), p1, p1 + Offset(0f, drip), strokeWidth = 3f * d, cap = StrokeCap.Round, alpha = 0.6f * k)
+                        drawCircle(Color(0xFF7CFF6B), radius = 2.6f * d, center = p1 + Offset(0f, drip), alpha = 0.7f * k)
+                    }
+                }
+                TrailFx.SPLASH -> {
+                    val c = HoliColors[(b.n / 10) % HoliColors.size]
+                    seg(c, 26f * d * (0.4f + 0.6f * k), 0.12f * k)
+                    seg(c, 12f * d * (0.5f + 0.5f * k), 0.45f * k)
+                    for (j in 0 until 2) {
+                        val o = Offset((hash(b.t + b.n, j) - 0.5f) * 26f * d, (hash(b.t + b.n, j + 5) - 0.5f) * 26f * d)
+                        drawCircle(c, radius = (0.8f + hash(b.t, j + 2) * 1.6f) * d, center = p1 + o, alpha = 0.6f * k)
+                    }
+                }
+                TrailFx.CUPID -> {
+                    seg(Color(0xFFFF4F8B), 10f * d * k, 0.15f * k)
+                    seg(Color(0xFFFFE08A), 2.2f * d, 0.95f * k)
+                    // The arrowhead rides the newest point; the fletching trails behind it.
+                    if (i == ribbon.size - 1) {
+                        val dir = (p1 - p0).let { v -> val l = v.getDistance().coerceAtLeast(0.01f); v / l }
+                        val nrm = Offset(-dir.y, dir.x)
+                        val tip = p1 + dir * 9f * d
+                        drawPath(Path().apply {
+                            moveTo(tip.x, tip.y)
+                            lineTo(p1.x + nrm.x * 5f * d, p1.y + nrm.y * 5f * d)
+                            lineTo(p1.x - nrm.x * 5f * d, p1.y - nrm.y * 5f * d)
+                            close()
+                        }, Color(0xFFFFE08A), alpha = k)
+                        val tail = ribbon[maxOf(0, i - 9)]
+                        val tp = Offset(tail.x, tail.y)
+                        for (s in listOf(-1f, 1f)) drawLine(Color(0xFFFF4F8B), tp, tp - dir * 9f * d + nrm * s * 6f * d, strokeWidth = 3f * d, cap = StrokeCap.Round, alpha = k)
+                    }
+                }
+                TrailFx.CANDY_CANE -> {
+                    val red = (b.n / 4) % 2 == 0
+                    seg(Color.White, 11f * d * (0.5f + 0.5f * k), 0.95f * k)
+                    if (red) seg(Color(0xFFE0102C), 11f * d * (0.5f + 0.5f * k), 0.95f * k)
+                    seg(Color.White, 2.5f * d * k, 0.45f * k)
+                }
+                TrailFx.SPARKLER -> {
+                    seg(Color(0xFFFFB020), 14f * d * k, 0.2f * k)
+                    seg(Color(0xFFFFE08A), 5f * d * k, 0.7f * k)
+                    seg(Color.White, 2f * d * k, k)
+                }
+                TrailFx.STARLIGHT -> {
+                    seg(Color(0xFF3D7BFF), 14f * d * k, 0.15f * k)
+                    seg(Color(0xFFBFD8FF), 3f * d * k, 0.75f * k)
+                    if (b.n % 9 == 0) drawPath(starPath(p1, 4f * d * (0.6f + 0.4f * k)), Color.White, alpha = k)
+                }
+                TrailFx.KENTE -> {
+                    val c = KenteColors[(b.n / 3) % KenteColors.size]
+                    seg(Color.Black, 12f * d * (0.6f + 0.4f * k), 0.5f * k)
+                    seg(c, 9f * d * (0.6f + 0.4f * k), 0.95f * k)
+                    if ((b.n / 3) % 2 == 0) seg(KenteColors[(b.n / 3 + 1) % KenteColors.size], 2.5f * d, 0.9f * k)
+                }
+                TrailFx.DRAGON -> if (b.n % 3 == 0 || i == ribbon.size - 1) {
+                    val r = 8f * d * (0.35f + 0.65f * k)
+                    if (i == ribbon.size - 1) {
+                        val ang = kotlin.math.atan2(p1.y - p0.y, p1.x - p0.x)
+                        dragonHead(p1, 11f * d, ang, clock, 1f)
+                    } else {
+                        dragonScale(p1, r, b.n / 3, k)
+                        if (b.n % 18 == 0) for (s in listOf(-1f, 1f)) drawLine(Color(0xFFFFC23D), p1, p1 + Offset(-(p1.y - p0.y), p1.x - p0.x).let { v -> val l = v.getDistance().coerceAtLeast(0.01f); v / l } * s * 14f * d, strokeWidth = 2.5f * d, cap = StrokeCap.Round, alpha = k)
+                    }
+                }
                 TrailFx.MATCH, TrailFx.OFF -> Unit
             }
         }
@@ -799,7 +980,8 @@ class TouchFxState(private val density: Float) {
             val drag = exp(-p.drag * dt)
             p.vx *= drag
             p.vy = p.vy * drag + p.gravity * dt
-            if (p.kind == KIND_CONFETTI) p.vx += sin(p.age * 7f + p.phase) * 60f * density * dt
+            if (p.kind == KIND_CONFETTI || p.kind == KIND_KENTE) p.vx += sin(p.age * 7f + p.phase) * 60f * density * dt
+            if (p.kind == KIND_GHOST || p.kind == KIND_LANTERN || p.kind == KIND_POWDER) p.vx += sin(p.age * 2.5f + p.phase) * 40f * density * dt
             if (p.kind == KIND_BUBBLE || p.kind == KIND_SNOW) p.vx += sin(p.age * 4f + p.phase) * 30f * density * dt
             p.x += p.vx * dt
             p.y += p.vy * dt
@@ -827,6 +1009,26 @@ class TouchFxState(private val density: Float) {
                 spray(at, 46, KIND_SPARK, cols, 200f, 520f, 1.2f, 1.6f, 2.6f, 260f, 1.6f)
                 spray(at, 10, KIND_STAR, cols, 60f, 220f, 1.4f, 3f, 5f, 60f, 1.4f)
                 rings += Ring(st.x, st.y, 120f * density, 0.6f, st.color, 3f * density, 0f)
+            }
+            // The present bursts open once it has landed.
+            if (st.kind == STAMP_GIFT && !st.fired && st.age > st.life * 0.42f) {
+                st.fired = true
+                val top = Offset(st.x, st.y - st.size)
+                spray(top, 18, KIND_CONFETTI, GiftColors + Color(0xFFFFD36B), 200f, 440f, 1.2f, 3f, 5f, 900f, 1.6f)
+                spray(top, 3, KIND_ORNAMENT, XmasLights, 160f, 300f, 1.2f, 5f, 7f, 900f, 1.3f, spread = 1.8f)
+                spray(top, 6, KIND_STAR, listOf(Color.White, Color(0xFFFFE08A)), 60f, 200f, 0.8f, 3f, 5f, 0f, 1.5f)
+                rings += Ring(top.x, top.y, st.size * 3f, 0.45f, Color(0xFFFFE08A), 2.5f * density, 0f)
+            }
+            // Each firecracker on the string goes bang in turn.
+            if (st.kind == STAMP_CRACKERS) {
+                val popped = crackersPopped(st.age / st.life)
+                while (st.fireCount < popped) {
+                    val c = crackerAt(st, st.fireCount)
+                    spray(c, 9, KIND_SPARK, LunarColors + Color.White, 160f, 360f, 0.35f, 1.2f, 2.2f, 300f, 2.2f)
+                    spray(c, 2, KIND_CONFETTI, listOf(Color(0xFFFF2E2E), Color(0xFFB00A10)), 100f, 220f, 1f, 2.5f, 3.5f, 700f, 1.6f)
+                    rings += Ring(c.x, c.y, st.size * 2.6f, 0.2f, Color(0xFFFFE08A), 2f * density, 0f)
+                    st.fireCount++
+                }
             }
             // The gum bubble pops at the end of its stretch.
             if (st.kind == STAMP_GUM && !st.fired && st.age > st.life * 0.72f) {
@@ -1099,6 +1301,24 @@ class TouchFxState(private val density: Float) {
                     drawLine(p.color, tail, at, strokeWidth = p.size * 1.7f, cap = StrokeCap.Round, alpha = alpha)
                     drawCircle(Color.White, radius = p.size * 0.3f, center = Offset(p.x - p.size * 0.3f, p.y - p.size * 0.3f), alpha = alpha * 0.5f)
                 }
+                KIND_PUMPKIN -> rotate(p.rot * 0.2f, pivot = at) { pumpkin(at, p.size, 0.6f + 0.4f * sin(p.age * 20f + p.phase), alpha, (p.phase * 3f).toInt() % 3) }
+                KIND_GHOST -> rotate(sin(p.age * 3f + p.phase) * 12f, pivot = at) { ghost(at, p.size, p.age + p.phase, alpha * 0.9f, p.color) }
+                KIND_POWDER -> {
+                    val r = p.size * (0.7f + 2.2f * k)
+                    glow(at, r, p.color, 0.5f * alpha)
+                    drawCircle(p.color, radius = p.size * 0.3f * (1f - k), center = at, alpha = alpha * 0.8f)
+                }
+                KIND_KISS -> rotate(p.rot * 0.2f, pivot = at) { kiss(at, p.size, p.color, alpha) }
+                KIND_CANDY -> rotate(p.rot * 0.2f, pivot = at) { candyHeart(at, p.size, p.color, CandyHeartWords[(p.phase * 10f).toInt() % CandyHeartWords.size], alpha, scratch) }
+                KIND_ORNAMENT -> rotate(p.rot * 0.15f, pivot = at) { ornament(at, p.size, p.color, alpha) }
+                KIND_DREIDEL -> dreidel(at, p.size, p.age * 14f + p.phase, p.rot * 0.1f, (p.phase * 10f).toInt(), alpha)
+                KIND_GELT -> gelt(at, p.size, p.rot * 0.03f, alpha)
+                KIND_KENTE -> rotate(p.rot, pivot = at) {
+                    val flip = abs(cos(p.age * 8f + p.phase)).coerceAtLeast(0.25f)
+                    kenteBand(Offset(p.x - p.size, p.y), Offset(p.x + p.size, p.y), p.size * 0.7f * flip, p.phase, alpha)
+                }
+                KIND_LANTERN -> skyLantern(at, p.size, p.age + p.phase, alpha)
+                KIND_CRACKER -> rotate(p.rot, pivot = at) { firecracker(at, p.size, p.age, alpha) }
                 KIND_STAR -> {
                     val twinkle = 0.55f + 0.45f * sin(p.age * 18f + p.phase)
                     val s = p.size * twinkle * (1f - k * 0.5f)
@@ -1942,8 +2162,130 @@ class TouchFxState(private val density: Float) {
                 drawPath(heartShape(at, r), st.color, alpha = fade, style = Stroke(2.5f * density))
                 drawPath(heartShape(at, r * 1.35f), Color.White, alpha = fade * 0.5f, style = Stroke(1f * density))
             }
+            else -> drawSeasonStamp(st, k, fade)
         }
     }
+
+    /** The seasonal stamps: a pumpkin, color powder, a kiss, a present, a rangoli, a dreidel, a drum and firecrackers. */
+    private fun DrawScope.drawSeasonStamp(st: Stamp, k: Float, fade: Float) {
+        val at = Offset(st.x, st.y)
+        val d = density
+        when (st.kind) {
+            STAMP_PUMPKIN -> {
+                // Pops up out of the ground with a wobble, candle flickering inside.
+                val pop = easeOutBack((k * 4f).coerceAtMost(1f))
+                val wobble = exp(-k * 6f) * sin(k * 30f) * 12f
+                val light = (0.65f + 0.35f * sin(st.age * 23f) * sin(st.age * 7f)).coerceIn(0.2f, 1f)
+                rotate(wobble, pivot = at + Offset(0f, st.size)) {
+                    scale(pop, pop, pivot = at + Offset(0f, st.size)) { pumpkin(at, st.size, light, fade, st.rot.toInt()) }
+                }
+            }
+            STAMP_POWDER -> {
+                val grow = easeOutCubic((k * 2.2f).coerceAtMost(1f))
+                val seed = st.rot.toInt()
+                for (j in 0 until 6) {
+                    val a = j * TAU / 6f + seed * 0.37f
+                    val c = HoliColors[(seed + j) % HoliColors.size]
+                    val o = Offset(cos(a), sin(a) * 0.8f) * st.size * 0.7f * grow
+                    glow(at + o + Offset(0f, -k * 14f * d), st.size * (0.5f + 0.9f * grow), c, 0.55f * fade)
+                }
+                glow(at, st.size * 0.6f * (1f - k), Color.White, 0.5f * fade)
+            }
+            STAMP_KISS -> rotate(st.rot, pivot = at) {
+                // Pressed onto the glass: big and soft first, then a crisp print that fades.
+                val press = (k / 0.14f).coerceAtMost(1f)
+                val r = st.size * (1.7f - 0.7f * easeOutCubic(press))
+                if (press < 1f) glow(at, r * 1.6f, st.color, 0.35f * (1f - press))
+                kiss(at, r, st.color, fade * (0.3f + 0.7f * press))
+                if (k > 0.14f && k < 0.5f) {
+                    val q = (k - 0.14f) / 0.36f
+                    drawIntoCanvas { canvas ->
+                        textPaint.textSize = 13f * d
+                        textPaint.color = Color.White.copy(alpha = (1f - q) * fade).toArgb()
+                        canvas.nativeCanvas.drawText("mwah", at.x + st.size * 1.6f, at.y - st.size - q * 18f * d, textPaint)
+                    }
+                }
+            }
+            STAMP_GIFT -> {
+                val drop = (k / 0.3f).coerceAtMost(1f)
+                val y = st.y - (1f - easeOutBounce(drop)) * st.size * 4f
+                val open = if (k < 0.42f) 0f else easeOutBack(((k - 0.42f) / 0.2f).coerceAtMost(1f))
+                // A wiggle of anticipation right before it opens.
+                val wiggle = if (k in 0.3f..0.42f) sin(st.age * 60f) * 6f else 0f
+                rotate(wiggle, pivot = Offset(st.x, y + st.size)) {
+                    gift(Offset(st.x, y), st.size, open, st.color, Color(0xFFFFD36B), fade)
+                }
+                if (open > 0f) glow(Offset(st.x, y - st.size), st.size * 2.5f * open, Color(0xFFFFE08A), 0.45f * fade * (1f - k))
+            }
+            STAMP_RANGOLI -> {
+                val open = easeOutBack((k * 2.6f).coerceAtMost(1f))
+                val cols = listOf(Color(0xFFFF3D7F), Color(0xFFFFB020), Color(0xFF7A3BFF), Color(0xFF16C5B0), Color(0xFFFFE08A))
+                rangoli(at, st.size, st.rot + st.age * 50f, open, cols, fade)
+                glow(at, st.size * 1.4f * open, Color(0xFFFFB020), 0.25f * fade)
+            }
+            STAMP_DREIDEL -> {
+                // Spins fast, slows, wobbles and falls on a letter.
+                val slow = 1f - (1f - k).let { it * it * it }
+                val spin = st.rot + slow * 46f
+                val settle = ((k - 0.72f) / 0.18f).coerceIn(0f, 1f)
+                val tilt = sin(st.age * 16f) * 14f * k * (1f - settle) + settle * (if (st.rot.toInt() % 2 == 0) 62f else -62f)
+                val letter = (spin / PI.toFloat()).toInt()
+                drawOval(Color.Black, topLeft = Offset(at.x - st.size, at.y + st.size * 1.05f), size = Size(st.size * 2f, st.size * 0.35f), alpha = 0.25f * fade)
+                dreidel(at, st.size, spin, tilt, letter, fade, st.color)
+            }
+            STAMP_DRUM -> {
+                // A djembe from the front, its skin thumping.
+                val thump = exp(-k * 7f) * sin(k * 38f)
+                val r = st.size
+                val top = Offset(at.x, at.y - r * 0.9f)
+                val body = Path().apply {
+                    moveTo(top.x - r, top.y)
+                    cubicTo(top.x - r, top.y + r * 0.9f, top.x - r * 0.35f, top.y + r * 1.1f, top.x - r * 0.32f, top.y + r * 1.5f)
+                    lineTo(top.x - r * 0.6f, top.y + r * 2.4f)
+                    lineTo(top.x + r * 0.6f, top.y + r * 2.4f)
+                    lineTo(top.x + r * 0.32f, top.y + r * 1.5f)
+                    cubicTo(top.x + r * 0.35f, top.y + r * 1.1f, top.x + r, top.y + r * 0.9f, top.x + r, top.y)
+                    close()
+                }
+                scale(1f + 0.06f * thump, 1f - 0.06f * thump, pivot = Offset(at.x, top.y + r * 2.4f)) {
+                    drawPath(body, Brush.horizontalGradient(listOf(Color(0xFF4A2810), Color(0xFFA86A34), Color(0xFF4A2810)), startX = top.x - r, endX = top.x + r), alpha = fade)
+                    kenteBand(Offset(top.x - r * 0.9f, top.y + r * 0.42f), Offset(top.x + r * 0.9f, top.y + r * 0.42f), r * 0.28f, 0f, fade)
+                    for (i in -3..3) drawLine(Color(0xFFE8D2A0), Offset(top.x + i * r * 0.26f, top.y + r * 0.1f), Offset(top.x + i * r * 0.1f, top.y + r * 1.3f), strokeWidth = r * 0.04f, alpha = fade * 0.7f)
+                    drawOval(Color(0xFFF2DDB0), topLeft = Offset(top.x - r, top.y - r * 0.22f * (1f - 0.5f * thump)), size = Size(r * 2f, r * 0.44f * (1f - 0.5f * thump)), alpha = fade)
+                }
+                // Beat lines.
+                val beat = (1f - k * 3f).coerceIn(0f, 1f)
+                for (s in listOf(-1f, 1f)) for (j in 0..2) {
+                    val a = (-PI / 2).toFloat() + s * (0.5f + j * 0.35f)
+                    val from = top + Offset(cos(a), sin(a)) * r * (1.25f + k)
+                    drawLine(Color(0xFFFFB830), from, from + Offset(cos(a), sin(a)) * r * 0.5f, strokeWidth = 2.5f * d, cap = StrokeCap.Round, alpha = beat)
+                }
+            }
+            STAMP_CRACKERS -> {
+                val popped = crackersPopped(k)
+                val first = crackerAt(st, 0)
+                val last = crackerAt(st, CRACKERS - 1)
+                drawLine(Color(0xFFFFC23D), Offset(first.x, first.y - st.size * 2f), last, strokeWidth = 1.2f * d, alpha = fade)
+                for (i in 0 until CRACKERS) {
+                    val c = crackerAt(st, i)
+                    if (i < popped) {
+                        val since = k - crackerTime(i)
+                        if (since < 0.12f) {
+                            val q = since / 0.12f
+                            glow(c, st.size * 4f * (0.5f + q), Color(0xFFFFE08A), 0.9f * (1f - q))
+                            drawCircle(Color.White, radius = st.size * 1.2f * (1f - q), center = c, alpha = 1f - q)
+                        }
+                    } else {
+                        rotate(if (i % 2 == 0) 50f else -50f, pivot = c) { firecracker(c, st.size, st.age + i, fade) }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun crackerTime(i: Int) = 0.15f + i * 0.08f
+    private fun crackersPopped(k: Float) = (0 until CRACKERS).count { k >= crackerTime(it) }
+    private fun crackerAt(st: Stamp, i: Int) = Offset(st.x + (if (i % 2 == 0) -1f else 1f) * st.size * 0.6f, st.y - st.size * 4f + i * st.size * 1.5f)
 
     /** A magic circle that blooms open, spins its runes and fades. */
     private fun DrawScope.drawSpellStamp(st: Stamp, k: Float, fade: Float) {
@@ -2132,7 +2474,8 @@ fun TouchFxLayer(state: TouchFxState, modifier: Modifier = Modifier) {
  * touch after the UI has handled it:
  * - a touch nothing else claimed (empty space) gets a burst and a small shockwave,
  * - any drag leaves a trail,
- * - holding still on empty space calls [onEmptyLongPress].
+ * - holding still on empty space calls [onEmptyLongPress],
+ * - two quick taps on the same empty spot call [onEmptyDoubleTap].
  * App icons consume their own down events and play their own, icon-colored burst.
  */
 fun Modifier.ambientTouch(
@@ -2145,9 +2488,14 @@ fun Modifier.ambientTouch(
     onTwoFingerTap: (Offset) -> Unit = {},
     /** Two fingers pinched together (true) or spread apart (false) on empty space. */
     onPinch: (pinchIn: Boolean) -> Unit = {},
+    /** Two quick taps on the same empty spot. */
+    onEmptyDoubleTap: (Offset) -> Unit = {},
 ): Modifier = pointerInput(fx, shockwaves) {
+    var lastTapAt = 0L
+    var lastTapPos = Offset.Zero
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
+        fx.finger = down.position
         val onEmptySpace = !down.isConsumed
         val charging = onEmptySpace && fx.pack != ClickPack.NONE
         if (onEmptySpace) {
@@ -2166,6 +2514,7 @@ fun Modifier.ambientTouch(
         var last = down.position
         var moved = false
         fun track(change: PointerInputChange) {
+            fx.finger = change.position
             if ((change.position - down.position).getDistance() > slop) {
                 if (!moved) fx.cancelCharge()
                 moved = true
@@ -2214,6 +2563,16 @@ fun Modifier.ambientTouch(
             }
         }
         if (outcome == true && charging && !twoFingers) fx.release(liftedAt)
+        if (outcome == true && onEmptySpace && !twoFingers) {
+            val now = down.uptimeMillis
+            if (now - lastTapAt < viewConfiguration.doubleTapTimeoutMillis && (down.position - lastTapPos).getDistance() < 48.dp.toPx()) {
+                lastTapAt = 0L
+                onEmptyDoubleTap(down.position)
+            } else {
+                lastTapAt = now
+                lastTapPos = down.position
+            }
+        }
         if (outcome == null) {
             fx.cancelCharge()
             if (onEmptySpace && !twoFingers) onEmptyLongPress()
@@ -2230,6 +2589,7 @@ fun Modifier.ambientTouch(
         }
         fx.cancelCharge()
         fx.lift()
+        fx.finger = Offset.Unspecified
     }
 }
 

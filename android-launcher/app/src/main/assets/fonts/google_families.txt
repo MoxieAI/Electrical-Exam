@@ -1,0 +1,1952 @@
+# Every family on fonts.google.com: name;seasonBits;category+themes. Frozen order: share codes store a
+# family's position, so only ever append new families at the end.
+ABeeZee;0;a
+Abel;0;x
+Abhaya Libre;0;r
+Aboreto;64;aV
+Abril Fatface;0;rV
+Abyssinica SIL;0;x
+Aclonica;64;x
+Acme;64;a
+Actor;0;a
+Adamina;0;rV
+ADLaM Display;0;a
+Advent Pro;0;xL
+Afacad;0;a
+Afacad Flux;0;aL
+Agbalumo;100;xb
+Agdasima;0;a
+Agu Display;0;x
+Aguafina Script;32;cFV
+Akatab;0;a
+Akaya Kanadaka;18;coR
+Akaya Telivigala;18;coR
+Akronim;2;xh
+Akshar;0;a
+Akt;0;a
+Aladin;0;xV
+Alan Sans;0;aRL
+Alata;0;a
+Alatsi;0;a
+Albert Sans;0;aL
+Aldrich;0;a
+Alef;0;a
+Alegreya;0;rLV
+Alegreya Sans;0;a
+Alegreya Sans SC;0;a
+Alegreya SC;0;rV
+Aleo;0;l
+Alex Brush;198;cFA
+Alexandria;0;xL
+Alfa Slab One;0;lL
+Alice;0;r
+Alien Block;0;xtUL
+Alike;0;r
+Alike Angular;0;r
+Alkalami;0;x
+Alkatra;82;cH
+Allan;0;c
+Allerta;0;x
+Allerta Stencil;0;xs
+Allison;0;cV
+Allkin;0;x
+Allura;132;cFV
+Almarai;0;a
+Almendra;8;rV
+Almendra Display;0;xkV
+Almendra SC;0;rV
+Alumni Sans;0;xL
+Alumni Sans Collegiate One;0;xL
+Alumni Sans Inline One;0;xL
+Alumni Sans Pinstripe;0;x
+Alumni Sans SC;0;xL
+Alyamama;0;r
+Amarante;0;xV
+Amaranth;0;a
+Amarna;0;a
+Amatic SC;137;cH
+Amethysta;0;r
+Amiko;0;a
+Amiri;0;r
+Amiri Quran;0;r
+Amita;0;xV
+Anaheim;0;a
+Ancizar Sans;0;aL
+Ancizar Serif;0;r
+Andada Pro;0;l
+Andika;0;a
+Anek Bangla;0;aL
+Anek Devanagari;0;aL
+Anek Gujarati;0;aL
+Anek Gurmukhi;0;aL
+Anek Kannada;0;aL
+Anek Latin;0;aL
+Anek Malayalam;0;aL
+Anek Odia;0;aL
+Anek Tamil;0;aL
+Anek Telugu;0;aL
+Angkor;0;xV
+Annapurna SIL;0;r
+Annie Use Your Telescope;0;cH
+Anonymous Pro;0;nM
+Anta;0;atU
+Antic;0;a
+Antic Didone;0;r
+Antic Slab;0;l
+Anton;0;aL
+Anton SC;0;aL
+Antonio;64;a
+Anuphan;0;a
+Anybody;0;xL
+Aoboshi One;0;x
+AR One Sans;0;a
+Arapey;0;r
+Arbutus;0;lyV
+Arbutus Slab;0;lV
+Architects Daughter;0;x
+Archivo;0;aL
+Archivo Black;0;a
+Archivo Narrow;0;a
+Are You Serious;1;x
+Aref Ruqaa;0;r
+Aref Ruqaa Ink;0;r
+Arima;0;x
+Arimo;0;x
+Arizonia;4;cV
+Armata;0;a
+Arsenal;0;a
+Arsenal SC;0;a
+Artifika;0;c
+Arvo;0;l
+Arya;0;a
+Asap;0;aR
+Asap Condensed;0;aR
+Asap Sharp;0;xL
+Asar;0;r
+Asimovian;1;atU
+Asset;9;ryLV
+Assistant;0;a
+Asta Sans;0;a
+Astloch;8;xkV
+Asul;0;a
+Athiti;0;a
+Atkinson Hyperlegible;0;a
+Atkinson Hyperlegible Mono;0;nM
+Atkinson Hyperlegible Next;0;a
+Atma;18;xw
+Atomic Age;0;xUV
+Aubrey;0;x
+Audiowide;0;xtU
+Autour One;4;cH
+Average;0;r
+Average Sans;0;a
+Averia Gruesa Libre;0;x
+Averia Libre;0;aR
+Averia Sans Libre;0;aR
+Averia Serif Libre;0;xV
+Azeret Mono;0;nML
+B612;0;x
+B612 Mono;0;nM
+Babylonica;2;cdV
+Bacasime Antique;0;rV
+Bad Script;0;cH
+Badeen Display;0;xL
+Bagel Fat One;130;aoR
+Bahiana;1;x
+Bahianita;0;x
+Bai Jamjuree;0;a
+Bakbak One;64;aU
+Ballet;12;cFAV
+Baloo 2;0;aR
+Baloo Bhai 2;0;aR
+Baloo Bhaijaan 2;0;aR
+Baloo Bhaina 2;0;aR
+Baloo Chettan 2;0;aR
+Baloo Da 2;0;aR
+Baloo Paaji 2;0;aR
+Baloo Tamma 2;0;aR
+Baloo Tammudu 2;0;aR
+Baloo Thambi 2;0;aR
+Balsamiq Sans;0;aR
+Balthazar;0;xV
+Bangers;9;xL
+Barlow;0;aR
+Barlow Condensed;0;aR
+Barlow Semi Condensed;0;aR
+Barriecito;1;xw
+Barrio;1;xw
+Basic;0;x
+Baskervville;0;r
+Baskervville SC;0;r
+Battambang;0;l
+Baumans;0;a
+Bayon;0;x
+BBH Bartle;0;aL
+BBH Bogle;0;a
+BBH Hegarty;0;aL
+Be Vietnam Pro;0;a
+Beau Rivage;0;cFV
+Bebas Neue;0;a
+Beiruti;0;aL
+Belanosima;0;aR
+Belgrano;0;x
+Bellefair;8;r
+Belleza;0;a
+Bellota;0;a
+Bellota Text;0;a
+BenchNine;0;a
+Benne;0;rV
+Bentham;0;rV
+Berkshire Swash;8;c
+Besley;0;lLV
+Betania Patmos;0;cF
+Betania Patmos GDL;0;cF
+Betania Patmos In;0;cF
+Betania Patmos In GDL;0;cF
+Beth Ellen;0;cH
+Bevan;0;l
+BhuTuka Expanded One;16;l
+Big Shoulders;0;x
+Big Shoulders Inline;0;x
+Big Shoulders Stencil;0;x
+Bigelow Rules;0;xw
+Bigshot One;0;r
+Bilbo;0;cH
+Bilbo Swash Caps;0;cHV
+BioRhyme;0;l
+BioRhyme Expanded;0;l
+Birthstone;4;cHAV
+Birthstone Bounce;6;cHV
+Biryani;0;a
+Bitcount;0;xptUL
+Bitcount Grid Double;0;xptUL
+Bitcount Grid Double Ink;0;xptUL
+Bitcount Grid Single;0;xptUL
+Bitcount Grid Single Ink;0;xptUL
+Bitcount Ink;0;xptUL
+Bitcount Prop Double;0;xptUL
+Bitcount Prop Double Ink;0;xptUL
+Bitcount Prop Single;0;xptUL
+Bitcount Prop Single Ink;0;xptUL
+Bitcount Single;0;xptUL
+Bitcount Single Ink;0;xptUL
+Bitter;0;rL
+BIZ UDGothic;0;x
+BIZ UDMincho;0;x
+BIZ UDPGothic;0;x
+BIZ UDPMincho;0;xV
+BJCree;0;a
+Black And White Picture;2;x
+Black Han Sans;128;x
+Black Ops One;0;asL
+Blaka;0;xkLV
+Blaka Hollow;0;xkiV
+Blaka Ink;0;xk
+Blinker;32;aU
+Bodoni Moda;0;rA
+Bodoni Moda SC;0;rA
+Bokor;0;xV
+Boldonse;0;a
+Bona Nova;0;rV
+Bona Nova SC;0;r
+Bonbon;28;cwH
+Bonheur Royale;4;cHFAV
+Boogaloo;44;c
+Borel;0;cF
+Bowlby One;0;aL
+Bowlby One SC;64;aL
+Bpmf Huninn;128;aR
+Bpmf Iansui;0;cb
+Bpmf Zihi Kai Std;128;r
+Braah One;2;a
+Brawler;0;r
+Bree Serif;0;l
+Bricolage Grotesque;0;a
+Bruno Ace;0;aU
+Bruno Ace SC;0;aU
+Brygada 1918;0;r
+Bubblegum Sans;0;cH
+Bubbler One;0;x
+Buda;0;r
+Buenard;0;rV
+Bungee;32;aR
+Bungee Hairline;64;aR
+Bungee Inline;0;aiR
+Bungee Outline;64;aR
+Bungee Shade;0;aR
+Bungee Spice;240;aR
+Bungee Tint;0;aR
+Butcherman;1;xwV
+Butterfly Kids;16;cH
+Bytesized;0;nptM
+Caacupe One;0;x
+Cabin;0;a
+Cabin Condensed;0;a
+Cabin Sketch;0;xd
+Cactus Classical Serif;0;r
+Caesar Dressing;0;xwV
+Cagliostro;0;a
+Cairo;0;aL
+Cairo Play;0;aL
+Cal Sans;0;a
+Caladea;0;r
+Calistoga;32;r
+Calligraffitti;0;cH
+Cambay;0;a
+Cambo;0;r
+Candal;0;a
+Cantarell;0;a
+Cantata One;0;r
+Cantora One;0;a
+Caprasimo;0;rL
+Capriola;0;aR
+Caramel;32;cFV
+Carattere;0;cFV
+Cardo;0;rV
+Carlito;0;a
+Carme;0;a
+Carrois Gothic;0;a
+Carrois Gothic SC;0;a
+Carter One;32;a
+Cascadia Code;0;nM
+Cascadia Mono;0;nM
+Castoro;0;r
+Castoro Titling;0;rV
+Catamaran;0;aL
+Caudex;0;rV
+Cause;0;cRCL
+Caveat;0;cH
+Caveat Brush;8;cH
+Cedarville Cursive;0;cH
+Ceviche One;1;c
+Chakra Petch;0;xtU
+Changa;0;a
+Changa One;0;a
+Chango;0;xyCL
+Charis SIL;0;r
+Charm;0;cF
+Charmonman;0;cF
+Chathura;0;aU
+Chau Philomene One;0;a
+Chela One;0;xb
+Chelsea Market;0;ad
+Chenla;0;x
+Cherish;2;cFAV
+Cherry Bomb One;6;xoC
+Cherry Cream Soda;0;x
+Cherry Swash;0;l
+Chewy;0;xboC
+Chicle;8;xoV
+Chilanka;2;cbH
+Chiron GoRound TC;128;aRL
+Chiron Hei HK;128;aL
+Chiron Sung HK;128;r
+Chivo;0;aL
+Chivo Mono;0;nML
+Chocolate Classical Sans;0;a
+Chokokutai;0;xwt
+Chonburi;0;r
+Cinzel;8;rV
+Cinzel Decorative;0;rV
+Clarity City;0;x
+Clicker Script;6;c
+Climate Crisis;2;aL
+Coda;0;a
+Codystar;8;aR
+Coiny;18;aoC
+Combo;0;xw
+Comfortaa;0;aR
+Comforter;0;c
+Comforter Brush;0;cd
+Comic Neue;0;aR
+Comic Relief;0;abR
+Coming Soon;0;cHR
+Comme;0;aL
+Commissioner;0;aL
+Concert One;0;a
+Condiment;0;cH
+Content;0;xk
+Contrail One;0;a
+Convergence;0;x
+Cookie;0;cHFA
+Copse;0;l
+Coral Pixels;0;rpV
+Corben;4;r
+Corinthia;2;cHFAV
+Cormorant;0;rV
+Cormorant Garamond;0;rV
+Cormorant Infant;0;rV
+Cormorant SC;0;rV
+Cormorant Unicase;0;rV
+Cormorant Upright;4;rV
+Cossette Texte;0;a
+Cossette Titre;0;a
+Courgette;36;c
+Courier Prime;0;nMV
+Cousine;0;nM
+Coustard;0;x
+Covered By Your Grace;0;cbH
+Crafty Girls;0;cbHC
+Creepster;1;xdV
+Crete Round;0;l
+Crimson Pro;0;rL
+Crimson Text;0;r
+Croissant One;0;c
+Crushed;0;x
+Cuprum;0;a
+Cute Font;128;x
+Cutive;0;lV
+Cutive Mono;0;nMV
+Dai Banna SIL;0;x
+Damion;0;xV
+Dancing Script;132;cFAV
+Danfo;0;xwyL
+Dangrek;0;aR
+Darker Grotesque;0;x
+Darumadrop One;0;xd
+Datatype;0;nM
+David Libre;0;r
+Dawning of a New Day;0;x
+Days One;0;x
+Dekko;2;x
+Dela Gothic One;0;a
+Delicious Handrawn;0;x
+Delius;8;x
+Delius Swash Caps;0;x
+Delius Unicase;0;x
+Della Respira;0;xV
+Denk One;0;x
+Devonshire;32;cH
+Dhurjati;0;ay
+Didact Gothic;0;aV
+Diphylleia;128;xV
+Diplomata;68;riV
+Diplomata SC;64;rV
+DM Mono;0;nM
+DM Sans;0;aL
+DM Serif Display;0;rV
+DM Serif Text;0;r
+Do Hyeon;128;a
+Dokdo;0;xb
+Domine;0;r
+Donegal One;0;rV
+Dongle;128;aR
+Doppio One;0;a
+Dorsa;0;x
+Dosis;0;aR
+DotGothic16;0;aptV
+Doto;0;npM
+Dr Sugiyama;32;cV
+Duru Sans;0;a
+Dynalight;4;cFAV
+DynaPuff;14;awoRCL
+Eagle Lake;16;cmHFV
+East Sea Dokdo;0;cH
+Eater;1;xw
+EB Garamond;0;rV
+Economica;0;a
+Eczar;0;r
+Edu AU VIC WA NT Arrows;0;cH
+Edu AU VIC WA NT Dots;0;cH
+Edu AU VIC WA NT Guides;0;cH
+Edu AU VIC WA NT Hand;0;cH
+Edu AU VIC WA NT Pre;0;cH
+Edu NSW ACT Cursive;0;cH
+Edu NSW ACT Foundation;0;cH
+Edu NSW ACT Hand Pre;0;cH
+Edu QLD Beginner;0;cH
+Edu QLD Hand;0;cH
+Edu SA Beginner;0;cH
+Edu SA Hand;0;cH
+Edu TAS Beginner;0;cH
+Edu VIC WA NT Beginner;0;cH
+Edu VIC WA NT Hand;0;cH
+Edu VIC WA NT Hand Pre;0;cH
+El Messiri;0;a
+Electrolize;0;atU
+Elms Sans;0;aL
+Elsie;4;r
+Elsie Swash Caps;16;r
+Emblema One;0;xsy
+Emilys Candy;5;rwC
+Encode Sans;0;a
+Encode Sans Condensed;0;a
+Encode Sans Expanded;0;a
+Encode Sans SC;0;a
+Encode Sans Semi Condensed;0;a
+Encode Sans Semi Expanded;0;a
+Engagement;0;cFV
+Englebert;0;xw
+Enriqueta;0;l
+Ephesis;6;cFA
+Epilogue;0;a
+Epunda Sans;0;a
+Epunda Slab;0;lL
+Erica One;36;ayL
+Esteban;0;r
+Estedad;0;aL
+Estonia;0;xdV
+Euphoria Script;4;c
+Ewert;8;xhV
+Exile;0;l
+Exo;0;aL
+Exo 2;0;aL
+Expletus Sans;0;xs
+Explora;0;cFV
+Faculty Glyphic;64;a
+Fahkwang;0;x
+Familjen Grotesk;0;a
+Fanwood Text;0;rV
+Farro;0;a
+Farsan;0;cH
+Fascinate;0;xV
+Fascinate Inline;64;xiV
+Faster One;0;xV
+Fasthand;0;cHV
+Fauna One;0;l
+Faustina;0;r
+Federant;0;x
+Federo;0;x
+Felipa;18;cFV
+Fenix;0;x
+Festive;52;c
+Figtree;0;aL
+Finger Paint;0;x
+Finlandica Headline;0;a
+Finlandica Text;0;a
+Fira Code;0;nM
+Fira Mono;0;nM
+Fira Sans;0;a
+Fira Sans Condensed;0;x
+Fira Sans Extra Condensed;0;x
+Fjalla One;32;a
+Fjord One;0;r
+Flamenco;0;l
+Flavors;3;x
+Fleur De Leah;6;cFA
+Flow Block;0;x
+Flow Circular;0;x
+Flow Rounded;0;x
+Foldit;0;xhUL
+Fondamento;0;cHV
+Fontdiner Swanky;0;xwV
+Forum;0;r
+Fragment Mono;0;nM
+Francois One;0;a
+Frank Ruhl Libre;32;r
+Fraunces;0;rL
+Freckle Face;3;xdw
+Fredericka the Great;0;rd
+Fredoka;0;aRL
+Freehand;0;cHV
+Freeman;64;a
+Fresca;0;a
+Frijole;2;aw
+Fruktur;0;ck
+Fugaz One;0;a
+Fuggles;16;cH
+Funnel Display;0;a
+Funnel Sans;0;a
+Fustat;0;a
+Fuzzy Bubbles;0;cbH
+Ga Maamli;0;cH
+Gabarito;64;aL
+Gabriela;0;c
+Gaegu;0;cbHR
+Gafata;0;a
+Gajraj One;0;x
+Galada;0;cA
+Galdeano;0;a
+Galindo;0;xy
+Gamja Flower;2;cbH
+Gantari;0;aL
+Gasoek One;128;ayL
+Gayathri;16;aR
+Geist;0;aL
+Geist Mono;0;nML
+Geist Pixel;0;xptU
+Gelasio;0;r
+Gemunu Libre;0;atU
+Genos;0;atUL
+Gentium Book Plus;0;r
+Gentium Plus;0;r
+Geo;0;atU
+Geologica;0;aL
+Geom;0;aL
+Geomini;0;x
+Georama;0;aL
+Geostar;0;xi
+Geostar Fill;0;x
+Germania One;0;xkV
+GFS Didot;0;r
+GFS Neohellenic;0;a
+Gideon Roman;0;rV
+Gidole;0;a
+Gidugu;0;a
+Gilda Display;0;r
+Girassol;0;rV
+Give You Glory;0;cH
+Glass Antiqua;0;x
+Glegoo;0;x
+Gloock;0;r
+Gloria Hallelujah;0;cH
+Glory;0;a
+Gluten;0;cHL
+Goblin One;0;ryV
+Gochi Hand;8;cH
+Goldman;0;at
+Golos Text;0;aL
+Google Sans;16;a
+Google Sans Code;0;nM
+Google Sans Flex;0;aL
+Gorditas;4;xw
+Gothic A1;0;a
+Gotu;0;a
+Goudy Bookletter 1911;0;rV
+Gowun Batang;128;r
+Gowun Dodum;0;a
+Graduate;0;xV
+Grand Hotel;0;cV
+Grandiflora One;128;l
+Grandstander;64;xwL
+Grape Nuts;0;cH
+Gravitas One;4;ryV
+Great Vibes;190;cFAV
+Grechen Fuemen;0;c
+Grenze;0;xkL
+Grenze Gotisch;9;xkLV
+Grey Qo;6;cFV
+Griffy;0;xdw
+Gruppo;0;aR
+Gudea;0;a
+Gugi;0;atRU
+Gulzar;0;r
+Gupter;0;r
+Gurajada;18;a
+Gveret Levin;32;cH
+Gwendolyn;4;cF
+Habibi;0;r
+Hachi Maru Pop;4;cbHC
+Hahmlet;128;rL
+Halant;0;r
+Hammersmith One;0;a
+Hanalei;0;a
+Hanalei Fill;0;a
+Handjet;0;xptUL
+Handlee;0;cbH
+Hanken Grotesk;0;aL
+Hanuman;0;lL
+Happy Monkey;8;cbH
+Harmattan;0;a
+Headland One;0;r
+Hedvig Letters Sans;0;a
+Hedvig Letters Serif;0;r
+Heebo;0;aL
+Henny Penny;9;xwV
+Hepta Slab;0;lL
+Herr Von Muellerhoff;0;cFV
+Hi Melody;0;cbH
+Hibur Mono;0;x
+Hina Mincho;0;r
+Hind;0;a
+Hind Guntur;0;a
+Hind Madurai;0;a
+Hind Mysuru;0;a
+Hind Siliguri;0;a
+Hind Vadodara;0;a
+Holtwood One SC;0;r
+Homemade Apple;0;cH
+Homenaje;0;aU
+Honk;50;xhV
+Host Grotesk;0;a
+Hubballi;0;aR
+Hubot Sans;0;a
+Huninn;128;aR
+Hurricane;4;cFA
+Iansui;0;cb
+Ibarra Real Nova;0;r
+IBM Plex Mono;0;nM
+IBM Plex Sans;0;a
+IBM Plex Sans Arabic;0;a
+IBM Plex Sans Condensed;0;a
+IBM Plex Sans Devanagari;0;a
+IBM Plex Sans Hebrew;0;a
+IBM Plex Sans JP;0;a
+IBM Plex Sans KR;0;a
+IBM Plex Sans Thai;0;a
+IBM Plex Sans Thai Looped;0;a
+IBM Plex Serif;0;r
+Iceberg;0;xtU
+Iceland;0;xtU
+Idiqlat;0;r
+IM Fell Double Pica;0;xV
+IM Fell Double Pica SC;0;xV
+IM Fell DW Pica;0;xV
+IM Fell DW Pica SC;0;xV
+IM Fell English;0;xV
+IM Fell English SC;0;xV
+IM Fell French Canon;0;xV
+IM Fell French Canon SC;0;xV
+IM Fell Great Primer;0;xV
+IM Fell Great Primer SC;0;xV
+Imbue;0;rV
+Imperial Script;20;cFAV
+Imprima;0;a
+Inclusive Sans;0;a
+Inconsolata;0;nML
+Inder;0;a
+Indie Flower;0;cH
+Ingrid Darling;0;cH
+Inika;0;x
+Inknut Antiqua;0;r
+Inria Sans;0;a
+Inria Serif;0;r
+Inspiration;4;cH
+Instrument Sans;0;a
+Instrument Serif;0;rV
+Intel One Mono;0;nM
+Inter;0;aL
+Inter Tight;0;aL
+Iosevka Charon;0;a
+Iosevka Charon Mono;0;nM
+Irish Grover;1;xw
+Island Moments;0;cFV
+Isometra;0;x
+Istok Web;0;aR
+Italiana;0;r
+Italianno;4;cHFV
+Itim;8;cbH
+Jacquard 12;0;xpmV
+Jacquard 12 Charted;0;xpmV
+Jacquard 24;0;xpmV
+Jacquard 24 Charted;0;xpmV
+Jacquarda Bastarda 9;0;xpV
+Jacquarda Bastarda 9 Charted;0;xpV
+Jacques Francois;0;rV
+Jacques Francois Shadow;0;rhV
+Jaini;16;xk
+Jaini Purva;0;x
+Jaldi;0;x
+Jaro;0;x
+Jersey 10;0;xpV
+Jersey 10 Charted;0;xpV
+Jersey 15;0;xpV
+Jersey 15 Charted;0;xpV
+Jersey 20;0;xp
+Jersey 20 Charted;0;xpV
+Jersey 25;0;xpV
+Jersey 25 Charted;0;xpV
+JetBrains Mono;0;nM
+Jim Nightshade;0;cHFV
+Joan;0;rV
+Jockey One;0;xtV
+Jolly Lodger;1;xw
+Jomhuria;0;r
+Jomolhari;0;r
+Josefin Sans;0;a
+Josefin Slab;8;l
+Jost;64;aRL
+Joti One;0;xw
+Jua;0;cHR
+Judson;0;r
+Julee;0;cwHV
+Julius Sans One;4;a
+Junge;0;r
+Jura;0;aRU
+Just Another Hand;0;cH
+Just Me Again Down Here;0;cH
+K2D;0;a
+Kablammo;3;xwo
+Kadwa;0;x
+Kaisei Decol;0;x
+Kaisei HarunoUmi;0;x
+Kaisei Opti;0;x
+Kaisei Tokumin;0;x
+Kalam;18;cbH
+Kalnia;0;rL
+Kalnia Glaze;22;xiL
+Kameron;0;l
+Kanchenjunga;0;a
+Kanit;0;at
+Kantumruy Pro;0;a
+Kapakana;0;cFAV
+Karantina;0;x
+Karla;0;a
+Karla Tamil Inclined;0;a
+Karla Tamil Upright;0;a
+Karma;0;x
+Katibeh;0;xV
+Kaushan Script;32;c
+Kavivanar;18;cbH
+Kavoon;52;cL
+Kay Pho Du;0;l
+Kdam Thmor Pro;0;xty
+Keania One;0;asy
+Kedebideri;0;a
+Kelly Slab;0;x
+Kenia;0;xs
+Khand;0;a
+Khmer;0;xk
+Khula;0;a
+Kings;8;cmHFV
+Kirang Haerang;0;xwo
+Kite One;0;aR
+Kiwi Maru;0;x
+Klee One;0;cH
+Knewave;2;cboH
+Kodchasan;0;aR
+Kode Mono;0;nMU
+Koh Santepheap;0;r
+KoHo;0;a
+Kolker Brush;2;cb
+Konkhmer Sleokchher;0;x
+Kosugi;0;a
+Kosugi Maru;0;aR
+Kotta One;0;xV
+Koulen;0;a
+Kranky;88;xdwV
+Kreon;0;x
+Kripa;0;x
+Kristi;0;x
+Krona One;0;a
+Krub;0;a
+Kufam;0;xL
+Kulim Park;0;x
+Kumar One;18;r
+Kumar One Outline;2;ri
+Kumbh Sans;0;aL
+Kurale;0;c
+La Belle Aurore;0;c
+Labrada;0;xL
+Lacquer;0;cbH
+Laila;0;x
+Lakki Reddy;0;x
+Lalezar;0;a
+Lancelot;0;r
+Langar;2;x
+Lateef;0;r
+Lato;0;a
+Lavishly Yours;6;cHFA
+League Gothic;0;a
+League Script;4;xA
+League Spartan;0;aL
+Leckerli One;0;cbH
+Ledger;0;r
+Lekton;0;nM
+Lemon;0;xb
+Lemonada;0;xb
+Lexend;0;aL
+Lexend Deca;0;aL
+Lexend Exa;0;aL
+Lexend Giga;0;aL
+Lexend Mega;0;aL
+Lexend Peta;0;aL
+Lexend Tera;0;aL
+Lexend Zetta;0;aL
+Libertinus Keyboard;0;a
+Libertinus Math;0;r
+Libertinus Mono;0;nM
+Libertinus Sans;0;a
+Libertinus Serif;0;r
+Libertinus Serif Display;0;r
+Libre Barcode 128;0;x
+Libre Barcode 128 Text;0;xU
+Libre Barcode 39;0;x
+Libre Barcode 39 Extended;0;x
+Libre Barcode 39 Extended Text;0;xU
+Libre Barcode 39 Text;0;xU
+Libre Barcode EAN13 Text;0;x
+Libre Baskerville;0;rV
+Libre Bodoni;0;rV
+Libre Caslon Condensed;0;xV
+Libre Caslon Display;0;r
+Libre Caslon Text;0;r
+Libre Franklin;0;aL
+Licorice;6;c
+Life Savers;12;xwC
+Lilex;0;nM
+Lilita One;64;a
+Lily Script One;0;cV
+Limelight;72;xV
+Linden Hill;0;rV
+LINE Seed JP;128;a
+Linefont;0;x
+Lisu Bosa;0;r
+Liter;0;a
+Literata;0;rL
+Liu Jian Mao Cao;128;cH
+Livvic;0;a
+Lobster;0;xA
+Lobster Two;0;x
+Londrina Outline;0;a
+Londrina Shadow;0;ah
+Londrina Sketch;0;ad
+Londrina Solid;0;a
+Long Cang;128;cH
+Lora;0;r
+Love Light;6;cFAV
+Love Ya Like A Sister;0;xdw
+Loved by the King;0;cH
+Lovers Quarrel;4;cFV
+Luckiest Guy;142;xL
+Lugrasimo;0;cHF
+Lumanosimo;0;cV
+Lunasima;0;a
+Lusitana;0;r
+Lustria;0;r
+Luxurious Roman;0;r
+Luxurious Script;20;cFAV
+LXGW Marker Gothic;128;ab
+LXGW WenKai Mono TC;0;cHM
+LXGW WenKai TC;0;x
+M PLUS 1;0;aL
+M PLUS 1 Code;0;nM
+M PLUS 1p;0;a
+M PLUS 2;0;aL
+M PLUS Code Latin;0;x
+M PLUS Rounded 1c;0;aR
+M PLUS U;0;nM
+Ma Shan Zheng;128;cbH
+Macondo;0;xmV
+Macondo Swash Caps;0;xm
+Mada;0;aL
+Madimi One;0;cHR
+Magra;0;a
+Maiden Orange;0;xy
+Maitree;0;r
+Major Mono Display;0;ntM
+Mako;0;x
+Mali;0;cH
+Mallanna;0;aR
+Maname;0;x
+Mandali;0;aR
+Manjari;0;aR
+Manrope;0;a
+Mansalva;0;cH
+Manuale;0;x
+Manufacturing Consent;1;ckFV
+Marcellus;0;xV
+Marcellus SC;0;xV
+Marck Script;0;cbH
+Margarine;2;xb
+Marhey;64;xb
+Markazi Text;0;x
+Marko One;0;x
+Marmelad;0;aR
+Martel;0;x
+Martel Sans;0;a
+Martian Mono;0;nML
+Marvel;0;a
+Matangi;0;xL
+Mate;0;r
+Mate SC;0;rV
+Matemasie;4;xL
+Maven Pro;0;aL
+McLaren;0;x
+Mea Culpa;6;cFAV
+Meddon;9;cHFV
+MedievalSharp;0;xm
+Medula One;0;xk
+Meera Inimai;0;x
+Megrim;0;xU
+Meie Script;0;cFAV
+Menbere;64;a
+Meow Script;4;cb
+Merienda;184;cbH
+Merriweather;0;x
+Merriweather Sans;0;a
+Metal;0;r
+Metal Mania;1;xdV
+Metamorphous;0;xmV
+Metrophobic;0;a
+Michroma;0;atU
+Micro 5;0;xpV
+Micro 5 Charted;0;xpV
+Milonga;0;r
+Miltonian;64;xiV
+Miltonian Tattoo;64;xV
+Mina;0;a
+Mingzat;0;a
+Miniver;0;cV
+Miranda Sans;0;a
+Miriam Libre;0;a
+Mirza;0;x
+Miss Fajardose;0;xA
+Mitr;64;a
+Mochiy Pop One;4;a
+Mochiy Pop P One;0;a
+Modak;14;xoCL
+Modern Antiqua;0;xm
+Moderustic;0;a
+Mogra;2;cb
+Mohave;0;a
+Moirai One;0;x
+Molengo;0;a
+Molle;12;cboCV
+Momo Signature;4;cH
+Momo Trust Display;0;aR
+Momo Trust Sans;0;a
+Mona Sans;0;a
+Monda;0;aU
+Monofett;0;nhMV
+Monomakh;0;r
+Monomaniac One;0;aR
+Monoton;64;aiV
+Monsieur La Doulaise;4;cFAV
+Montaga;0;r
+Montagu Slab;0;l
+MonteCarlo;20;cFV
+Montenegrin Gothic One;0;a
+Montez;20;cH
+Montserrat;0;aL
+Montserrat Alternates;0;a
+Montserrat Underline;0;aL
+Moo Lah Lah;2;xw
+Mooli;0;a
+Moon Dance;0;cHFV
+Moul;0;l
+Moulpali;0;a
+Mountains of Christmas;8;xwV
+Mouse Memoirs;68;aV
+Mozilla Headline;0;aL
+Mozilla Text;0;a
+Mr Bedfort;16;cHFV
+Mr Dafoe;0;cbHV
+Mr De Haviland;0;cHFAV
+Mrs Saint Delafield;0;cHFAV
+Mrs Sheppards;18;cbHV
+Ms Madi;0;cH
+Mukta;0;a
+Mukta Mahee;0;a
+Mukta Malar;0;a
+Mukta Vaani;0;a
+Mulish;0;aL
+Murecho;0;aL
+MuseoModerno;0;aL
+My Soul;0;cHFV
+Mynerve;0;cH
+Mystery Quest;1;xw
+Nabla;0;xhUL
+Namdhinggo;0;r
+Nanum Brush Script;128;cH
+Nanum Gothic;0;aR
+Nanum Gothic Coding;0;nRM
+Nanum Myeongjo;0;r
+Nanum Pen Script;0;cH
+Narnoor;0;a
+Nata Sans;0;aL
+National Park;0;aR
+Neonderthaw;16;xV
+Nerko One;0;xb
+Neucha;0;x
+Neuton;0;r
+New Amsterdam;0;a
+New Rocker;1;xkV
+New Tegomin;0;lV
+News Cycle;0;a
+Newsreader;0;r
+Niconne;0;rV
+Niramit;0;a
+Nixie One;0;l
+Nobile;0;a
+Nokora;0;aL
+Norican;0;cF
+Nosifer;1;xw
+Notable;64;xyLV
+Nothing You Could Do;0;cHV
+Noticia Text;0;l
+Noto Color Emoji;0;x
+Noto Emoji;0;x
+Noto Kufi Arabic;0;aL
+Noto Music;0;x
+Noto Naskh Arabic;0;r
+Noto Nastaliq Urdu;0;r
+Noto Rashi Hebrew;0;r
+Noto Sans;0;a
+Noto Sans Adlam;0;a
+Noto Sans Adlam Unjoined;0;a
+Noto Sans Anatolian Hieroglyphs;0;a
+Noto Sans Arabic;0;a
+Noto Sans Armenian;0;a
+Noto Sans Avestan;0;a
+Noto Sans Balinese;0;a
+Noto Sans Bamum;0;a
+Noto Sans Bassa Vah;0;a
+Noto Sans Batak;0;a
+Noto Sans Bengali;0;a
+Noto Sans Bhaiksuki;0;a
+Noto Sans Brahmi;0;a
+Noto Sans Buginese;0;a
+Noto Sans Buhid;0;a
+Noto Sans Canadian Aboriginal;0;aL
+Noto Sans Carian;0;a
+Noto Sans Caucasian Albanian;0;a
+Noto Sans Chakma;0;a
+Noto Sans Cham;0;aL
+Noto Sans Cherokee;0;aL
+Noto Sans Chorasmian;0;a
+Noto Sans Coptic;0;a
+Noto Sans Cuneiform;0;a
+Noto Sans Cypriot;0;a
+Noto Sans Cypro Minoan;0;a
+Noto Sans Deseret;0;a
+Noto Sans Devanagari;0;a
+Noto Sans Display;0;a
+Noto Sans Duployan;0;a
+Noto Sans Egyptian Hieroglyphs;0;a
+Noto Sans Elbasan;0;a
+Noto Sans Elymaic;0;a
+Noto Sans Ethiopic;0;a
+Noto Sans Georgian;0;a
+Noto Sans Glagolitic;0;a
+Noto Sans Gothic;0;a
+Noto Sans Grantha;0;a
+Noto Sans Gujarati;0;a
+Noto Sans Gunjala Gondi;0;a
+Noto Sans Gurmukhi;0;a
+Noto Sans Hanifi Rohingya;0;a
+Noto Sans Hanunoo;0;a
+Noto Sans Hatran;0;a
+Noto Sans Hebrew;0;a
+Noto Sans HK;0;aL
+Noto Sans Imperial Aramaic;0;a
+Noto Sans Indic Siyaq Numbers;0;a
+Noto Sans Inscriptional Pahlavi;0;a
+Noto Sans Inscriptional Parthian;0;a
+Noto Sans Javanese;0;a
+Noto Sans JP;0;aL
+Noto Sans Kaithi;0;a
+Noto Sans Kannada;0;a
+Noto Sans Kawi;0;a
+Noto Sans Kayah Li;0;a
+Noto Sans Kharoshthi;0;a
+Noto Sans Khmer;0;a
+Noto Sans Khojki;0;a
+Noto Sans Khudawadi;0;a
+Noto Sans KR;0;aL
+Noto Sans Lao;0;a
+Noto Sans Lao Looped;0;a
+Noto Sans Lepcha;0;a
+Noto Sans Limbu;0;a
+Noto Sans Linear A;0;a
+Noto Sans Linear B;0;a
+Noto Sans Lisu;0;a
+Noto Sans Lycian;0;a
+Noto Sans Lydian;0;a
+Noto Sans Mahajani;0;a
+Noto Sans Malayalam;0;a
+Noto Sans Mandaic;0;a
+Noto Sans Manichaean;0;a
+Noto Sans Marchen;0;a
+Noto Sans Masaram Gondi;0;a
+Noto Sans Math;0;a
+Noto Sans Mayan Numerals;0;a
+Noto Sans Medefaidrin;0;a
+Noto Sans Meetei Mayek;0;aL
+Noto Sans Mende Kikakui;0;a
+Noto Sans Meroitic;0;a
+Noto Sans Miao;0;a
+Noto Sans Modi;0;a
+Noto Sans Mongolian;0;a
+Noto Sans Mono;0;aL
+Noto Sans Mro;0;a
+Noto Sans Multani;0;a
+Noto Sans Myanmar;0;a
+Noto Sans Nabataean;0;a
+Noto Sans Nag Mundari;0;a
+Noto Sans Nandinagari;0;a
+Noto Sans New Tai Lue;0;a
+Noto Sans Newa;0;a
+Noto Sans NKo;0;a
+Noto Sans NKo Unjoined;0;a
+Noto Sans Nushu;0;a
+Noto Sans Ogham;0;a
+Noto Sans Ol Chiki;0;a
+Noto Sans Old Hungarian;0;a
+Noto Sans Old Italic;0;a
+Noto Sans Old North Arabian;0;a
+Noto Sans Old Permic;0;a
+Noto Sans Old Persian;0;a
+Noto Sans Old Sogdian;0;a
+Noto Sans Old South Arabian;0;a
+Noto Sans Old Turkic;0;a
+Noto Sans Oriya;0;a
+Noto Sans Osage;0;a
+Noto Sans Osmanya;0;a
+Noto Sans Pahawh Hmong;0;a
+Noto Sans Palmyrene;0;a
+Noto Sans Pau Cin Hau;0;a
+Noto Sans PhagsPa;0;a
+Noto Sans Phoenician;0;a
+Noto Sans Psalter Pahlavi;0;a
+Noto Sans Rejang;0;a
+Noto Sans Runic;0;a
+Noto Sans Samaritan;0;a
+Noto Sans Saurashtra;0;a
+Noto Sans SC;0;aL
+Noto Sans Sharada;0;a
+Noto Sans Shavian;0;a
+Noto Sans Siddham;0;a
+Noto Sans SignWriting;0;a
+Noto Sans Sinhala;0;a
+Noto Sans Sogdian;0;a
+Noto Sans Sora Sompeng;0;a
+Noto Sans Soyombo;0;a
+Noto Sans Sundanese;0;a
+Noto Sans Sunuwar;0;a
+Noto Sans Syloti Nagri;0;a
+Noto Sans Symbols;0;a
+Noto Sans Symbols 2;0;x
+Noto Sans Syriac;0;aL
+Noto Sans Syriac Eastern;0;aL
+Noto Sans Syriac Western;0;aL
+Noto Sans Tagalog;0;a
+Noto Sans Tagbanwa;0;a
+Noto Sans Tai Le;0;a
+Noto Sans Tai Tham;0;a
+Noto Sans Tai Viet;0;a
+Noto Sans Takri;0;a
+Noto Sans Tamil;0;a
+Noto Sans Tamil Supplement;0;a
+Noto Sans Tangsa;0;a
+Noto Sans TC;0;aL
+Noto Sans Telugu;0;a
+Noto Sans Thaana;0;aL
+Noto Sans Thai;0;a
+Noto Sans Thai Looped;0;a
+Noto Sans Tifinagh;0;a
+Noto Sans Tirhuta;0;a
+Noto Sans Ugaritic;0;a
+Noto Sans Vai;0;a
+Noto Sans Vithkuqi;0;a
+Noto Sans Wancho;0;a
+Noto Sans Warang Citi;0;a
+Noto Sans Yi;0;a
+Noto Sans Zanabazar Square;0;a
+Noto Serif;0;r
+Noto Serif Ahom;0;r
+Noto Serif Armenian;0;r
+Noto Serif Balinese;0;r
+Noto Serif Bengali;0;r
+Noto Serif Devanagari;0;r
+Noto Serif Display;0;r
+Noto Serif Dives Akuru;16;r
+Noto Serif Dogra;0;r
+Noto Serif Ethiopic;0;r
+Noto Serif Georgian;0;r
+Noto Serif Grantha;0;r
+Noto Serif Gujarati;0;r
+Noto Serif Gurmukhi;0;r
+Noto Serif Hebrew;0;r
+Noto Serif Hentaigana;0;xb
+Noto Serif HK;128;r
+Noto Serif JP;0;r
+Noto Serif Kannada;0;r
+Noto Serif Khitan Small Script;0;r
+Noto Serif Khmer;0;r
+Noto Serif Khojki;0;r
+Noto Serif KR;128;r
+Noto Serif Lao;0;r
+Noto Serif Makasar;0;r
+Noto Serif Malayalam;16;r
+Noto Serif Myanmar;0;r
+Noto Serif NP Hmong;0;r
+Noto Serif Old Uyghur;0;r
+Noto Serif Oriya;0;r
+Noto Serif Ottoman Siyaq;0;r
+Noto Serif SC;128;r
+Noto Serif Sinhala;0;r
+Noto Serif Tamil;0;r
+Noto Serif Tangut;0;r
+Noto Serif TC;128;r
+Noto Serif Telugu;0;r
+Noto Serif Thai;0;r
+Noto Serif Tibetan;0;r
+Noto Serif Todhri;0;x
+Noto Serif Toto;0;r
+Noto Serif Vithkuqi;0;r
+Noto Serif Yezidi;0;r
+Noto Traditional Nushu;0;a
+Noto Znamenny Musical Notation;0;a
+Nova Cut;0;x
+Nova Flat;0;x
+Nova Mono;0;ntM
+Nova Oval;0;x
+Nova Round;0;x
+Nova Script;0;x
+Nova Slim;0;x
+Nova Square;0;xt
+NTR;2;aR
+Numans;0;x
+Nunito;0;aRL
+Nunito Sans;0;aRL
+Nuosu SIL;0;r
+Odibee Sans;0;xUV
+Odor Mean Chey;0;x
+Offside;0;atU
+Oi;6;lwL
+Ojuju;64;x
+Old Standard TT;0;r
+Oldenburg;0;lV
+Ole;2;xw
+Oleo Script;64;xV
+Oleo Script Swash Caps;0;xV
+Onest;0;aL
+Oooh Baby;4;cH
+Open Sans;64;aL
+Oranienbaum;0;r
+Orbit;0;a
+Orbitron;0;xtUL
+Oregano;32;cbH
+Orelega One;0;l
+Orienta;0;a
+Original Surfer;0;aw
+Oswald;0;a
+Outfit;0;aL
+Over the Rainbow;2;cH
+Overlock;0;a
+Overlock SC;0;a
+Overpass;0;aL
+Overpass Mono;0;nM
+Ovo;0;r
+Oxanium;0;at
+Oxygen;0;a
+Oxygen Mono;0;nM
+Pacifico;164;cH
+Padauk;0;a
+Padyakke Expanded One;4;lV
+Palanquin;0;a
+Palanquin Dark;0;a
+Palette Mosaic;0;xdw
+Pangolin;0;cbdH
+Paprika;32;r
+Parastoo;0;r
+Parisienne;0;cFV
+Parkinsans;0;a
+Passero One;0;xt
+Passion One;64;ayL
+Passions Conflict;0;cFA
+Pathway Extreme;0;aL
+Pathway Gothic One;0;a
+Patrick Hand;0;cH
+Patrick Hand SC;0;cH
+Pattaya;0;xA
+Patua One;0;r
+Pavanam;0;a
+Paytone One;0;a
+Peddana;16;r
+Peralta;0;xw
+Permanent Marker;10;cbH
+Petemoss;0;cFV
+Petit Formal Script;16;cFV
+Petrona;0;rL
+Phetsarath;0;aR
+Philosopher;0;x
+Phudu;0;xL
+Piazzolla;0;xL
+Piedra;0;xd
+Pinyon Script;136;cFV
+Pirata One;0;xkV
+Pixelify Sans;0;xptV
+Plaster;8;xsy
+Platypi;0;r
+Play;0;aU
+Playball;128;cF
+Playfair;8;r
+Playfair Display;0;rL
+Playfair Display SC;0;r
+Playpen Sans;0;cH
+Playpen Sans Arabic;0;cH
+Playpen Sans Deva;0;cH
+Playpen Sans Hebrew;0;cH
+Playpen Sans Thai;0;cH
+Playwrite AR;0;cH
+Playwrite AR Guides;0;cH
+Playwrite AT;64;cH
+Playwrite AT Guides;0;cH
+Playwrite AU NSW;0;cH
+Playwrite AU NSW Guides;0;cH
+Playwrite AU QLD;0;cH
+Playwrite AU QLD Guides;0;cH
+Playwrite AU SA;64;cH
+Playwrite AU SA Guides;0;cH
+Playwrite AU TAS;0;cH
+Playwrite AU TAS Guides;0;cH
+Playwrite AU VIC;0;cH
+Playwrite AU VIC Guides;0;cH
+Playwrite BE VLG;0;cH
+Playwrite BE VLG Guides;0;cH
+Playwrite BE WAL;0;cH
+Playwrite BE WAL Guides;0;cH
+Playwrite BR;0;cH
+Playwrite BR Guides;0;cH
+Playwrite CA;0;cH
+Playwrite CA Guides;0;cH
+Playwrite CL;0;cH
+Playwrite CL Guides;0;cH
+Playwrite CO;0;cH
+Playwrite CO Guides;0;cH
+Playwrite CU;0;cH
+Playwrite CU Guides;0;cH
+Playwrite CZ;64;cH
+Playwrite CZ Guides;0;cH
+Playwrite DE Grund;0;cH
+Playwrite DE Grund Guides;0;cH
+Playwrite DE LA;0;cH
+Playwrite DE LA Guides;0;cH
+Playwrite DE SAS;0;cH
+Playwrite DE SAS Guides;0;cH
+Playwrite DE VA;0;cH
+Playwrite DE VA Guides;0;cH
+Playwrite DK Loopet;64;cH
+Playwrite DK Loopet Guides;0;cH
+Playwrite DK Uloopet;0;cH
+Playwrite DK Uloopet Guides;0;cH
+Playwrite ES;0;cH
+Playwrite ES Deco;0;cH
+Playwrite ES Deco Guides;0;cH
+Playwrite ES Guides;0;cH
+Playwrite FR Moderne;0;cH
+Playwrite FR Moderne Guides;0;cH
+Playwrite FR Trad;0;cH
+Playwrite FR Trad Guides;0;cH
+Playwrite GB J;0;cH
+Playwrite GB J Guides;0;cH
+Playwrite GB S;0;cH
+Playwrite GB S Guides;0;cH
+Playwrite HR;0;cH
+Playwrite HR Guides;0;cH
+Playwrite HR Lijeva;0;cH
+Playwrite HR Lijeva Guides;0;cH
+Playwrite HU;0;cH
+Playwrite HU Guides;0;cH
+Playwrite ID;0;cH
+Playwrite ID Guides;0;cH
+Playwrite IE;0;cH
+Playwrite IE Guides;0;cH
+Playwrite IN;0;cH
+Playwrite IN Guides;0;cH
+Playwrite IS;0;cH
+Playwrite IS Guides;0;cH
+Playwrite IT Moderna;0;cH
+Playwrite IT Moderna Guides;0;cH
+Playwrite IT Trad;0;cH
+Playwrite IT Trad Guides;0;cH
+Playwrite MX;0;cH
+Playwrite MX Guides;0;cH
+Playwrite NG Modern;0;cH
+Playwrite NG Modern Guides;0;cH
+Playwrite NL;0;cH
+Playwrite NL Guides;0;cH
+Playwrite NO;0;cH
+Playwrite NO Guides;0;cH
+Playwrite NZ;0;cH
+Playwrite NZ Basic;0;cH
+Playwrite NZ Basic Guides;0;cH
+Playwrite NZ Guides;0;cH
+Playwrite PE;0;cH
+Playwrite PE Guides;0;cH
+Playwrite PL;0;cH
+Playwrite PL Guides;0;cH
+Playwrite PT;0;cH
+Playwrite PT Guides;0;cH
+Playwrite RO;0;cH
+Playwrite RO Guides;0;cH
+Playwrite SK;0;cH
+Playwrite SK Guides;0;cH
+Playwrite TZ;0;cH
+Playwrite TZ Guides;0;cH
+Playwrite US Modern;0;cH
+Playwrite US Modern Guides;0;cH
+Playwrite US Trad;0;cH
+Playwrite US Trad Guides;0;cH
+Playwrite VN;0;cH
+Playwrite VN Guides;0;cH
+Playwrite ZA;64;cH
+Playwrite ZA Guides;0;cH
+Pliant;0;aL
+Plus Jakarta Sans;0;a
+Pochaevsk;0;r
+Podkova;0;x
+Poetsen One;0;cHR
+Poiret One;0;a
+Poller One;0;a
+Poltawski Nowy;0;x
+Poly;0;r
+Pompiere;12;x
+Ponnala;2;x
+Ponomar;0;x
+Pontano Sans;0;a
+Poor Story;0;xw
+Poppins;0;a
+Port Lligat Sans;0;a
+Port Lligat Slab;0;r
+Potta One;0;xo
+Pragati Narrow;0;a
+Praise;32;cF
+Prata;0;rV
+Preahvihear;0;x
+Press Start 2P;0;xptV
+Pridi;0;l
+Princess Sofia;0;cw
+Prociono;0;x
+Prompt;0;a
+Prosto One;0;xt
+Protest Guerrilla;0;xs
+Protest Revolution;128;xbd
+Protest Riot;0;xb
+Protest Strike;0;a
+Proza Libre;0;a
+PT Mono;0;nM
+PT Sans;0;a
+PT Sans Caption;0;a
+PT Sans Narrow;0;a
+PT Serif;0;r
+PT Serif Caption;0;l
+Public Sans;0;aL
+Puppies Play;0;cA
+Puritan;0;a
+Purple Purse;1;r
+Qahiri;0;x
+Quando;4;x
+Quantico;0;atU
+Quattrocento;0;r
+Quattrocento Sans;0;a
+Questrial;0;a
+Quicksand;0;aR
+Quintessential;16;cHFV
+Qwigley;4;cH
+Qwitcher Grypen;36;cH
+Racing Sans One;0;a
+Radio Canada;0;a
+Radio Canada Big;0;a
+Radley;0;r
+Rajdhani;0;aU
+Rakkas;0;rV
+Raleway;0;aL
+Raleway Dots;0;aw
+Ramabhadra;0;a
+Ramaraja;0;r
+Rambla;0;a
+Rammetto One;0;a
+Rampart One;0;xh
+Ramsina;0;r
+Ranchers;2;xb
+Rancho;64;cbH
+Ranga;0;cb
+Rasa;0;x
+Rationale;0;xt
+Ravi Prakash;0;x
+Readex Pro;0;a
+Recursive;0;aL
+Red Hat Display;0;aL
+Red Hat Mono;0;nM
+Red Hat Text;0;a
+Red Rose;0;a
+Redacted;0;x
+Redacted Script;0;x
+Reddit Mono;0;nML
+Reddit Sans;0;aL
+Reddit Sans Condensed;0;aL
+Redressed;0;cV
+Reem Kufi;0;a
+Reem Kufi Fun;0;a
+Reem Kufi Ink;0;a
+Reenie Beanie;0;cH
+Reggae One;0;x
+REM;0;aL
+Rethink Sans;0;a
+Revalia;0;x
+Rhodium Libre;0;x
+Ribeye;36;x
+Ribeye Marrow;4;x
+Righteous;0;a
+Risque;0;xw
+Road Rage;1;xd
+Roboto;0;a
+Roboto Condensed;0;aL
+Roboto Flex;0;aL
+Roboto Mono;0;nM
+Roboto Serif;0;xL
+Roboto Slab;0;lL
+Rochester;4;cFV
+Rock 3D;0;xdw
+Rock Salt;0;cH
+RocknRoll One;0;a
+Rokkitt;0;lL
+Romanesco;0;cFV
+Ropa Sans;0;a
+Rosario;0;a
+Rosarivo;0;rV
+Rouge Script;4;cFA
+Rowdies;0;a
+Rozha One;18;r
+Rubik;0;aL
+Rubik 80s Fade;0;xtV
+Rubik Beastly;1;xdw
+Rubik Broken Fax;0;x
+Rubik Bubbles;0;xd
+Rubik Burned;1;xdw
+Rubik Dirt;0;xdy
+Rubik Distressed;1;xdV
+Rubik Doodle Shadow;0;xh
+Rubik Doodle Triangles;0;xt
+Rubik Gemstones;9;xd
+Rubik Glitch;0;xd
+Rubik Glitch Pop;2;xd
+Rubik Iso;0;xdt
+Rubik Lines;0;xd
+Rubik Maps;0;xo
+Rubik Marker Hatch;0;x
+Rubik Maze;0;x
+Rubik Microbe;0;x
+Rubik Mono One;0;a
+Rubik Moonrocks;8;x
+Rubik Pixels;0;xpt
+Rubik Puddles;3;xw
+Rubik Scribble;0;xd
+Rubik Spray Paint;0;xdL
+Rubik Storm;0;xdt
+Rubik Vinyl;0;xd
+Rubik Wet Paint;3;xd
+Ruda;0;aL
+Rufina;0;r
+Ruge Boogie;2;cw
+Ruluko;0;a
+Rum Raisin;0;x
+Ruslan Display;1;xV
+Russo One;0;a
+Ruthie;0;cA
+Ruwudu;0;r
+Rye;0;xyV
+Sacramento;0;cV
+Sahitya;0;rV
+Sail;0;xV
+Saira;0;aL
+Saira Condensed;0;a
+Saira Extra Condensed;0;a
+Saira Semi Condensed;0;a
+Saira Stencil;0;xL
+Salsa;0;x
+Sanchez;0;l
+Sancreek;1;xyV
+Sankofa Display;64;x
+Sansation;0;at
+Sansita;0;a
+Sansita Swashed;0;xL
+Sarabun;0;a
+Sarala;0;a
+Sarina;4;coV
+Sarpanch;0;atU
+Sassy Frass;0;c
+Satisfy;0;cV
+Savate;64;xL
+Sawarabi Gothic;0;x
+Sawarabi Mincho;0;r
+Scada;0;a
+Scheherazade New;0;r
+Schibsted Grotesk;0;aL
+Schoolbell;0;cH
+Science Gothic;0;xtUL
+Scope One;0;l
+Scoutie Sans;0;x
+Seaweed Script;0;x
+Secular One;0;a
+Sedan;0;rV
+Sedan SC;0;rV
+Sedgwick Ave;0;cH
+Sedgwick Ave Display;0;cH
+Sekuya;128;a
+Sen;0;a
+Send Flowers;0;c
+Sevillana;0;x
+Seymour One;0;a
+Shadows Into Light;1;cH
+Shadows Into Light Two;1;cH
+Shafarik;0;l
+Shalimar;0;cF
+Shantell Sans;40;cH
+Shanti;0;a
+Share;0;a
+Share Tech;0;a
+Share Tech Mono;0;ntM
+Shippori Antique;0;a
+Shippori Antique B1;0;a
+Shippori Mincho;0;r
+Shippori Mincho B1;0;r
+Shizuru;0;xdw
+Shojumaru;0;xV
+Short Stack;8;cH
+Shrikhand;18;rL
+Siemreap;0;xk
+Sigmar;64;aL
+Sigmar One;64;aL
+Signika;0;a
+Signika Negative;0;a
+Silkscreen;0;xptUV
+Simonetta;4;rV
+Single Day;1;xb
+Sintony;0;a
+Sirin Stencil;0;xs
+Sirivennela;28;cFAV
+Six Caps;0;ay
+Sixtyfour;0;npMV
+Sixtyfour Convergence;0;npMV
+Skranji;64;xm
+Slabo 13px;0;l
+Slabo 27px;0;l
+Slackey;0;xwV
+Slackside One;0;cdH
+Smokum;0;xyV
+Smooch;2;c
+Smooch Sans;0;aUL
+Smythe;0;xV
+SN Pro;0;aRL
+Sniglet;0;aRC
+Snippet;0;x
+Snowburst One;52;xC
+Sofadi One;0;aR
+Sofia;0;c
+Sofia Sans;0;aL
+Sofia Sans Condensed;0;aL
+Sofia Sans Extra Condensed;0;aL
+Sofia Sans Semi Condensed;0;aL
+Solitreo;0;cbH
+Solway;0;l
+Sometype Mono;0;nM
+Song Myung;128;r
+Sono;0;nRM
+Sonsie One;0;xV
+Sora;0;a
+Sorts Mill Goudy;0;rV
+Sour Gummy;0;aoRCL
+Source Code Pro;0;nML
+Source Sans 3;0;aL
+Source Serif 4;0;rL
+Space Grotesk;0;at
+Space Mono;0;ntM
+Special Elite;0;ldV
+Special Gothic;0;aL
+Special Gothic Condensed One;0;a
+Special Gothic Expanded One;0;a
+Spectral;0;r
+Spectral SC;0;r
+Spicy Rice;20;xCLV
+Spinnaker;0;a
+Spirax;0;x
+Splash;2;cdV
+Spline Sans;0;a
+Spline Sans Mono;0;nM
+Squada One;0;aV
+Square Peg;0;c
+Sree Krushnadevaraya;0;r
+Sriracha;32;cH
+Srisakdi;0;cHV
+Staatliches;0;aV
+Stack Sans Headline;0;a
+Stack Sans Notch;0;a
+Stack Sans Text;0;a
+Stalemate;0;cV
+Stalinist One;0;xtU
+Stardos Stencil;0;rsV
+Stick;1;x
+Stick No Bills;0;xs
+Stint Ultra Condensed;0;l
+Stint Ultra Expanded;0;l
+STIX Two Math;0;r
+STIX Two Text;0;r
+Stoke;0;r
+Story Script;0;cb
+Strait;0;a
+Strichpunkt Sans;0;aL
+Style Script;64;cV
+Stylish;128;xdo
+Sue Ellen Francisco;0;cH
+Suez One;0;x
+Sulphur Point;0;a
+Sumana;0;r
+Sunflower;0;x
+Sunshiney;0;cH
+Supermercado One;0;aR
+Sura;0;l
+Suranna;0;rV
+Suravaram;2;x
+SUSE;0;aL
+SUSE Mono;0;nM
+Suwannaphum;0;l
+Swanky and Moo Moo;0;cH
+Syncopate;0;aU
+Syne;0;a
+Syne Mono;0;ndtMU
+Syne Tactile;0;xd
+Tac One;0;xV
+Tagesschrift;0;cbV
+Tai Heritage Pro;0;r
+Tajawal;0;a
+Tangerine;20;cFAV
+Tapestry;0;xV
+Taprom;0;xV
+TASA Explorer;0;a
+TASA Orbiter;0;a
+Tauri;0;a
+Taviraj;0;r
+Teachers;0;a
+Teko;0;x
+Tektur;0;atUL
+Telex;0;a
+Tenali Ramakrishna;0;a
+Tenor Sans;0;a
+Text Me One;0;aU
+Texturina;0;xkL
+Thasadith;0;aR
+The Girl Next Door;0;cH
+The Nautigal;2;cF
+Tienne;0;x
+TikTok Sans;0;aL
+Tillana;3;cH
+Tilt Neon;0;at
+Tilt Prism;64;xiV
+Tilt Warp;64;aV
+Timmana;0;a
+Tinos;0;r
+Tiny5;0;xpV
+Tiro Bangla;16;r
+Tiro Devanagari Hindi;16;r
+Tiro Devanagari Marathi;0;r
+Tiro Devanagari Sanskrit;0;r
+Tiro Gurmukhi;16;r
+Tiro Kannada;16;r
+Tiro Tamil;16;r
+Tiro Telugu;16;r
+Tirra;0;a
+Titan One;0;aL
+Titillium Web;0;a
+Tomorrow;0;atU
+Tourney;0;atUL
+Trade Winds;1;xd
+Train One;64;xi
+Triodion;0;x
+Trirong;0;x
+Trispace;0;aL
+Trocchi;0;rV
+Trochut;0;x
+Truculenta;8;aL
+Trykker;0;r
+Tsukimi Rounded;0;aR
+Tuffy;0;a
+Tulpen One;0;aU
+Turret Road;0;xtU
+Twinkle Star;16;cH
+Ubuntu;64;a
+Ubuntu Condensed;0;a
+Ubuntu Mono;0;nMU
+Ubuntu Sans;0;a
+Ubuntu Sans Mono;0;nMU
+Uchen;0;r
+Ultra;0;lLV
+Unbounded;0;aL
+Uncial Antiqua;0;xmV
+Underdog;1;xdw
+Unica One;64;aU
+UnifrakturCook;0;xkV
+UnifrakturMaguntia;0;xkV
+Unkempt;10;cdH
+Unlock;0;x
+Unna;0;r
+UoqMunThenKhung;128;r
+Updock;18;cFAV
+Urbanist;0;aL
+Valley Sans;0;x
+Vampiro One;0;cV
+Varela;0;a
+Varela Round;32;aR
+Varta;0;a
+Vast Shadow;4;xshV
+Vazirmatn;0;aL
+Vend Sans;0;a
+Vesper Libre;0;x
+Viaoda Libre;0;xV
+Vibes;0;xw
+Vibur;0;cH
+Victor Mono;0;nM
+Vidaloka;0;rV
+Viga;0;a
+Vina Sans;0;ay
+Voces;0;a
+Volkhov;0;r
+Vollkorn;0;rL
+Vollkorn SC;0;r
+Voltaire;0;a
+VT323;0;nptMV
+Vujahday Script;0;cHV
+Waiting for the Sunrise;0;cH
+Wallpoet;0;xs
+Walter Turncoat;2;cb
+Warnes;0;cHV
+Water Brush;2;c
+Waterfall;6;c
+Wavefont;0;x
+WDXL Lubrifont JP N;0;xtU
+WDXL Lubrifont SC;0;xtU
+WDXL Lubrifont TC;0;xtU
+Wellfleet;4;l
+Wendy One;0;aL
+Whisper;0;cA
+WindSong;17;cA
+Winky Rough;0;abRL
+Winky Sans;0;aRL
+Wire One;0;aR
+Wittgenstein;0;rL
+Wix Madefor Display;0;a
+Wix Madefor Text;0;a
+Work Sans;0;aL
+Workbench;0;npM
+Xanh Mono;0;nMV
+Yaldevi;0;a
+Yanone Kaffeesatz;32;a
+Yantramanav;0;a
+Yarndings 12;0;x
+Yarndings 12 Charted;0;x
+Yarndings 20;0;x
+Yarndings 20 Charted;0;x
+Yatra One;0;xb
+Yellowtail;0;cHV
+Yeon Sung;128;cH
+Yeseva One;0;rV
+Yesteryear;4;xA
+Yomogi;0;cH
+Young Serif;0;rV
+Yrsa;0;r
+Ysabeau;0;aL
+Ysabeau Infant;0;aL
+Ysabeau Office;0;aL
+Ysabeau SC;0;aL
+Yuji Boku;0;cH
+Yuji Hentaigana Akari;0;c
+Yuji Hentaigana Akebono;0;c
+Yuji Mai;0;xdw
+Yuji Syuku;0;rdV
+Yusei Magic;0;x
+Yuyu;0;cH
+Yuyu Short;0;cH
+Zain;0;x
+Zalando Sans;0;a
+Zalando Sans Expanded;0;aL
+Zalando Sans SemiExpanded;0;aL
+ZCOOL KuaiLe;0;x
+ZCOOL QingKe HuangYou;128;aU
+ZCOOL XiaoWei;128;a
+Zen Antique;0;r
+Zen Antique Soft;0;rV
+Zen Dots;0;xtU
+Zen Kaku Gothic Antique;0;a
+Zen Kaku Gothic New;0;a
+Zen Kurenaido;0;aR
+Zen Loop;0;cHR
+Zen Maru Gothic;0;a
+Zen Old Mincho;0;r
+Zen Tokyo Zoo;64;xiV
+Zeyada;0;c
+Zhi Mang Xing;128;cHV
+Zilla Slab;0;l
+Zilla Slab Highlight;0;l

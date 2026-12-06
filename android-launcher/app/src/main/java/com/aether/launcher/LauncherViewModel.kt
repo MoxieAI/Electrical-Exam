@@ -113,6 +113,26 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         prefs.focusUntil = until
     }
 
+    private val systemRecents = MutableStateFlow<Map<String, Long>>(emptyMap())
+    private val hiddenRecents = MutableStateFlow(prefs.hiddenRecents())
+
+    override val recents: StateFlow<List<RecentApp>> =
+        combine(_apps, usage, systemRecents, hiddenRecents) { apps, u, sys, hidden -> recentApps(apps, u, sys, hidden) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    override fun forgetRecent(key: String?) {
+        val map = hiddenRecents.value.toMutableMap()
+        map[key ?: ALL_RECENTS] = System.currentTimeMillis()
+        // Once everything is cleared, the per-app entries before it don't matter.
+        if (key == null) map.keys.retainAll(setOf(ALL_RECENTS))
+        hiddenRecents.value = map
+        prefs.setHiddenRecents(map)
+    }
+
+    override fun addSystemRecents(byPackage: Map<String, Long>) {
+        systemRecents.value = byPackage
+    }
+
     override fun setAppMaterial(app: AppInfo, material: IconMaterial?) {
         val map = _appMaterials.value.toMutableMap()
         if (material == null) map.remove(app.key) else map[app.key] = material
@@ -126,6 +146,32 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         map[app.key] = AppUsage((old?.launches ?: 0) + 1, System.currentTimeMillis())
         usage.value = map
         prefs.setUsage(map)
+    }
+
+    companion object {
+        const val ALL_RECENTS = "*"
+
+        /**
+         * The app switcher's list: apps opened from Aether, plus apps usage access saw in front,
+         * newest first, minus ones you swiped away (until they're opened again).
+         */
+        fun recentApps(apps: List<AppInfo>, usage: Map<String, AppUsage>, system: Map<String, Long>, hidden: Map<String, Long>, max: Int = 16): List<RecentApp> {
+            val times = HashMap<String, Long>()
+            usage.forEach { (k, u) -> times[k] = u.lastMillis }
+            if (system.isNotEmpty()) {
+                // A package with several launchable activities counts once, on its first entry.
+                val firstByPackage = apps.groupBy { it.packageName }.mapValues { it.value.first() }
+                system.forEach { (pkg, t) ->
+                    val app = firstByPackage[pkg] ?: return@forEach
+                    if (t > (times[app.key] ?: 0L)) times[app.key] = t
+                }
+            }
+            val all = hidden[ALL_RECENTS] ?: 0L
+            return apps.mapNotNull { a ->
+                val t = times[a.key] ?: return@mapNotNull null
+                if (t <= all || t <= (hidden[a.key] ?: 0L)) null else RecentApp(a, t)
+            }.sortedByDescending { it.lastMillis }.take(max)
+        }
     }
 
     /**
@@ -150,6 +196,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     init {
+        // The Google Fonts index, so share codes can carry library fonts.
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { com.aether.launcher.system.FontFiles.loadIndex(application) } }
         reload(delayMs = 0)
         if (prefs.usageSince == 0L) prefs.usageSince = System.currentTimeMillis()
         repo.startWatching { packageName, change ->

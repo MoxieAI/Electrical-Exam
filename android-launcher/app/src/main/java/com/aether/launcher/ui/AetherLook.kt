@@ -23,7 +23,8 @@ import com.aether.launcher.ui.theme.textFamily
 fun AetherLook(settings: LauncherSettings, tilt: Boolean = false, content: @Composable () -> Unit) {
     val time = rememberAnimationTime()
     val look = remember(settings) { IconLook.from(settings) }
-    val family = remember(settings.textFont) { textFamily(settings.textFont) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val family = remember(settings.textFont, settings.textFace) { textFamily(settings.textFont, settings.textFace, context.filesDir) }
     val tiltState = if (tilt) rememberTilt(true) else remember { mutableStateOf(Offset.Zero) }
     CompositionLocalProvider(
         LocalAnimTime provides time,

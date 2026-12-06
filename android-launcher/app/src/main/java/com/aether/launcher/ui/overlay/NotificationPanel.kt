@@ -29,7 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import com.aether.launcher.ui.os.osStatusBarPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -80,6 +80,15 @@ import com.aether.launcher.ui.fx.drawBow
 import com.aether.launcher.ui.fx.drawClaw
 import com.aether.launcher.ui.fx.drawRune
 import com.aether.launcher.ui.fx.twinklePath
+import com.aether.launcher.ui.fx.HoliColors
+import com.aether.launcher.ui.fx.KenteColors
+import com.aether.launcher.ui.fx.diya
+import com.aether.launcher.ui.fx.gelt
+import com.aether.launcher.ui.fx.glow as fxGlow
+import com.aether.launcher.ui.fx.heartOf
+import com.aether.launcher.ui.fx.kenteBand
+import com.aether.launcher.ui.fx.pumpkin
+import com.aether.launcher.ui.fx.rangoli
 import com.aether.launcher.ui.theme.themed
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -97,6 +106,14 @@ fun cardSkinFor(skin: CardSkin, theme: ThemeMode): CardSkin = if (skin != CardSk
     ThemeMode.TOON -> CardSkin.COMIC
     ThemeMode.ZINE -> CardSkin.ZINE
     ThemeMode.GOTHIC -> CardSkin.GOTHIC
+    ThemeMode.HARVEST -> CardSkin.TOMBSTONE
+    ThemeMode.HOLI -> CardSkin.POWDER
+    ThemeMode.VALENTINE -> CardSkin.LOVE_LETTER
+    ThemeMode.WINTER_NIGHT -> CardSkin.GIFT_TAG
+    ThemeMode.DIWALI -> CardSkin.RANGOLI
+    ThemeMode.HANUKKAH -> CardSkin.STARLIT
+    ThemeMode.KWANZAA -> CardSkin.KENTE
+    ThemeMode.LUNAR -> CardSkin.RED_ENVELOPE
     else -> CardSkin.GLASS
 }
 
@@ -113,6 +130,14 @@ private fun skinOf(skin: CardSkin) = when (skin) {
     CardSkin.COMIC -> Skin(Color(0xFF111111), Color(0xFF222222), Color(0xFF5A5A5A), "Panels", "Nothing to see here, folks!")
     CardSkin.ZINE -> Skin(Color(0xFF111111), Color(0xFF2A2A2A), Color(0xFF7A2A5A), "Flyers", "No flyers. Go make some noise.")
     CardSkin.GOTHIC -> Skin(Color(0xFFEADCFF), Color(0xFFD5C4EE), Color(0xFFB79BD8), "Whispers", "Only silence, and the bats.")
+    CardSkin.TOMBSTONE -> Skin(Color(0xFFEDE8F5), Color(0xFFC8C2D4), Color(0xFFFF9A3D), "Haunted mail", "No ghosts in the mailbox... yet.")
+    CardSkin.POWDER -> Skin(Color(0xFF2A1040), Color(0xFF4A2A5A), Color(0xFFB0306A), "Color drops", "Nothing new. Go throw some color!")
+    CardSkin.LOVE_LETTER -> Skin(Color(0xFF7A0A2A), Color(0xFF8A2A44), Color(0xFFC0506E), "Love letters", "No letters yet. Someone's thinking of you.")
+    CardSkin.GIFT_TAG -> Skin(Color.White, Color(0xFFFFE0E0), Color(0xFFFFD36B), "Gift tags", "Nothing under the tree yet.")
+    CardSkin.RANGOLI -> Skin(Color(0xFFFFE8B0), Color(0xFFF5D8C0), Color(0xFFFFB020), "Lamps lit", "All calm. Happy Diwali!")
+    CardSkin.STARLIT -> Skin(Color.White, Color(0xFFD9E6FF), Color(0xFF8CC8FF), "Eight nights", "Quiet tonight. Let the candles glow.")
+    CardSkin.KENTE -> Skin(Color(0xFFFFF0D8), Color(0xFFEAD8C0), Color(0xFFFFB830), "Habari gani?", "All clear. Harambee!")
+    CardSkin.RED_ENVELOPE -> Skin(Color(0xFFFFE8A8), Color(0xFFFFD8C8), Color(0xFFFFC23D), "Red envelopes", "No envelopes yet. Good fortune is coming.")
     CardSkin.GLASS, CardSkin.AUTO -> Skin(Color.White, Color.White.copy(alpha = 0.85f), Color.White.copy(alpha = 0.6f), "Notifications", "All clear.")
 }
 
@@ -173,7 +198,7 @@ fun NotificationPanel(
                 )
                 .graphicsLayer { translationY = pull.value },
         ) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 14.dp)) {
+            Column(Modifier.fillMaxSize().osStatusBarPadding().navigationBarsPadding().padding(horizontal = 14.dp)) {
                 Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 12.dp, start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     // The heading shrinks to fit (some world fonts are wide or tall); the buttons never move off screen.
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -404,6 +429,10 @@ private fun SkinnedCard(skin: CardSkin, accent: Color, seed: Int, content: @Comp
         CardSkin.COMIC -> PaddingValues(start = 16.dp, end = 20.dp, top = 18.dp, bottom = 18.dp)
         CardSkin.GOTHIC -> PaddingValues(start = 18.dp, end = 18.dp, top = 24.dp, bottom = 16.dp)
         CardSkin.ZINE -> PaddingValues(start = 18.dp, end = 18.dp, top = 20.dp, bottom = 16.dp)
+        CardSkin.TOMBSTONE -> PaddingValues(start = 18.dp, end = 18.dp, top = 26.dp, bottom = 16.dp)
+        CardSkin.KENTE -> PaddingValues(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp)
+        CardSkin.LOVE_LETTER, CardSkin.RED_ENVELOPE -> PaddingValues(start = 18.dp, end = 44.dp, top = 18.dp, bottom = 18.dp)
+        CardSkin.GIFT_TAG -> PaddingValues(start = 30.dp, end = 40.dp, top = 16.dp, bottom = 16.dp)
         else -> PaddingValues(16.dp)
     }
     Box(Modifier.fillMaxWidth().drawBehind { drawSkin(skin, accent, seed) }.padding(pad)) { content() }
@@ -534,5 +563,114 @@ private fun DrawScope.drawSkin(skin: CardSkin, accent: Color, seed: Int) {
             drawPath(inner, Color(0xFF8A6BB8).copy(alpha = 0.5f), style = Stroke(0.8f * d))
             drawCircle(Brush.radialGradient(listOf(Color(0xFFB0102A).copy(alpha = 0.25f), Color.Transparent), center = Offset(w / 2f, 0f), radius = 60f * d), radius = 60f * d, center = Offset(w / 2f, 0f))
         }
+        else -> drawSeasonSkin(skin, seed)
+    }
+}
+
+/** The seasonal card skins. */
+private fun DrawScope.drawSeasonSkin(skin: CardSkin, seed: Int) {
+    val d = density
+    val w = size.width
+    val h = size.height
+    when (skin) {
+        CardSkin.TOMBSTONE -> {
+            // A rounded headstone with moss at its foot and a little pumpkin.
+            val top = 22f * d
+            val p = Path().apply {
+                moveTo(0f, h)
+                lineTo(0f, top)
+                quadraticTo(0f, 0f, top, 0f)
+                lineTo(w - top, 0f)
+                quadraticTo(w, 0f, w, top)
+                lineTo(w, h)
+                close()
+            }
+            drawPath(p, Brush.verticalGradient(listOf(Color(0xFF4A4A56), Color(0xFF2A2A33))))
+            drawPath(p, Color(0xFF8A8A9A).copy(alpha = 0.5f), style = Stroke(1.2f * d))
+            val rnd = Random(seed)
+            repeat(5) {
+                val x = rnd.nextFloat() * w
+                val y = rnd.nextFloat() * h * 0.7f
+                drawLine(Color.Black.copy(alpha = 0.25f), Offset(x, y), Offset(x + (rnd.nextFloat() - 0.5f) * 20f * d, y + 10f * d), strokeWidth = 1f * d)
+            }
+            drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF3F6B22).copy(alpha = 0.6f)), startY = h - 14f * d, endY = h), topLeft = Offset(0f, h - 14f * d), size = Size(w, 14f * d))
+            pumpkin(Offset(w - 22f * d, 20f * d), 11f * d, 0.85f, 0.9f, seed % 3)
+        }
+        CardSkin.POWDER -> {
+            drawRoundRect(Color(0xFFFFFBF2), cornerRadius = CornerRadius(20f * d))
+            val rnd = Random(seed)
+            repeat(4) { i ->
+                val c = HoliColors[(seed + i) % HoliColors.size]
+                val o = Offset(if (i % 2 == 0) rnd.nextFloat() * w * 0.25f else w - rnd.nextFloat() * w * 0.25f, rnd.nextFloat() * h)
+                fxGlow(o, (30f + rnd.nextFloat() * 30f) * d, c, 0.5f)
+                repeat(6) { drawCircle(c, radius = (1f + rnd.nextFloat() * 1.5f) * d, center = o + Offset((rnd.nextFloat() - 0.5f) * 60f * d, (rnd.nextFloat() - 0.5f) * 40f * d), alpha = 0.7f) }
+            }
+            drawRoundRect(HoliColors[seed % HoliColors.size].copy(alpha = 0.5f), cornerRadius = CornerRadius(20f * d), style = Stroke(1.5f * d))
+        }
+        CardSkin.LOVE_LETTER -> {
+            // An envelope with its flap folded and a wax heart seal.
+            drawRoundRect(Brush.linearGradient(listOf(Color(0xFFFFF4F0), Color(0xFFFFE0E6)), start = Offset.Zero, end = Offset(w, h)), cornerRadius = CornerRadius(8f * d))
+            val ink = Color(0xFFE8A0B4)
+            drawLine(ink, Offset(0f, 0f), Offset(w / 2f, h * 0.55f), strokeWidth = 1f * d)
+            drawLine(ink, Offset(w, 0f), Offset(w / 2f, h * 0.55f), strokeWidth = 1f * d)
+            drawLine(ink, Offset(0f, h), Offset(w * 0.4f, h * 0.45f), strokeWidth = 1f * d, alpha = 0.6f)
+            drawLine(ink, Offset(w, h), Offset(w * 0.6f, h * 0.45f), strokeWidth = 1f * d, alpha = 0.6f)
+            drawRoundRect(ink, cornerRadius = CornerRadius(8f * d), style = Stroke(1f * d))
+            val seal = Offset(w - 24f * d, h / 2f)
+            drawCircle(Color(0xFFC0102C), radius = 13f * d, center = seal)
+            drawCircle(Color(0xFF8A0A1E), radius = 13f * d, center = seal, style = Stroke(1.5f * d))
+            drawPath(heartOf(seal, 6.5f * d), Color(0xFFFF7A9A))
+        }
+        CardSkin.GIFT_TAG -> {
+            // A red tag with a punched hole, twine and a gold ribbon with a bow.
+            val notch = 18f * d
+            val p = Path().apply {
+                moveTo(notch, 0f); lineTo(w, 0f); lineTo(w, h); lineTo(notch, h); lineTo(0f, h / 2f); close()
+            }
+            drawPath(p, Brush.verticalGradient(listOf(Color(0xFFC8141E), Color(0xFF8A0A12))))
+            drawPath(p, Color(0xFFFFD36B).copy(alpha = 0.6f), style = Stroke(1.2f * d))
+            drawCircle(Color(0xFF2A0A0A), radius = 4f * d, center = Offset(notch, h / 2f))
+            drawCircle(Color(0xFFFFD36B), radius = 4f * d, center = Offset(notch, h / 2f), style = Stroke(1.2f * d))
+            drawLine(Color(0xFFE8D2A0), Offset(notch, h / 2f), Offset(-6f * d, h / 2f - 18f * d), strokeWidth = 1.5f * d)
+            drawRect(Color(0xFFFFD36B), topLeft = Offset(w - 26f * d, 0f), size = Size(10f * d, h))
+            drawBow(Offset(w - 21f * d, 14f * d), 12f * d, Color(0xFFFFD36B), 1f)
+            // A sprig of holly.
+            for (s in listOf(-1f, 1f)) drawOval(Color(0xFF1F8A4A), topLeft = Offset(w - 60f * d + s * 7f * d - 6f * d, h - 18f * d), size = Size(12f * d, 6f * d))
+            for (i in 0..2) drawCircle(Color(0xFFFF3B3B), radius = 2.5f * d, center = Offset(w - 60f * d + (i - 1) * 4f * d, h - 18f * d))
+        }
+        CardSkin.RANGOLI -> {
+            drawRoundRect(Brush.linearGradient(listOf(Color(0xFF5A0A4A), Color(0xFF2A0630)), start = Offset.Zero, end = Offset(w, h)), cornerRadius = CornerRadius(18f * d))
+            drawRoundRect(Color(0xFFFFB020).copy(alpha = 0.7f), cornerRadius = CornerRadius(18f * d), style = Stroke(1.5f * d))
+            // A rangoli peeking from the corner and a diya at the bottom.
+            rangoli(Offset(w, 0f), 48f * d, seed * 7f, 1f, listOf(Color(0xFFFF3D7F), Color(0xFFFFB020), Color(0xFF16C5B0), Color(0xFFFFE08A)), 0.45f)
+            diya(Offset(w - 28f * d, h - 14f * d), 10f * d, seed.toFloat(), 1f)
+        }
+        CardSkin.STARLIT -> {
+            drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF0E2A6A), Color(0xFF081438))), cornerRadius = CornerRadius(16f * d))
+            drawRoundRect(Color(0xFFD9E6FF).copy(alpha = 0.6f), cornerRadius = CornerRadius(16f * d), style = Stroke(1.2f * d))
+            drawRect(Color(0xFF8CC8FF).copy(alpha = 0.35f), topLeft = Offset(0f, h - 8f * d), size = Size(w, 2f * d))
+            drawRect(Color(0xFF8CC8FF).copy(alpha = 0.35f), topLeft = Offset(0f, h - 4f * d), size = Size(w, 1f * d))
+            val rnd = Random(seed)
+            val tw = Path()
+            repeat(7) { drawPath(twinklePath(Offset(w * (0.55f + rnd.nextFloat() * 0.43f), rnd.nextFloat() * h), (2f + rnd.nextFloat() * 3f) * d, into = tw), Color.White, alpha = 0.7f) }
+            gelt(Offset(w - 22f * d, h - 22f * d), 9f * d, seed.toFloat(), 0.9f)
+        }
+        CardSkin.KENTE -> {
+            drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF3A1E0C), Color(0xFF1E0E04))), cornerRadius = CornerRadius(14f * d))
+            kenteBand(Offset(0f, 7f * d), Offset(w, 7f * d), 14f * d, seed * 0.1f, 1f)
+            drawRoundRect(Color(0xFFFFB830).copy(alpha = 0.5f), cornerRadius = CornerRadius(14f * d), style = Stroke(1.2f * d))
+            for (i in 0 until 3) drawCircle(KenteColors[i], radius = 3f * d, center = Offset(w - 16f * d - i * 10f * d, h - 12f * d))
+        }
+        CardSkin.RED_ENVELOPE -> {
+            drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFB8101C), Color(0xFF7A0610))), cornerRadius = CornerRadius(10f * d))
+            drawRoundRect(Color(0xFFFFC23D), topLeft = Offset(4f * d, 4f * d), size = Size(w - 8f * d, h - 8f * d), cornerRadius = CornerRadius(7f * d), style = Stroke(1f * d))
+            // The flap and the gold coin seal.
+            val flap = Path().apply { moveTo(0f, 0f); lineTo(w, 0f); lineTo(w, 10f * d); quadraticTo(w / 2f, 30f * d, 0f, 10f * d); close() }
+            drawPath(flap, Color(0xFFD01A24))
+            val c = Offset(w - 26f * d, h / 2f)
+            drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF2A8), Color(0xFFE8B030)), center = c - Offset(4f * d, 4f * d), radius = 16f * d), radius = 13f * d, center = c)
+            drawRect(Color(0xFFA80A14), topLeft = c - Offset(3.5f * d, 3.5f * d), size = Size(7f * d, 7f * d))
+        }
+        else -> Unit
     }
 }

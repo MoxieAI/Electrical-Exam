@@ -19,11 +19,34 @@ import com.aether.launcher.ui.overlay.FriendsPanel
 import com.aether.launcher.ui.overlay.ImportSheet
 import androidx.activity.result.PickVisualMediaRequest
 import kotlinx.coroutines.Dispatchers
+import android.app.Activity
+import android.content.ContextWrapper
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.aether.launcher.system.AetherAccessService
+import com.aether.launcher.system.OsControls
+import com.aether.launcher.system.SystemAction
+import com.aether.launcher.system.rememberDeviceStatus
+import com.aether.launcher.ui.os.AccessDisclosure
+import com.aether.launcher.ui.os.AetherStatusBar
+import com.aether.launcher.ui.os.AppSwitcher
+import com.aether.launcher.ui.os.BootIntro
+import com.aether.launcher.ui.os.BootState
+import com.aether.launcher.ui.os.ControlCenter
+import com.aether.launcher.ui.os.Island
+import com.aether.launcher.ui.os.LocalStatusBarHeight
+import com.aether.launcher.ui.os.OsAccess
+import com.aether.launcher.ui.os.OsButton
+import com.aether.launcher.ui.os.OsTile
+import com.aether.launcher.ui.os.SystemHub
+import com.aether.launcher.ui.os.systemStatusBarHeight
 import kotlinx.coroutines.withContext
 import com.aether.launcher.ui.home.HostedWidgets
 import com.aether.launcher.ui.home.WidgetPicker
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -47,6 +70,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -141,6 +165,14 @@ import kotlinx.coroutines.launch
 private class HomeDrag {
     var mode = 0 // 0 undecided, 1 drawer, 2 pull-down
     var pullDown = 0f
+    /** Where the drag began, to tell a pull on the left (notifications) from the right (control center). */
+    var startX = 0f
+}
+
+private tailrec fun android.content.Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 /**
@@ -168,7 +200,7 @@ fun LauncherScreen(vm: LauncherModel) {
     val time = rememberAnimationTime()
     val look = remember(settings) { IconLook.from(settings) }
     val material = look.material ?: Materials.LiquidChrome
-    val textFamily = remember(settings.textFont) { textFamily(settings.textFont) }
+    val textFamily = remember(settings.textFont, settings.textFace) { textFamily(settings.textFont, settings.textFace, context.filesDir) }
     val haptics = remember { Haptics(context) }
     val sounds = remember { SoundBoard(context) }
     DisposableEffect(sounds) { onDispose { sounds.release() } }
@@ -217,8 +249,9 @@ fun LauncherScreen(vm: LauncherModel) {
             value = currentHour()
         }
     }
-    val nowPlaying by rememberNowPlaying(settings.vibeFromSong && notificationAccess)
-    val songColor = nowPlaying?.takeIf { it.playing }?.color
+    // The song feeds the theme color (vibe from song), the control center and the status bar pill.
+    val nowPlaying by rememberNowPlaying((settings.vibeFromSong || settings.controlCenter || settings.statusBar) && notificationAccess)
+    val songColor = nowPlaying?.takeIf { it.playing && settings.vibeFromSong }?.color
     val palette = rememberAnimatedPalette(paletteFor(settings.theme, hour).let { if (songColor != null) it.tintedBy(songColor) else it })
     val battery = rememberBattery()
     val life = rememberBuddyLife()
@@ -246,7 +279,35 @@ fun LauncherScreen(vm: LauncherModel) {
     var quick by remember { mutableStateOf<QuickTarget?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
     var notifOpen by remember { mutableStateOf(false) }
+    // ---- Aether OS ----
+    var controlOpen by remember { mutableStateOf(false) }
+    var switcherOpen by remember { mutableStateOf(false) }
+    var hubOpen by remember { mutableStateOf(false) }
+    var accessAsk by remember { mutableStateOf<SystemAction?>(null) }
+    var booting by remember { mutableStateOf(settings.bootIntro && !BootState.played) }
+    val recents by vm.recents.collectAsStateWithLifecycle()
+    val deviceStatus = rememberDeviceStatus(settings.statusBar || settings.controlCenter)
+    var systemActionsOn by remember { mutableStateOf(AetherAccessService.enabled(context)) }
+    var usageAccess by remember { mutableStateOf(OsControls.hasUsageAccess(context)) }
+    var accessTick by remember { mutableStateOf(0) }
+    val leftAt = remember { longArrayOf(0L) }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { leftAt[0] = System.currentTimeMillis() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        // Back after a while: the buddies wave hello.
+        if (settings.buddy && leftAt[0] > 0L && System.currentTimeMillis() - leftAt[0] > 20_000L) life.states.forEach { it.greet() }
+        systemActionsOn = AetherAccessService.enabled(context)
+        usageAccess = OsControls.hasUsageAccess(context)
+        accessTick++
+        deviceStatus.refresh()
+    }
     val notifCards by NotificationCenter.cards.collectAsStateWithLifecycle()
+    // A new notification: the buddies look up at the status bar with a little "!".
+    val lastCardCount = remember { intArrayOf(-1) }
+    LaunchedEffect(notifCards.size) {
+        val n = notifCards.size
+        if (settings.buddy && lastCardCount[0] >= 0 && n > lastCardCount[0]) life.states.forEach { it.notice(Offset(view.width * 0.3f, 0f)) }
+        lastCardCount[0] = n
+    }
     var styleTarget by remember { mutableStateOf<AppInfo?>(null) }
     val appMaterials by vm.appMaterials.collectAsStateWithLifecycle()
     val shine by vm.shine.collectAsStateWithLifecycle()
@@ -264,7 +325,9 @@ fun LauncherScreen(vm: LauncherModel) {
     val melted = if (focusOn) focusApps else emptySet()
     val intro = remember { Animatable(0f) }
     val homeDrag = remember { HomeDrag() }
-    val homeGesturesEnabled by remember { derivedStateOf { !drawer.isOpen && quick == null && !settingsOpen && styleTarget == null && !notifOpen } }
+    val homeGesturesEnabled by remember {
+        derivedStateOf { !drawer.isOpen && quick == null && !settingsOpen && styleTarget == null && !notifOpen && !controlOpen && !switcherOpen && !hubOpen && !booting }
+    }
     val drawerVisible by remember { derivedStateOf { drawer.isOpen || drawer.value > 0.001f } }
 
     fun toast(message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
@@ -284,6 +347,74 @@ fun LauncherScreen(vm: LauncherModel) {
             life.appOpened(app.key, app.label, currentHour().toInt())
             sounds.launch()
         }
+    }
+
+    // Hide Android's status bar while Aether draws its own; a swipe from the very top still shows it.
+    DisposableEffect(settings.statusBar) {
+        val window = context.findActivity()?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        if (controller != null) {
+            if (settings.statusBar) {
+                controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(WindowInsetsCompat.Type.statusBars())
+            } else {
+                controller.show(WindowInsetsCompat.Type.statusBars())
+            }
+        }
+        onDispose { controller?.show(WindowInsetsCompat.Type.statusBars()) }
+    }
+
+    /** Lock, screenshot, power menu or system recents, through Aether's accessibility service. */
+    fun systemAction(action: SystemAction) {
+        if (!AetherAccessService.running) {
+            accessAsk = action
+            return
+        }
+        controlOpen = false
+        switcherOpen = false
+        notifOpen = false
+        scope.launch {
+            // Let the panels slide away first, so a screenshot shows the home screen.
+            delay(if (action == SystemAction.SCREENSHOT) 450L else 120L)
+            if (!AetherAccessService.perform(action)) toast("This Android version can't do \"${action.label}\" from an app")
+        }
+    }
+
+    fun osTile(tile: OsTile, at: Offset) {
+        val s = deviceStatus.value
+        fx.burst(at, palette.value.accent, 0.7f, poke = false)
+        view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+        when (tile) {
+            OsTile.WIFI -> OsControls.toggleWifi(context, s)
+            OsTile.INTERNET -> OsControls.openPanel(context, OsControls.Panel.INTERNET)
+            OsTile.BLUETOOTH -> OsControls.openPanel(context, OsControls.Panel.BLUETOOTH)
+            OsTile.AIRPLANE -> OsControls.openPanel(context, OsControls.Panel.AIRPLANE)
+            OsTile.TORCH -> if (!s.hasTorch || !OsControls.setTorch(context, !s.torch)) toast("This phone's torch can't be reached")
+            OsTile.DND -> if (!OsControls.setDnd(context, !s.dnd)) toast("Allow Do Not Disturb access for Aether, then tap again")
+            OsTile.SOUND -> {
+                val next = OsControls.cycleRinger(context, s)
+                when {
+                    next == null -> OsControls.openPanel(context, OsControls.Panel.SOUND)
+                    next == com.aether.launcher.system.Ringer.RING && s.ringer == com.aether.launcher.system.Ringer.VIBRATE && !s.dndAccess ->
+                        toast("Silent needs Do Not Disturb access; back to ring")
+                    else -> Unit
+                }
+            }
+            OsTile.LOCATION -> OsControls.openPanel(context, OsControls.Panel.LOCATION)
+            OsTile.ROTATE -> if (!OsControls.setAutoRotate(context, !s.autoRotate)) {
+                toast("Allow \"Modify system settings\" for Aether, then tap again")
+                OsControls.openWriteSettings(context)
+            }
+            OsTile.SCREENSHOT -> systemAction(SystemAction.SCREENSHOT)
+            OsTile.LOCK -> systemAction(SystemAction.LOCK)
+            OsTile.POWER -> systemAction(SystemAction.POWER)
+        }
+        deviceStatus.refresh()
+    }
+
+    // Apps opened outside Aether join the switcher when usage access is on.
+    LaunchedEffect(switcherOpen, usageAccess) {
+        if (switcherOpen && usageAccess) vm.addSystemRecents(withContext(Dispatchers.IO) { OsControls.usageRecents(context) })
     }
 
     val roleRequest = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -400,6 +531,17 @@ fun LauncherScreen(vm: LauncherModel) {
         }
     }
 
+    fun grantAccess(a: OsAccess) {
+        when (a) {
+            OsAccess.HOME -> setAsDefault()
+            OsAccess.NOTIFICATIONS -> NotificationCounts.openAccessSettings(context)
+            OsAccess.USAGE -> OsControls.openUsageAccess(context)
+            OsAccess.DND -> OsControls.openDndAccess(context)
+            OsAccess.WRITE_SETTINGS -> OsControls.openWriteSettings(context)
+            OsAccess.SYSTEM_ACTIONS -> if (systemActionsOn) OsControls.openAccessibility(context) else accessAsk = SystemAction.LOCK
+        }
+    }
+
     // First launch after installing: offer to become the home screen right away. Android
     // only lets the user make that choice, so this opens the system's own dialog once.
     LaunchedEffect(Unit) {
@@ -439,14 +581,21 @@ fun LauncherScreen(vm: LauncherModel) {
         quick = null
         settingsOpen = false
         notifOpen = false
+        controlOpen = false
+        switcherOpen = false
+        hubOpen = false
+        accessAsk = null
     }
 
     LaunchedEffect(vm) {
         vm.homePresses.collect {
-            if (quick != null || settingsOpen || notifOpen || drawer.isOpen || drawer.value > 0.01f) {
+            if (quick != null || settingsOpen || notifOpen || controlOpen || switcherOpen || hubOpen || drawer.isOpen || drawer.value > 0.01f) {
                 quick = null
                 settingsOpen = false
                 notifOpen = false
+                controlOpen = false
+                switcherOpen = false
+                hubOpen = false
                 drawer.close()
             } else if (pager.current != 0 || pager.value != 0f) {
                 // Home from a layer goes back to the main page first.
@@ -625,6 +774,9 @@ fun LauncherScreen(vm: LauncherModel) {
     val pullThresholdPx = with(density) { 72.dp.toPx() }
 
     val pagerDragState = rememberDraggableState { pager.dragBy(it) }
+    val osVeil = animateFloatAsState(if (controlOpen || switcherOpen || hubOpen || notifOpen) 1f else 0f, tween(260), label = "veil")
+    val sysBarHeight = systemStatusBarHeight()
+    val barHeight = if (settings.statusBar) maxOf(sysBarHeight, 26.dp) else null
 
     CompositionLocalProvider(
         LocalAnimTime provides time,
@@ -639,6 +791,7 @@ fun LauncherScreen(vm: LauncherModel) {
         LocalMelted provides melted,
         LocalPlatforms provides platforms,
         LocalBeat provides beat,
+        LocalStatusBarHeight provides barHeight,
     ) {
         Box(
             Modifier
@@ -666,6 +819,9 @@ fun LauncherScreen(vm: LauncherModel) {
                             if (pinchIn) drawer.open() else settingsOpen = true
                         }
                     },
+                    onEmptyDoubleTap = {
+                        if (settings.doubleTapLock && homeGesturesEnabled) systemAction(SystemAction.LOCK)
+                    },
                 )
                 .draggable(
                     state = pagerDragState,
@@ -681,15 +837,21 @@ fun LauncherScreen(vm: LauncherModel) {
                     state = homeDragState,
                     orientation = Orientation.Vertical,
                     enabled = homeGesturesEnabled,
-                    onDragStarted = {
+                    onDragStarted = { at ->
                         homeDrag.mode = 0
                         homeDrag.pullDown = 0f
+                        homeDrag.startX = at.x
                     },
                     onDragStopped = { velocity ->
                         when (homeDrag.mode) {
                             1 -> drawer.settle(velocity)
                             2 -> if (homeDrag.pullDown > pullThresholdPx || velocity > 1800f) {
-                                if (settings.notificationCenter) {
+                                if (settings.controlCenter && homeDrag.startX > pager.widthPx / 2f) {
+                                    // The right half pulls down the control center, like the system's quick settings.
+                                    controlOpen = true
+                                    deviceStatus.refresh()
+                                    view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                                } else if (settings.notificationCenter) {
                                     notifOpen = true
                                     view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                                 } else {
@@ -725,7 +887,8 @@ fun LauncherScreen(vm: LauncherModel) {
                     scaleX = s
                     scaleY = s
                     alpha = 1f - 0.85f * p
-                    val blur = 24.dp.toPx() * p
+                    // OS panels (control center, switcher, notifications, hub) frost the home screen too.
+                    val blur = 24.dp.toPx() * maxOf(p, osVeil.value)
                     renderEffect = if (blur > 0.5f) BlurEffect(blur, blur, TileMode.Decal) else null
                 },
             ) {
@@ -746,7 +909,7 @@ fun LauncherScreen(vm: LauncherModel) {
                     onTimeTap = { SystemActions.openAlarms(context) },
                     onDateTap = { SystemActions.openCalendar(context) },
                     onDockPositioned = { dockCoords[0] = it },
-                    nowPlaying = nowPlaying,
+                    nowPlaying = nowPlaying?.takeIf { settings.vibeFromSong },
                     weather = weather,
                     widgets = { HostedWidgets(widgetHost) },
                     focusEndsAt = if (focusOn) focusUntil else 0L,
@@ -937,6 +1100,10 @@ fun LauncherScreen(vm: LauncherModel) {
                 onMoveWidget = widgetHost::move,
                 onLiveWallpaper = { if (!SystemActions.setLiveWallpaper(context)) toast("This phone has no live wallpaper picker") },
                 onLookAction = ::lookAction,
+                onOpenOs = {
+                    settingsOpen = false
+                    hubOpen = true
+                },
                 onShareCard = ::shareLook,
                 onScanPicture = {
                     runCatching { scanPicture.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
@@ -1018,7 +1185,150 @@ fun LauncherScreen(vm: LauncherModel) {
                 onClose = { notifOpen = false },
             )
 
+            ControlCenter(
+                open = controlOpen,
+                status = deviceStatus.value,
+                battery = battery.value,
+                nowPlaying = nowPlaying,
+                systemActions = systemActionsOn,
+                accent = palette.value.accent,
+                onTile = ::osTile,
+                onBrightness = { if (OsControls.setBrightness(context, it)) deviceStatus.refresh() },
+                onBrightnessLocked = {
+                    toast("Allow \"Modify system settings\" so Aether can set brightness")
+                    OsControls.openWriteSettings(context)
+                },
+                onAutoBrightness = {
+                    OsControls.setAutoBrightness(context, !deviceStatus.value.autoBrightness)
+                    deviceStatus.refresh()
+                },
+                onVolume = {
+                    OsControls.setMediaVolume(context, it)
+                    deviceStatus.refresh()
+                },
+                onMedia = {
+                    OsControls.media(context, it)
+                    view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                },
+                onOpenSong = {
+                    val open = nowPlaying?.open
+                    if (open != null && runCatching { open.send() }.isSuccess) controlOpen = false
+                },
+                onButton = { b ->
+                    controlOpen = false
+                    when (b) {
+                        OsButton.RECENTS -> switcherOpen = true
+                        OsButton.SYSTEM -> if (!OsControls.expandQuickSettings(context)) toast("This phone won't let apps open quick settings")
+                        OsButton.HUB -> hubOpen = true
+                        OsButton.SETTINGS -> settingsOpen = true
+                    }
+                },
+                onClose = { controlOpen = false },
+            )
+
+            AppSwitcher(
+                open = switcherOpen,
+                recents = recents,
+                accent = palette.value.accent,
+                usageAccess = usageAccess,
+                onOpen = { app, bounds ->
+                    switcherOpen = false
+                    launchApp(app, bounds)
+                },
+                onForget = { app, at ->
+                    if (at != null) fx.burst(at, app?.accent ?: palette.value.accent, 1f, poke = false)
+                    if (app == null) fx.edgeBursts(palette.value.accent, settings.touchFx, 6)
+                    view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                    vm.forgetRecent(app?.key)
+                },
+                onSystemRecents = { systemAction(SystemAction.RECENTS) },
+                onUsageAccess = { OsControls.openUsageAccess(context) },
+                onClose = { switcherOpen = false },
+            )
+
+            SystemHub(
+                open = hubOpen,
+                settings = settings,
+                access = remember(accessTick, isDefault, notificationAccess, systemActionsOn, usageAccess, deviceStatus.value.dndAccess, deviceStatus.value.canWriteSettings) {
+                    mapOf(
+                        OsAccess.HOME to isDefault,
+                        OsAccess.NOTIFICATIONS to notificationAccess,
+                        OsAccess.USAGE to usageAccess,
+                        OsAccess.DND to deviceStatus.value.dndAccess,
+                        OsAccess.WRITE_SETTINGS to deviceStatus.value.canWriteSettings,
+                        OsAccess.SYSTEM_ACTIONS to systemActionsOn,
+                    )
+                },
+                appCount = apps.size,
+                accent = palette.value.accent,
+                onChange = vm::updateSettings,
+                onGrant = ::grantAccess,
+                onReplayBoot = {
+                    hubOpen = false
+                    booting = true
+                },
+                onAndroidSettings = { OsControls.openSettings(context) },
+                onClose = { hubOpen = false },
+            )
+
+            // Aether's status bar rides on top of everything but the boot screen.
+            if (barHeight != null) {
+                val b = battery.value
+                AetherStatusBar(
+                    status = deviceStatus.value,
+                    battery = b,
+                    alertApps = remember(notifCards, appsByPackage) { notifCards.map { it.packageName }.distinct().mapNotNull { appsByPackage[it] } },
+                    alertCount = notifCards.size,
+                    island = when {
+                        nowPlaying?.playing == true -> Island.Song(nowPlaying!!.title, nowPlaying?.color, true)
+                        focusOn -> Island.Focus(((focusUntil - System.currentTimeMillis()) / 60_000L + 1).toInt().coerceAtLeast(1))
+                        b.charging && b.percent in 0..99 -> Island.Charging(b.percent)
+                        else -> null
+                    },
+                    accent = palette.value.accent,
+                    height = barHeight,
+                    onLeft = {
+                        controlOpen = false
+                        switcherOpen = false
+                        if (settings.notificationCenter) notifOpen = !notifOpen else SystemActions.expandNotifications(context)
+                    },
+                    onRight = {
+                        notifOpen = false
+                        switcherOpen = false
+                        if (settings.controlCenter) {
+                            controlOpen = !controlOpen
+                            deviceStatus.refresh()
+                        } else {
+                            OsControls.expandQuickSettings(context)
+                        }
+                    },
+                    onLongPress = {
+                        if (settings.appSwitcher) {
+                            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                            notifOpen = false
+                            controlOpen = false
+                            switcherOpen = true
+                        }
+                    },
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+            }
+
+            AccessDisclosure(
+                open = accessAsk != null,
+                accent = palette.value.accent,
+                onAllow = {
+                    accessAsk = null
+                    if (!OsControls.openAccessibility(context)) toast("Couldn't open accessibility settings")
+                },
+                onDismiss = { accessAsk = null },
+            )
+
             TouchFxLayer(fx)
+
+            if (booting) {
+                BootIntro(palette.value.accent) { booting = false }
+            }
         }
     }
 }

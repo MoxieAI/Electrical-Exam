@@ -74,7 +74,19 @@ interface LauncherModel {
 
     /** Starts focus for [minutes], or ends it with null. */
     fun setFocus(minutes: Int?) = Unit
+
+    /** Recently opened apps for the app switcher, newest first. */
+    val recents: StateFlow<List<RecentApp>> get() = NoRecents
+
+    /** Takes one app out of the switcher (until it's opened again), or every app with null. */
+    fun forgetRecent(key: String?) = Unit
+
+    /** When each package was last in front, from usage access, so apps opened elsewhere show too. */
+    fun addSystemRecents(byPackage: Map<String, Long>) = Unit
 }
+
+/** An app in the switcher and when it was last opened. */
+data class RecentApp(val app: AppInfo, val lastMillis: Long)
 
 private val NoMaterials = MutableStateFlow<Map<String, IconMaterial>>(emptyMap())
 private val NoShine = MutableStateFlow<Map<String, Float>>(emptyMap())
@@ -82,3 +94,4 @@ private val NoEvents = MutableSharedFlow<PhoneEvent>()
 private val NoVips = MutableStateFlow<List<Vip>>(emptyList())
 private val NoFocusApps = MutableStateFlow<Set<String>>(emptySet())
 private val NoFocusUntil = MutableStateFlow(0L)
+private val NoRecents = MutableStateFlow<List<RecentApp>>(emptyList())

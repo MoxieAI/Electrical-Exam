@@ -197,7 +197,7 @@ object Social {
 enum class LookLayer(val label: String, val blurb: String) {
     ALL("Everything", "their whole look; your layout and behavior stay yours"),
     ICONS("Just the icons", "material, shape, effects, motion, labels, taps and click pack"),
-    WORLD("Just the world", "sky, overlays, clock, fonts, dock and mood"),
+    WORLD("Just the world", "sky, overlays, clock, fonts, dock, swipes and mood"),
     BUDDY("Just the buddy", "species, art style, personality, crew and voice"),
     ;
 
@@ -211,6 +211,8 @@ enum class LookLayer(val label: String, val blurb: String) {
         WORLD -> into.copy(
             theme = from.theme, screenFx = from.screenFx, clockFont = from.clockFont, clockStyle = from.clockStyle,
             textFont = from.textFont, dockStyle = from.dockStyle, mood = from.mood, drippingColon = from.drippingColon,
+            screenFx2 = from.screenFx2, overlayFront = from.overlayFront, trailFx = from.trailFx, pageFx = from.pageFx,
+            cardSkin = from.cardSkin, clockFace = from.clockFace, textFace = from.textFace,
         )
         BUDDY -> into.copy(
             buddySpecies = from.buddySpecies, buddyArt = from.buddyArt, personality = from.personality, freedom = from.freedom,

@@ -119,6 +119,7 @@ fun NightstandScreen(settings: LauncherSettings, modifier: Modifier = Modifier) 
             ClockWidget(
                 accent = { material.rim ?: material.light },
                 font = settings.clockFont,
+                face = settings.clockFace,
                 style = settings.clockStyle,
                 onTimeTap = {},
                 onDateTap = {},

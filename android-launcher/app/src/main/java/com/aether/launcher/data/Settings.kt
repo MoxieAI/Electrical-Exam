@@ -37,6 +37,10 @@ enum class IconShape(val label: String) {
     DROP("Drop"),
     DIAMOND("Diamond"),
     NONE("No tile"),
+    HEART("Heart"),
+    STAR("Star"),
+    PUMPKIN("Pumpkin"),
+    LANTERN("Lantern"),
 }
 
 /** Effects stacked on every icon. Any number can be on at once. */
@@ -136,6 +140,14 @@ enum class ThemeMode(val label: String) {
     TOON("Toon sunburst"),
     ZINE("Punk zine"),
     GOTHIC("Gothic night"),
+    HARVEST("Pumpkin patch"),
+    HOLI("Holi colors"),
+    VALENTINE("Valentine hearts"),
+    WINTER_NIGHT("Christmas eve"),
+    DIWALI("Diwali night"),
+    HANUKKAH("Hanukkah lights"),
+    KWANZAA("Kwanzaa kinara"),
+    LUNAR("Lunar lanterns"),
 }
 
 /** Idle animation every app icon plays. */
@@ -187,6 +199,14 @@ enum class TouchFx(val label: String) {
     BOING("Boing!"),
     SPRAY("Spray splat"),
     BAT_SWARM("Bat swarm"),
+    PUMPKIN("Jack-o'-lantern"),
+    GULAL("Color burst"),
+    KISS("Kiss"),
+    GIFT("Gift pop"),
+    RANGOLI("Rangoli bloom"),
+    DREIDEL("Dreidel spin"),
+    DRUM("Drum beat"),
+    FIRECRACKER("Firecrackers"),
 }
 
 /**
@@ -293,6 +313,14 @@ enum class ScreenFx(val label: String) {
     ACTION_LINES("Action lines"),
     SPRAY_PAINT("Spray paint"),
     BATS("Bats and fog"),
+    GHOSTS("Ghosts"),
+    COLOR_POWDER("Color powder"),
+    CANDY_HEARTS("Candy hearts"),
+    STRING_LIGHTS("String lights"),
+    FIREWORKS("Fireworks"),
+    GELT("Dreidels and gelt"),
+    KENTE("Kente ribbons"),
+    SKY_LANTERNS("Sky lanterns"),
 }
 
 /**
@@ -489,6 +517,14 @@ enum class TrailFx(val label: String) {
     BATS("Bat swarm"),
     HEARTS("Heart string"),
     SLASH("Blade slash"),
+    ECTO("Ectoplasm"),
+    SPLASH("Color splash"),
+    CUPID("Cupid's ribbon"),
+    CANDY_CANE("Candy cane"),
+    SPARKLER("Sparkler"),
+    STARLIGHT("Starlight"),
+    KENTE("Kente weave"),
+    DRAGON("Dragon"),
 }
 
 /** How home pages turn when you swipe between them. */
@@ -503,6 +539,10 @@ enum class PageFx(val label: String) {
     ACCORDION("Accordion"),
     MELT("Melt"),
     GLITCH("Glitch"),
+    DOOR("Creaky door"),
+    SPIN("Pinwheel"),
+    HEART("Heart reveal"),
+    CURTAIN("Curtain drop"),
 }
 
 /** The look of cards in the notification center. [AUTO] follows the sky. */
@@ -518,6 +558,14 @@ enum class CardSkin(val label: String) {
     COMIC("Comic panel"),
     ZINE("Zine cutout"),
     GOTHIC("Gothic"),
+    TOMBSTONE("Tombstone"),
+    POWDER("Color splash"),
+    LOVE_LETTER("Love letter"),
+    GIFT_TAG("Gift tag"),
+    RANGOLI("Rangoli"),
+    STARLIT("Blue and silver"),
+    KENTE("Kente"),
+    RED_ENVELOPE("Red envelope"),
 }
 
 data class LauncherSettings(
@@ -595,6 +643,22 @@ data class LauncherSettings(
     /** Pulling down on the home screen opens Aether's own notification center instead of the system shade. */
     val notificationCenter: Boolean = true,
     val cardSkin: CardSkin = CardSkin.AUTO,
+    /** A Google font, or one you imported, that replaces [clockFont]; empty uses [clockFont]. See [Faces]. */
+    val clockFace: String = "",
+    /** The same for [textFont]. */
+    val textFace: String = "",
+
+    // ---- Aether OS: device-level, never in share codes ----
+    /** Aether's own status bar on the home screen: time, alerts, network, sound and battery in the theme. */
+    val statusBar: Boolean = true,
+    /** Pulling down on the right half of the home screen opens the control center. */
+    val controlCenter: Boolean = true,
+    /** Hold the status bar (or Recents in the control center) for Aether's app switcher. */
+    val appSwitcher: Boolean = true,
+    /** A short boot animation when the launcher starts fresh. */
+    val bootIntro: Boolean = true,
+    /** Double-tap empty space on home to lock the phone. Needs Aether's accessibility service. */
+    val doubleTapLock: Boolean = false,
 )
 
 /**
@@ -624,6 +688,11 @@ enum class Preset(
     val screenFx2: ScreenFx = ScreenFx.NONE,
     val trail: TrailFx = TrailFx.MATCH,
     val page: PageFx = PageFx.SLIDE,
+    /** The seasonal worlds wear fonts from the font library (see [Faces]). */
+    val face: String = "",
+    val textFace: String = "",
+    /** The Google Fonts season a world comes from, if any. */
+    val season: Season? = null,
 ) {
     LIQUID_CHROME(
         "Liquid Chrome", IconMaterial.LIQUID_CHROME, ThemeMode.GRAPHITE, IconMotion.WAVE, TouchFx.CHROME,
@@ -761,9 +830,67 @@ enum class Preset(
         shape = IconShape.DROP, fx = setOf(IconFx.SMOKE), dock = DockStyle.MELTING,
         buddy = BuddySpecies.VOID, art = BuddyArt.SHADOW, trail = TrailFx.BATS, page = PageFx.ROTATE,
     ),
+
+    // ---- The eight seasonal worlds, one for each seasonal collection on Google Fonts ----
+    HALLOWEEN(
+        "Halloween", IconMaterial.MOLTEN, ThemeMode.HARVEST, IconMotion.SWING, TouchFx.PUMPKIN,
+        ClockFont.CREEPSTER, TextFont.CHEWY, ClockStyle.FIRE, ScreenFx.GHOSTS,
+        shape = IconShape.PUMPKIN, fx = setOf(IconFx.SMOKE, IconFx.EMBERS), dock = DockStyle.MELTING,
+        buddy = BuddySpecies.JACK, art = BuddyArt.CLAY, screenFx2 = ScreenFx.BATS, trail = TrailFx.ECTO, page = PageFx.DOOR,
+        face = "Nosifer", textFace = "Mystery Quest", season = Season.HALLOWEEN,
+    ),
+    HOLI(
+        "Holi", IconMaterial.HOLO, ThemeMode.HOLI, IconMotion.DANCE, TouchFx.GULAL,
+        ClockFont.CHERRY_BOMB, TextFont.FREDOKA, ClockStyle.RAINBOW, ScreenFx.COLOR_POWDER, drips = false,
+        shape = IconShape.BLOB, fx = setOf(IconFx.GLITTER), dock = DockStyle.FLOATING,
+        buddy = BuddySpecies.PRISM, art = BuddyArt.GUMMY, screenFx2 = ScreenFx.CONFETTI, trail = TrailFx.SPLASH, page = PageFx.SPIN,
+        face = "Shrikhand", textFace = "Coiny", season = Season.HOLI,
+    ),
+    VALENTINES(
+        "Valentine's", IconMaterial.ROSE_GOLD, ThemeMode.VALENTINE, IconMotion.HEARTBEAT, TouchFx.KISS,
+        ClockFont.PACIFICO, TextFont.QUICKSAND, ClockStyle.ROLL, ScreenFx.CANDY_HEARTS, drips = false,
+        shape = IconShape.HEART, fx = setOf(IconFx.HEARTS, IconFx.SHINE), dock = DockStyle.CHROME_PILL,
+        buddy = BuddySpecies.COO, art = BuddyArt.CHIBI, screenFx2 = ScreenFx.PETALS, trail = TrailFx.CUPID, page = PageFx.HEART,
+        face = "Love Light", textFace = "Courgette", season = Season.VALENTINES,
+    ),
+    CHRISTMAS(
+        "Christmas", IconMaterial.DRIP_GOLD, ThemeMode.WINTER_NIGHT, IconMotion.SWING, TouchFx.GIFT,
+        ClockFont.CINZEL_DECORATIVE, TextFont.FREDOKA, ClockStyle.ICE, ScreenFx.SNOW, drips = false,
+        shape = IconShape.STAR, fx = setOf(IconFx.SNOWCAP, IconFx.GLITTER), dock = DockStyle.CHROME_PILL,
+        buddy = BuddySpecies.YETI, art = BuddyArt.CROCHET, screenFx2 = ScreenFx.STRING_LIGHTS, trail = TrailFx.CANDY_CANE, page = PageFx.CURTAIN,
+        face = "Mountains of Christmas", textFace = "Merienda", season = Season.CHRISTMAS,
+    ),
+    DIWALI(
+        "Diwali", IconMaterial.DRIP_GOLD, ThemeMode.DIWALI, IconMotion.FLOAT, TouchFx.RANGOLI,
+        ClockFont.KALNIA_GLAZE, TextFont.LEXEND, ClockStyle.CHROME, ScreenFx.FIREWORKS, drips = false,
+        shape = IconShape.DIAMOND, fx = setOf(IconFx.HALO, IconFx.EMBERS), dock = DockStyle.FLOATING,
+        buddy = BuddySpecies.WICK, art = BuddyArt.STAINED_GLASS, screenFx2 = ScreenFx.SKY_LANTERNS, trail = TrailFx.SPARKLER, page = PageFx.PORTAL,
+        face = "Rozha One", textFace = "Alkatra", season = Season.DIWALI,
+    ),
+    HANUKKAH(
+        "Hanukkah", IconMaterial.ICE, ThemeMode.HANUKKAH, IconMotion.FLOAT, TouchFx.DREIDEL,
+        ClockFont.SYNCOPATE, TextFont.QUICKSAND, ClockStyle.ROLL, ScreenFx.GELT, drips = false,
+        shape = IconShape.CIRCLE, fx = setOf(IconFx.HALO, IconFx.STARDUST), dock = DockStyle.GLASS,
+        buddy = BuddySpecies.BULB, art = BuddyArt.NEON, screenFx2 = ScreenFx.SNOW, trail = TrailFx.STARLIGHT, page = PageFx.FLIP,
+        face = "Calistoga", textFace = "Varela Round", season = Season.HANUKKAH,
+    ),
+    KWANZAA(
+        "Kwanzaa", IconMaterial.OBSIDIAN, ThemeMode.KWANZAA, IconMotion.DANCE, TouchFx.DRUM,
+        ClockFont.BLACK_OPS, TextFont.OUTFIT, ClockStyle.BOUNCE, ScreenFx.KENTE, drips = false,
+        shape = IconShape.SQUIRCLE, fx = setOf(IconFx.HALO, IconFx.SHINE), dock = DockStyle.GLASS,
+        buddy = BuddySpecies.CAPY, art = BuddyArt.FELT, screenFx2 = ScreenFx.EMBERS, trail = TrailFx.KENTE, page = PageFx.STACK,
+        face = "Sankofa Display", textFace = "Savate", season = Season.KWANZAA,
+    ),
+    LUNAR_NEW_YEAR(
+        "Lunar New Year", IconMaterial.MOLTEN, ThemeMode.LUNAR, IconMotion.SWING, TouchFx.FIRECRACKER,
+        ClockFont.PIRATA_ONE, TextFont.SORA, ClockStyle.FIRE, ScreenFx.SKY_LANTERNS, drips = false,
+        shape = IconShape.LANTERN, fx = setOf(IconFx.SHINE, IconFx.EMBERS), dock = DockStyle.CHROME_PILL,
+        buddy = BuddySpecies.HOARD, art = BuddyArt.FLAT, screenFx2 = ScreenFx.FIREWORKS, trail = TrailFx.DRAGON, page = PageFx.CURTAIN,
+        face = "Ma Shan Zheng", textFace = "Grandiflora One", season = Season.LUNAR_NEW_YEAR,
+    ),
     ;
 
-    /** One of the nine themed worlds (they bring a buddy along). */
+    /** One of the themed or seasonal worlds (they bring a buddy along). */
     val isWorld get() = buddy != null
 
     fun applyTo(s: LauncherSettings) = s.copy(
@@ -772,11 +899,12 @@ enum class Preset(
         iconShape = shape, iconFx = fx, clickPack = pack, dockStyle = dock,
         screenFx2 = screenFx2, trailFx = trail, pageFx = page,
         buddySpecies = buddy ?: s.buddySpecies, buddyArt = art ?: s.buddyArt,
+        clockFace = face, textFace = textFace,
     )
 
     fun matches(s: LauncherSettings) = s.material == material && s.theme == theme && s.iconMotion == motion &&
         s.touchFx == touchFx && s.clockFont == clockFont && s.screenFx == screenFx && s.iconShape == shape &&
-        s.iconFx == fx && s.clickPack == pack
+        s.iconFx == fx && s.clickPack == pack && s.clockFace == face
 }
 
 /**

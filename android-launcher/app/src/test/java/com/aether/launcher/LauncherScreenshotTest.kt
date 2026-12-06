@@ -20,9 +20,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
@@ -32,7 +36,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.hasSetTextAction
@@ -122,6 +128,8 @@ class LauncherScreenshotTest {
     @Before
     fun setUp() {
         compose.mainClock.autoAdvance = false
+        // The boot animation has its own test; everywhere else, start on the home screen.
+        com.aether.launcher.ui.os.BootState.played = true
         val apps = FakeApps.all()
         model = FakeModel(
             apps = apps,
@@ -802,7 +810,9 @@ class LauncherScreenshotTest {
             snap("70-world-${w.name.lowercase().replace('_', '-')}")
             tiles += half()
         }
-        saveGrid("70-worlds", tiles, 3)
+        val nine = worlds.count { it.season == null }
+        saveGrid("70-worlds", tiles.take(nine), 3)
+        saveGrid("70b-seasonal-worlds", tiles.drop(nine), 4)
     }
 
     /** Drags a wavy line to the right without letting go, so the trail and the page turn both show. */
@@ -837,7 +847,9 @@ class LauncherScreenshotTest {
             tiles += half()
             releaseBackHome()
         }
-        saveGrid("71-world-swipes", tiles, 3)
+        val nine = worlds.count { it.season == null }
+        saveGrid("71-world-swipes", tiles.take(nine), 3)
+        saveGrid("71b-seasonal-swipes", tiles.drop(nine), 4)
     }
 
     @Test
@@ -877,9 +889,10 @@ class LauncherScreenshotTest {
         )
     }
 
+    /** Pulls down on the left half (the notification center; the right half is the control center). */
     private fun pullDown() {
         compose.onRoot().performTouchInput {
-            swipe(Offset(width * 0.5f, height * 0.3f), Offset(width * 0.5f, height * 0.62f), durationMillis = 260)
+            swipe(Offset(width * 0.3f, height * 0.3f), Offset(width * 0.3f, height * 0.62f), durationMillis = 260)
         }
         advance(1100)
     }
@@ -904,7 +917,8 @@ class LauncherScreenshotTest {
                 model.homePresses.tryEmit(Unit)
                 advance(1200)
             }
-            saveGrid("74-notification-skins", tiles, 5)
+            saveGrid("74-notification-skins", tiles.take(10), 5)
+            saveGrid("74b-seasonal-notification-skins", tiles.drop(10), 4)
         } finally {
             com.aether.launcher.system.NotificationCenter.clear()
         }
@@ -955,6 +969,296 @@ class LauncherScreenshotTest {
         snap("77b-settings-wizard-picked")
     }
 
+
+    // ---- Aether OS ----
+
+    private fun tapStatusBar(x: Float) {
+        compose.onNodeWithContentDescription("Status bar", substring = true).performTouchInput { click(Offset(width * x, height / 2f)) }
+        advance(1100)
+    }
+
+    @Test
+    fun statusBarAndControlCenter() {
+        seedNotifications()
+        try {
+            show()
+            compose.onNodeWithContentDescription("Status bar", substring = true).assertExists()
+            snap("80-status-bar")
+            // A pull on the right half opens the control center, not notifications.
+            compose.onRoot().performTouchInput {
+                swipe(Offset(width * 0.8f, height * 0.3f), Offset(width * 0.8f, height * 0.62f), durationMillis = 260)
+            }
+            advance(1100)
+            compose.onNodeWithContentDescription("Aether settings").assertExists()
+            compose.onAllNodesWithContentDescription("Notification center").assertCountEquals(0)
+            snap("81-control-center")
+            model.homePresses.tryEmit(Unit)
+            advance(1000)
+            compose.onAllNodesWithContentDescription("Aether settings").assertCountEquals(0)
+
+            // In a world, the control center wears its font and accent.
+            model.settings.value = Preset.HALLOWEEN.applyTo(LauncherSettings())
+            advance(1600)
+            tapStatusBar(0.85f)
+            compose.onNodeWithContentDescription("Aether settings").assertExists()
+            snap("81b-control-center-halloween")
+            // The left of the status bar is the notification center.
+            tapStatusBar(0.15f)
+            compose.onNodeWithContentDescription("Notification center").assertExists()
+            compose.onAllNodesWithContentDescription("Aether settings").assertCountEquals(0)
+        } finally {
+            com.aether.launcher.system.NotificationCenter.clear()
+        }
+    }
+
+    @Test
+    fun appSwitcherCarousel() {
+        show()
+        compose.onNodeWithContentDescription("Status bar", substring = true).performTouchInput { longClick() }
+        advance(1200)
+        compose.onNodeWithText("Recent apps").assertExists()
+        snap("82-app-switcher")
+        val first = model.recents.value.first().app
+        val card = compose.onNodeWithContentDescription("${first.label}, opened", substring = true)
+        card.performTouchInput {
+            down(center)
+            repeat(6) { moveBy(Offset(0f, -70f), delayMillis = 16) }
+        }
+        advance(48)
+        snap("82b-app-switcher-flick")
+        card.performTouchInput {
+            repeat(4) { moveBy(Offset(0f, -90f), delayMillis = 16) }
+            up()
+        }
+        advance(900)
+        assertTrue(model.recents.value.none { it.app.key == first.key })
+        assertEquals(4, model.recents.value.size)
+        compose.onNodeWithText("Clear all").performClick()
+        advance(1800)
+        assertTrue(model.recents.value.isEmpty())
+        compose.onNodeWithText("Nothing here yet").assertExists()
+        snap("82c-app-switcher-empty")
+    }
+
+    @Test
+    fun systemHubAndAccessDisclosure() {
+        show()
+        tapStatusBar(0.85f)
+        compose.onNodeWithContentDescription("Aether OS").performClick()
+        advance(1000)
+        compose.onNodeWithText("SYSTEM ACCESS").assertExists()
+        compose.onNodeWithText("Usage access").assertExists()
+        snap("83-system-hub")
+        compose.onNodeWithText("Done").performClick()
+        advance(800)
+        // System actions are off in the test, so Lock explains itself before sending you anywhere.
+        tapStatusBar(0.85f)
+        // A tile that can't act here says so instead of closing the panel.
+        compose.onNodeWithContentDescription("Torch").performClick()
+        advance(300)
+        assertEquals("This phone's torch can't be reached", ShadowToast.getTextOfLatestToast())
+        compose.onNodeWithContentDescription("Aether settings").assertExists()
+        compose.onNodeWithContentDescription("Lock").performClick()
+        advance(800)
+        compose.onNodeWithText("Turn on system actions?").assertExists()
+        snap("84-access-disclosure")
+        compose.onNodeWithText("Not now").performClick()
+        advance(600)
+        compose.onAllNodesWithText("Turn on system actions?").assertCountEquals(0)
+    }
+
+    @Test
+    fun doubleTapToLockAsksForSystemActions() {
+        show(LauncherSettings(doubleTapLock = true))
+        compose.onRoot().performTouchInput { doubleClick(Offset(width * 0.5f, height * 0.42f)) }
+        advance(800)
+        compose.onNodeWithText("Turn on system actions?").assertExists()
+    }
+
+    @Test
+    fun doubleTapDoesNothingWhenOff() {
+        show()
+        compose.onRoot().performTouchInput { doubleClick(Offset(width * 0.5f, height * 0.42f)) }
+        advance(800)
+        compose.onAllNodesWithText("Turn on system actions?").assertCountEquals(0)
+    }
+
+    @Test
+    fun bootPlaysOnceThenHome() {
+        com.aether.launcher.ui.os.BootState.played = false
+        show()
+        compose.onNodeWithContentDescription("Aether OS is starting", substring = true).assertExists()
+        advance(900)
+        compose.onAllNodesWithContentDescription("Aether OS is starting", substring = true).assertCountEquals(0)
+        assertTrue(com.aether.launcher.ui.os.BootState.played)
+    }
+
+    @Test
+    fun bootAnimationFrames() {
+        var p by androidx.compose.runtime.mutableFloatStateOf(0f)
+        compose.setContent { com.aether.launcher.ui.os.BootScreen({ p }, Color(0xFF7AE0FF)) }
+        val tiles = mutableListOf<Bitmap>()
+        listOf(0.1f, 0.3f, 0.6f, 0.88f).forEach {
+            p = it
+            advance(50)
+            tiles += half()
+        }
+        saveGrid("85-boot", tiles, 4)
+    }
+
+    @Test
+    fun fontLibrarySheet() {
+        compose.setContent {
+            com.aether.launcher.ui.overlay.FontLibrary(
+                com.aether.launcher.ui.overlay.LibraryTarget(text = false, season = com.aether.launcher.data.Season.HALLOWEEN),
+                LauncherSettings(),
+                Color(0xFFFF8A3D),
+                {},
+            ) {}
+        }
+        // The Google Fonts index loads off the main thread; wait for it like a person would.
+        val deadline = System.currentTimeMillis() + 15_000
+        while (!com.aether.launcher.data.GoogleFonts.loaded && System.currentTimeMillis() < deadline) {
+            Thread.sleep(25)
+            advance(16)
+        }
+        assertTrue("the font index loads", com.aether.launcher.data.GoogleFonts.loaded)
+        advance(1200)
+        val hint = compose.onAllNodes(androidx.compose.ui.test.hasText(" fonts. ", substring = true))
+            .fetchSemanticsNodes().single().config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString()
+        val count = Regex("""(\d+) fonts\.""").find(hint)?.groupValues?.get(1)?.toInt() ?: error("unexpected hint: $hint")
+        assertTrue("the Halloween shelf has fonts ($hint)", count >= 20)
+        snap("86-font-library-halloween")
+    }
+
+
+    // ---- Buddies, alive ----
+
+    @Test
+    fun buddyMoodsAndEmotes() {
+        val faces = com.aether.launcher.ui.buddy.Face.entries
+        val emotes = com.aether.launcher.ui.buddy.Emote.entries
+        val looks = listOf(BuddySpecies.DRIP, BuddySpecies.entries[5], BuddySpecies.entries[12], BuddySpecies.entries[20], BuddySpecies.entries[31], BuddySpecies.entries[44], BuddySpecies.entries[60], BuddySpecies.entries[70])
+        compose.setContent {
+            Box(Modifier.background(Color(0xFF1B1830)).padding(10.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    faces.forEachIndexed { i, face ->
+                        val emote = emotes[i % emotes.size]
+                        val species = looks[i % looks.size]
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            androidx.compose.foundation.Canvas(Modifier.size(90.dp, 100.dp)) {
+                                val state = com.aether.launcher.ui.buddy.BuddyState().apply {
+                                    x = 0f
+                                    this.face = face
+                                    faceLeft = 9f
+                                }
+                                translate(size.width / 2f - 28.dp.toPx(), size.height - 70.dp.toPx()) {
+                                    with(com.aether.launcher.ui.buddy.BuddyPreview) { draw(state, species, Size(56.dp.toPx(), 64.dp.toPx())) }
+                                }
+                                with(com.aether.launcher.ui.buddy.BuddyPreview) { emote(emote, Offset(size.width / 2f, size.height - 6.dp.toPx() - 50.dp.toPx())) }
+                            }
+                            BasicText("${face.name.lowercase()} · ${emote.name.lowercase()}", style = TextStyle(color = Color.White, fontSize = 10.sp))
+                        }
+                    }
+                }
+            }
+        }
+        advance(400)
+        snap("87-buddy-moods")
+    }
+
+    @Test
+    fun pettingTheBuddy() = atHour(14f) {
+        show(LauncherSettings(quietHours = false))
+        advance(2500)
+        val buddy = compose.onNodeWithContentDescription("your buddy", substring = true)
+        val shots = mutableListOf<Bitmap>()
+        // Small strokes back and forth around where the finger landed, like a real rub: they
+        // stay inside the touch slop, so the buddy must not read them as a hold or a pick-up.
+        buddy.performTouchInput {
+            down(center)
+            repeat(6) { i -> moveBy(Offset(if (i % 2 == 0) 28f else -28f, 0f), delayMillis = 80) }
+        }
+        advance(160)
+        shots += aroundBuddy(buddy)
+        buddy.performTouchInput { moveBy(Offset(28f, 0f), delayMillis = 80) }
+        advance(160)
+        shots += aroundBuddy(buddy)
+        buddy.performTouchInput { up() }
+        advance(500)
+        shots += aroundBuddy(buddy)
+        saveGrid("88-buddy-petting", shots, 3)
+        // Still on the dock: petting didn't pick it up, throw it or open its house.
+        buddy.assertExists()
+        compose.onAllNodesWithText("Buddy House", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun buddyWatchesYourFinger() = atHour(14f) {
+        show(LauncherSettings(quietHours = false))
+        advance(2500)
+        val buddy = compose.onNodeWithContentDescription("your buddy", substring = true)
+        val px = compose.density.density
+        val b = buddy.getBoundsInRoot()
+        val home = Offset((b.left + b.right).value / 2f * px, b.bottom.value * px)
+        // A finger comes to rest about 100 dp from the buddy, mid-swipe (so it isn't a long-press).
+        val start = home + Offset(150f * px, -60f * px)
+        compose.onRoot().performTouchInput {
+            down(start)
+            repeat(3) { moveBy(Offset(-16f * px, 0f), delayMillis = 40) }
+        }
+        val finger = start + Offset(-48f * px, 0f)
+        // A fixed frame that holds the buddy and the finger, with the finger marked.
+        val frame = android.graphics.Rect(
+            (home.x - 110f * px).toInt(), (home.y - 150f * px).toInt(),
+            (home.x + 210f * px).toInt(), (home.y + 20f * px).toInt(),
+        )
+        val shots = mutableListOf<Bitmap>()
+        fun shot() {
+            val full = compose.onRoot().captureToImage().asAndroidBitmap()
+            val crop = Bitmap.createBitmap(full, frame.left, frame.top, frame.width(), frame.height()).copy(Bitmap.Config.ARGB_8888, true)
+            val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = 3f * px
+                color = android.graphics.Color.argb(200, 255, 255, 255)
+            }
+            Canvas(crop).drawCircle(finger.x - frame.left, finger.y - frame.top, 18f * px, ring)
+            shots += crop
+        }
+        advance(300)
+        shot() // eyes on the finger
+        advance(700)
+        shot() // "?"
+        advance(1500)
+        shot() // hopped over to see
+        saveGrid("89-buddy-watching", shots, 3)
+        compose.onRoot().performTouchInput { up() }
+        advance(300)
+        buddy.assertExists()
+    }
+
+    private fun atHour(hour: Float, body: () -> Unit) {
+        com.aether.launcher.ui.theme.fixedHour = hour
+        try {
+            body()
+        } finally {
+            com.aether.launcher.ui.theme.fixedHour = null
+        }
+    }
+
+    /** A crop around the buddy, with room above it for faces, hearts and speech. */
+    private fun aroundBuddy(node: androidx.compose.ui.test.SemanticsNodeInteraction): Bitmap {
+        val full = compose.onRoot().captureToImage().asAndroidBitmap()
+        val b = node.getBoundsInRoot()
+        val px = compose.density.density
+        val w = (170 * px).toInt()
+        val h = (150 * px).toInt()
+        val cx = (b.left + b.right).value / 2f * px
+        val left = (cx - w / 2f).toInt().coerceIn(0, full.width - w)
+        val top = (b.bottom.value * px - h * 0.86f).toInt().coerceIn(0, full.height - h)
+        return Bitmap.createBitmap(full, left, top, w, h)
+    }
+
     /** The bottom of the screen, where the buddy sits on the dock, at half size. */
     private fun bottomStrip(): Bitmap {
         val full = compose.onRoot().captureToImage().asAndroidBitmap()
@@ -994,7 +1298,16 @@ private class FakeModel(
     override val packageEvents = MutableSharedFlow<PhoneEvent>(extraBufferCapacity = 2)
     override val focusApps = MutableStateFlow<Set<String>>(emptySet())
     override val focusUntil = MutableStateFlow(0L)
+    override val recents = MutableStateFlow(
+        listOf("Music", "Maps", "Messages", "Photos", "Mail").mapIndexed { i, n ->
+            RecentApp(apps.first { it.label == n }, System.currentTimeMillis() - (i * 7 + 2) * 60_000L)
+        },
+    )
     var drawerOpens = 0
+
+    override fun forgetRecent(key: String?) {
+        recents.value = if (key == null) emptyList() else recents.value.filter { it.app.key != key }
+    }
 
     override fun toggleFocusApp(app: AppInfo) {
         focusApps.value = focusApps.value.let { if (app.key in it) it - app.key else it + app.key }

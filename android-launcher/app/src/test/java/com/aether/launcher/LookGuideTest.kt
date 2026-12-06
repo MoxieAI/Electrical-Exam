@@ -48,6 +48,17 @@ class LookGuideTest {
         assertTrue(Preset.EDGY.matches(ask("edgy").settings!!))
         assertTrue(Preset.CARTOON.matches(ask("cartoon").settings!!))
         assertTrue(Preset.PUNK.matches(ask("punk").settings!!))
+        // The seasonal worlds, ahead of the general vibes they overlap with.
+        assertTrue(Preset.HALLOWEEN.matches(ask("halloween please").settings!!))
+        assertTrue(Preset.HALLOWEEN.matches(ask("trick or treat").settings!!))
+        assertTrue(Preset.HOLI.matches(ask("happy holi").settings!!))
+        assertTrue(Preset.VALENTINES.matches(ask("valentine's day vibes").settings!!))
+        assertTrue(Preset.CHRISTMAS.matches(ask("make it christmas").settings!!))
+        assertTrue(Preset.CHRISTMAS.matches(ask("xmas").settings!!))
+        assertTrue(Preset.DIWALI.matches(ask("diwali").settings!!))
+        assertTrue(Preset.HANUKKAH.matches(ask("chanukah").settings!!))
+        assertTrue(Preset.KWANZAA.matches(ask("kwanzaa").settings!!))
+        assertTrue(Preset.LUNAR_NEW_YEAR.matches(ask("chinese new year").settings!!))
         assertEquals(ThemeMode.GOTHIC, ask("vampire").settings!!.theme)
         assertEquals(BuddySpecies.VOID, ask("goth").settings!!.buddySpecies)
     }

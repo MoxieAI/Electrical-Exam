@@ -70,6 +70,13 @@ class Prefs(context: Context) {
             pageFx = enumOr(sp.getString(KEY_PAGE_FX, null), d.pageFx),
             notificationCenter = sp.getBoolean(KEY_NOTIFICATION_CENTER, d.notificationCenter),
             cardSkin = enumOr(sp.getString(KEY_CARD_SKIN, null), d.cardSkin),
+            clockFace = sp.getString(KEY_CLOCK_FACE, null) ?: d.clockFace,
+            textFace = sp.getString(KEY_TEXT_FACE, null) ?: d.textFace,
+            statusBar = sp.getBoolean(KEY_STATUS_BAR, d.statusBar),
+            controlCenter = sp.getBoolean(KEY_CONTROL_CENTER, d.controlCenter),
+            appSwitcher = sp.getBoolean(KEY_APP_SWITCHER, d.appSwitcher),
+            bootIntro = sp.getBoolean(KEY_BOOT_INTRO, d.bootIntro),
+            doubleTapLock = sp.getBoolean(KEY_DOUBLE_TAP_LOCK, d.doubleTapLock),
         )
     }
 
@@ -126,6 +133,13 @@ class Prefs(context: Context) {
         putString(KEY_PAGE_FX, s.pageFx.name)
         putBoolean(KEY_NOTIFICATION_CENTER, s.notificationCenter)
         putString(KEY_CARD_SKIN, s.cardSkin.name)
+        putString(KEY_CLOCK_FACE, s.clockFace)
+        putString(KEY_TEXT_FACE, s.textFace)
+        putBoolean(KEY_STATUS_BAR, s.statusBar)
+        putBoolean(KEY_CONTROL_CENTER, s.controlCenter)
+        putBoolean(KEY_APP_SWITCHER, s.appSwitcher)
+        putBoolean(KEY_BOOT_INTRO, s.bootIntro)
+        putBoolean(KEY_DOUBLE_TAP_LOCK, s.doubleTapLock)
     }
 
     /**
@@ -174,6 +188,15 @@ class Prefs(context: Context) {
 
     fun setUsage(map: Map<String, AppUsage>) =
         writeList(KEY_USAGE, map.map { (k, u) -> "$k|${u.launches}|${u.lastMillis}" })
+
+    /** Apps swiped out of the app switcher, and when ("*" is Clear all). */
+    fun hiddenRecents(): Map<String, Long> =
+        readList(KEY_HIDDEN_RECENTS).orEmpty().mapNotNull { line ->
+            val k = line.substringBeforeLast('|')
+            line.substringAfterLast('|').toLongOrNull()?.let { k to it }
+        }.toMap()
+
+    fun setHiddenRecents(map: Map<String, Long>) = writeList(KEY_HIDDEN_RECENTS, map.map { (k, t) -> "$k|$t" })
 
     /** When usage tracking started, so apps aren't called "unused" on day one. */
     var usageSince: Long
@@ -277,11 +300,19 @@ class Prefs(context: Context) {
         const val KEY_PAGE_FX = "page_fx"
         const val KEY_NOTIFICATION_CENTER = "notification_center"
         const val KEY_CARD_SKIN = "card_skin"
+        const val KEY_CLOCK_FACE = "clock_face"
+        const val KEY_TEXT_FACE = "text_face"
+        const val KEY_STATUS_BAR = "status_bar"
+        const val KEY_CONTROL_CENTER = "control_center"
+        const val KEY_APP_SWITCHER = "app_switcher"
+        const val KEY_BOOT_INTRO = "boot_intro"
+        const val KEY_DOUBLE_TAP_LOCK = "double_tap_lock"
         const val KEY_VIPS = "vips"
         const val KEY_FOCUS_APPS = "focus_apps"
         const val KEY_FOCUS_UNTIL = "focus_until"
         const val KEY_APP_MATERIALS = "app_materials"
         const val KEY_USAGE = "usage"
+        const val KEY_HIDDEN_RECENTS = "hidden_recents"
         const val KEY_USAGE_SINCE = "usage_since"
         const val KEY_LAYERS_SEEDED = "layers_seeded"
         const val KEY_LAYER_PREFIX = "layer_"

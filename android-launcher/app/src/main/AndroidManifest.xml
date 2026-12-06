@@ -14,6 +14,24 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
+    <!-- Aether OS: the status bar and control center show whether you're on Wi-Fi or mobile data. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- The Wi-Fi tile flips Wi-Fi directly on Android 9 and older (newer phones show the system panel). -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" android:maxSdkVersion="28" />
+    <!-- The Bluetooth tile reads whether Bluetooth is on (Android 11 and older need this to ask). -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <!-- The Do Not Disturb tile and silent mode, once you grant DND access in system settings. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- Brightness and auto-rotate in the control center, once you allow "modify system settings". -->
+    <uses-permission
+        android:name="android.permission.WRITE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+    <!-- The app switcher can include apps opened outside Aether, once you allow usage access. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
     <!-- Package visibility (Android 11+): a launcher needs to see every launchable app. -->
     <queries>
         <intent>
@@ -158,6 +176,24 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/lava_widget_info" />
         </receiver>
+
+        <!--
+            Aether system actions: lock screen, screenshot, power menu and system recents.
+            Off until you switch it on in accessibility settings, after Aether explains it.
+            It reads nothing on screen (no window content, no events).
+        -->
+        <service
+            android:name=".system.AetherAccessService"
+            android:exported="false"
+            android:label="@string/access_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/aether_access" />
+        </service>
 
         <!-- Chrome Keys: the keyboard. Off until the user turns it on in Settings. -->
         <service

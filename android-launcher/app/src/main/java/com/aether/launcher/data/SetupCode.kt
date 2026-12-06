@@ -9,9 +9,11 @@ import kotlin.math.roundToInt
  * Every version packs its choices into fixed-width bit fields followed by an 8-bit
  * checksum, written in Crockford base32 (no I, L, O or U, so it survives being typed by
  * hand). Version 3 added the icon shape, the stack of icon effects, labels, the mood dial,
- * the click pack, the dock and the buddy. Version 4 widens the buddy fields for the whole
- * cast and adds the buddy's personality, freedom, crew and voice. Version 5 (the current one)
- * adds the second overlay, the finger trail, the page turn and the notification card skin.
+ * the click pack, the dock and the buddy. Version 4 widened the buddy fields for the whole
+ * cast and added the buddy's personality, freedom, crew and voice. Version 5
+ * added the second overlay, the finger trail, the page turn and the notification card skin.
+ * Version 6 (the current one) widens the look fields for the seasonal worlds and adds the
+ * clock and text faces as positions in the frozen Google Fonts index ([GoogleFonts]).
  * Codes from earlier builds still decode; values a newer version adds fall back to the defaults.
  */
 object SetupCode {
@@ -43,6 +45,16 @@ object SetupCode {
     // Version 5: the second overlay, trail, page turn and card skin join.
     private val V5_WIDTHS = V4_WIDTHS + intArrayOf(5, 5, 4, 4)
 
+    // Version 6: wider look fields, plus the clock and text faces (Google index position + 1, 0 = none).
+    private val V6_WIDTHS = intArrayOf(
+        7, 7, 6, 7, 7, 7, 5, 7, // material, theme, motion, touchFx, clockFont, textFont, clockStyle, screenFx
+        5, 3, 2, 4, 6, 4, // shape, label style, label size, mood, click pack, dock
+        8, 6, // buddy species, buddy art
+        4, 2, 8, 8, 2, // personality, freedom, crew 2 and 3, voice
+        7, 6, 6, 6, // second overlay, trail, page turn, card skin
+        12, 12, // clock face, text face
+    )
+
     /** The mood dial is shared in 14 steps, so the middle (0.5) comes back exactly. */
     const val MOOD_STEPS = 14
     private const val W_ICON_FX = 32
@@ -55,10 +67,36 @@ object SetupCode {
             bits = bits.shiftLeft(width).or(java.math.BigInteger.valueOf(value))
             count += width
         }
-        put(5, W_VERSION)
-        val fields = v4Fields(s) + intArrayOf(s.screenFx2.ordinal, s.trailFx.ordinal, s.pageFx.ordinal, s.cardSkin.ordinal)
-        fields.forEachIndexed { i, v -> put(v.toLong(), V5_WIDTHS[i]) }
+        put(6, W_VERSION)
+        val fields = v5Fields(s) + intArrayOf(faceIndex(s.clockFace), faceIndex(s.textFace))
+        fields.forEachIndexed { i, v -> put(v.toLong(), V6_WIDTHS[i]) }
         put(flagsOf(s).toLong() and 0xFFFFFFFFL, W_FLAGS4)
+        put(s.iconFx.fold(0L) { acc, fx -> acc or (1L shl fx.ordinal) }, W_ICON_FX)
+        put(crc8(bits, count).toLong(), 8)
+        return PREFIX + "-" + toBase32(bits, count).chunked(4).joinToString("-")
+    }
+
+    /** A face's position in the Google index + 1; 0 for none, an imported file or an unknown family. */
+    private fun faceIndex(face: String): Int =
+        if (face.isEmpty() || Faces.isFile(face)) 0 else (GoogleFonts.indexOf(face) + 1).coerceIn(0, (1 shl 12) - 1)
+
+    private fun faceAt(v: Int): String = if (v == 0) "" else GoogleFonts.at(v - 1)?.name.orEmpty()
+
+    private fun v5Fields(s: LauncherSettings) =
+        v4Fields(s) + intArrayOf(s.screenFx2.ordinal, s.trailFx.ordinal, s.pageFx.ordinal, s.cardSkin.ordinal)
+
+    /** The version 5 code for [s], kept so tests can check those codes still decode. */
+    internal fun encodeV5(s: LauncherSettings): String {
+        var bits = java.math.BigInteger.ZERO
+        var count = 0
+        fun put(value: Long, width: Int) {
+            require(value in 0 until (1L shl width)) { "value $value doesn't fit in $width bits" }
+            bits = bits.shiftLeft(width).or(java.math.BigInteger.valueOf(value))
+            count += width
+        }
+        put(5, W_VERSION)
+        v5Fields(s).forEachIndexed { i, v -> put(v.toLong(), V5_WIDTHS[i]) }
+        put(flagsOf(s).toLong() and 0x7FFFFFL, W_FLAGS4)
         put(s.iconFx.fold(0L) { acc, fx -> acc or (1L shl fx.ordinal) }, W_ICON_FX)
         put(checksum(bits, count).toLong(), 8)
         return PREFIX + "-" + toBase32(bits, count).chunked(4).joinToString("-")
@@ -132,6 +170,7 @@ object SetupCode {
             3 -> if (cleaned.length == wideLength(3)) decodeWide(cleaned, 3) else null
             4 -> if (cleaned.length == wideLength(4)) decodeWide(cleaned, 4) else null
             5 -> if (cleaned.length == wideLength(5)) decodeWide(cleaned, 5) else null
+            6 -> if (cleaned.length == wideLength(6)) decodeWide(cleaned, 6) else null
             else -> null
         }
     }
@@ -139,13 +178,14 @@ object SetupCode {
     private fun widths(version: Int) = when (version) {
         3 -> V3_WIDTHS
         4 -> V4_WIDTHS
-        else -> V5_WIDTHS
+        5 -> V5_WIDTHS
+        else -> V6_WIDTHS
     }
     private fun flagWidth(version: Int) = if (version == 3) W_FLAGS3 else W_FLAGS4
     private fun wideTotal(version: Int) = W_VERSION + widths(version).sum() + flagWidth(version) + W_ICON_FX + 8
     private fun wideLength(version: Int) = (wideTotal(version) + 4) / 5
 
-    /** Versions 3 and 4 share one layout: wide fields, flags, the icon effects and a checksum. */
+    /** Versions 3 to 6 share one layout: wide fields, flags, the icon effects and a checksum. */
     private fun decodeWide(text: String, version: Int): LauncherSettings? {
         val total = wideTotal(version)
         var bits = java.math.BigInteger.ZERO
@@ -162,7 +202,8 @@ object SetupCode {
             remaining -= width
             return bits.shiftRight(remaining).and(java.math.BigInteger.ONE.shiftLeft(width).subtract(java.math.BigInteger.ONE)).toLong()
         }
-        if (bits.and(java.math.BigInteger.valueOf(0xFF)).toInt() != checksum(bits.shiftRight(8), total - 8)) return null
+        val check = if (version >= 6) crc8(bits.shiftRight(8), total - 8) else checksum(bits.shiftRight(8), total - 8)
+        if (bits.and(java.math.BigInteger.valueOf(0xFF)).toInt() != check) return null
         if (take(W_VERSION) != version.toLong()) return null
         val w = widths(version)
         val f = IntArray(w.size) { take(w[it]).toInt() }
@@ -202,6 +243,8 @@ object SetupCode {
                 trailFx = if (version >= 5) TrailFx.entries.getOrNull(f[22]) ?: d.trailFx else d.trailFx,
                 pageFx = if (version >= 5) PageFx.entries.getOrNull(f[23]) ?: d.pageFx else d.pageFx,
                 cardSkin = if (version >= 5) CardSkin.entries.getOrNull(f[24]) ?: d.cardSkin else d.cardSkin,
+                clockFace = if (version >= 6) faceAt(f[25]) else d.clockFace,
+                textFace = if (version >= 6) faceAt(f[26]) else d.textFace,
                 iconFx = IconFx.entries.filter { fxBits and (1L shl it.ordinal) != 0L }.toSet(),
             ),
             flags.toInt(),
@@ -309,6 +352,21 @@ object SetupCode {
             i++
         }
         return acc
+    }
+
+    /**
+     * CRC-8 (polynomial x^8 + x^2 + x + 1) over the payload bits, used from version 6. Any
+     * change confined to 8 neighboring bits is caught, so one mistyped character always is.
+     */
+    private fun crc8(bits: java.math.BigInteger, count: Int): Int {
+        var crc = 0
+        for (i in count - 1 downTo 0) {
+            val bit = if (bits.testBit(i)) 1 else 0
+            val top = (crc shr 7) xor bit
+            crc = (crc shl 1) and 0xFF
+            if (top == 1) crc = crc xor 0x07
+        }
+        return crc
     }
 
     private fun toBase32(bits: java.math.BigInteger, count: Int): String {

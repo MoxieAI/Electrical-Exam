@@ -130,7 +130,8 @@ internal fun DrawScope.drawBuddy(
         val fo = spec.faceAt?.invoke(ctx) ?: spec.face
         if (!spec.noFace) {
             val faceX = cx + fo.x * mirror * r * sx + s.look * r * 0.22f
-            val faceY = h - (1f - fo.y) * r * sy
+            // Eyes follow what it's watching, up and down as well as side to side.
+            val faceY = h - (1f - fo.y) * r * sy + s.lookY * r * 0.13f
             val fs = sqrt(sx * sy).coerceIn(0.7f, 1.15f) * spec.faceScale
             val bodyInk = pen.ink(spec.color)
             val ink = when (art) {
@@ -344,6 +345,12 @@ private fun DrawScope.drawFace(s: BuddyState, d: Float, r: Float, t: Float, napp
         drawRect(ink, topLeft = Offset(-px * 1.5f, r * 0.2f), size = Size(px, px * 0.8f))
         drawRect(ink, topLeft = Offset(-px * 0.5f, r * 0.28f), size = Size(px, px * 0.8f))
         drawRect(ink, topLeft = Offset(px * 0.5f, r * 0.2f), size = Size(px, px * 0.8f))
+        return
+    }
+    // A face it's pulling right now (love, dizzy, grumpy, giggling...) wins over the usual one.
+    val mood = s.currentFace()
+    if (mood != null && !napping && art != BuddyArt.ASCII) {
+        drawMoodFace(mood, d, r, t, if (art == BuddyArt.SHADOW) Color.White else ink)
         return
     }
     if (art == BuddyArt.SHADOW) {

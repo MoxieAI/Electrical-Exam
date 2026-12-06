@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import com.aether.launcher.ui.os.osStatusBarPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -98,7 +98,7 @@ fun HomeLayer(
         Column(
             Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
+                .osStatusBarPadding()
                 .navigationBarsPadding()
                 .padding(top = 12.dp, bottom = 10.dp),
         ) {
@@ -121,6 +121,7 @@ fun HomeLayer(
                                         ClockWidget(
                                             accent = { palette.value.accent },
                                             font = settings.clockFont,
+                                            face = settings.clockFace,
                                             style = settings.clockStyle,
                                             onTimeTap = onTimeTap,
                                             onDateTap = onDateTap,

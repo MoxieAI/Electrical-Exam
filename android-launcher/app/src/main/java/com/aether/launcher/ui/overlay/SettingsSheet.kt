@@ -52,6 +52,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -107,6 +111,11 @@ import com.aether.launcher.ui.motion.mix
 import com.aether.launcher.ui.theme.ChromeMaterial
 import com.aether.launcher.ui.theme.Palette
 import com.aether.launcher.ui.theme.clockPreviewFamily
+import com.aether.launcher.ui.theme.faceFamily
+import com.aether.launcher.ui.theme.facePreviewFamily
+import com.aether.launcher.ui.theme.livingBlurb
+import com.aether.launcher.data.Faces
+import com.aether.launcher.data.Season
 import com.aether.launcher.ui.theme.clockScale
 import com.aether.launcher.ui.theme.currentHour
 import com.aether.launcher.ui.theme.materialFor
@@ -155,6 +164,7 @@ fun SettingsSheet(
     onImportText: (String) -> Unit = {},
     onClearTapSound: () -> Unit = {},
     onSaveChime: () -> Unit = {},
+    onOpenOs: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val progress = remember { Animatable(0f) }
@@ -170,6 +180,7 @@ fun SettingsSheet(
 
     val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.8f).dp
     val hour = remember { currentHour() }
+    var library by remember { mutableStateOf<LibraryTarget?>(null) }
 
     Box(
         Modifier
@@ -301,13 +312,23 @@ fun SettingsSheet(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                LibraryCard(accent) { library = LibraryTarget(text = false) }
+                if (settings.clockFace.isNotEmpty()) FaceCard(settings.clockFace, true, accent) { library = LibraryTarget(text = false) }
                 ClockFont.entries.forEach { font ->
-                    FontCard(font, settings.clockFont == font, accent) { onChange(settings.copy(clockFont = font)) }
+                    FontCard(font, settings.clockFace.isEmpty() && settings.clockFont == font, accent) { onChange(settings.copy(clockFont = font, clockFace = "")) }
                 }
             }
-            settings.clockFont.living?.let { living ->
+            livingBlurb(settings.clockFont, settings.clockFace)?.let { living ->
                 Spacer(Modifier.height(8.dp))
                 BasicText("Living font: $living", style = HintStyle.themed.copy(color = accent))
+            }
+            Spacer(Modifier.height(10.dp))
+            BasicText("Seasonal fonts from Google Fonts, 122 of them built in:", style = HintStyle.themed)
+            Spacer(Modifier.height(6.dp))
+            Chips {
+                Season.entries.forEach { season ->
+                    Chip(season.label, false, accent) { library = LibraryTarget(text = false, season = season) }
+                }
             }
 
             Section("CLOCK STYLE")
@@ -323,11 +344,17 @@ fun SettingsSheet(
 
             Section("TEXT FONT")
             Chips {
-                TextFont.entries.forEach { font ->
-                    Chip(font.label, settings.textFont == font, accent, fontFamily = remember(font) { textFamily(font) }) {
-                        onChange(settings.copy(textFont = font))
+                if (settings.textFace.isNotEmpty()) {
+                    Chip(Faces.label(settings.textFace), true, accent, fontFamily = remember(settings.textFace) { faceFamily(settings.textFace, context.filesDir) }) {
+                        library = LibraryTarget(text = true)
                     }
                 }
+                TextFont.entries.forEach { font ->
+                    Chip(font.label, settings.textFace.isEmpty() && settings.textFont == font, accent, fontFamily = remember(font) { textFamily(font) }) {
+                        onChange(settings.copy(textFont = font, textFace = ""))
+                    }
+                }
+                Chip("More fonts…", false, accent) { library = LibraryTarget(text = true) }
             }
 
             Section("ICON ANIMATION")
@@ -438,6 +465,23 @@ fun SettingsSheet(
                     Chip(dock.label, settings.dockStyle == dock, accent) { onChange(settings.copy(dockStyle = dock)) }
                 }
             }
+
+            Section("AETHER OS")
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(
+                    "Aether's own status bar, control center, app switcher and boot, plus which system access it has and why.",
+                    style = HintStyle.themed,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(10.dp))
+                SmallButton("Open", accent, onOpenOs)
+            }
+            Spacer(Modifier.height(8.dp))
+            Toggle("Aether status bar", "Time, alerts, network and battery in the world's font", settings.statusBar, accent) { onChange(settings.copy(statusBar = it)) }
+            Toggle("Control center", "Pull down on the right half of home", settings.controlCenter, accent) { onChange(settings.copy(controlCenter = it)) }
+            Toggle("App switcher", "Hold the status bar to see recent apps", settings.appSwitcher, accent) { onChange(settings.copy(appSwitcher = it)) }
+            Toggle("Boot animation", "Plays when Aether starts fresh", settings.bootIntro, accent) { onChange(settings.copy(bootIntro = it)) }
+            Toggle("Double-tap to lock", "Two taps on empty space. Needs system actions", settings.doubleTapLock, accent) { onChange(settings.copy(doubleTapLock = it)) }
 
             Section("HOME SCREEN")
             BasicText("Layers to the left of home", style = BodyStyle.themed)
@@ -745,6 +789,9 @@ fun SettingsSheet(
             )
             Spacer(Modifier.height(10.dp))
         }
+        library?.let { target ->
+            FontLibrary(target, settings, accent, onChange) { library = null }
+        }
     }
 }
 
@@ -903,6 +950,50 @@ private fun PresetCard(preset: Preset, selected: Boolean, accent: Color, onClick
 }
 
 /** "12:34" set in a clock face, with its name; living faces get a small LIVE tag. */
+/** Opens the font library: every Google font, seasonal shelves and your own files. */
+@Composable
+private fun LibraryCard(accent: Color, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .size(width = 104.dp, height = 92.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.45f), accent.copy(alpha = 0.12f))))
+            .border(1.dp, accent.copy(alpha = 0.7f), RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .padding(10.dp)
+            .semantics { contentDescription = "Font library" },
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Glyph(GlyphType.FONT, Color.White, Modifier.size(28.dp))
+        BasicText("Font library\n1,950 fonts", style = HintStyle.copy(color = Color.White, fontSize = 11.5.sp, lineHeight = 14.sp).themed)
+    }
+}
+
+/** The library face the clock wears now. */
+@Composable
+private fun FaceCard(face: String, selected: Boolean, accent: Color, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val family = remember(face) { facePreviewFamily(face, context.filesDir) }
+    Column(
+        Modifier
+            .size(width = 104.dp, height = 92.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.White.copy(alpha = if (selected) 0.16f else 0.06f))
+            .border(if (selected) 2.dp else 1.dp, if (selected) accent else Color.White.copy(alpha = 0.12f), RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        BasicText(
+            "12:45",
+            style = TextStyle(color = Color.White, fontSize = 30.sp * clockScale(ClockFont.CLASSIC, face), fontFamily = family),
+            maxLines = 1,
+        )
+        BasicText(Faces.label(face), style = HintStyle.copy(color = Color.White, fontSize = 11.sp).themed, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
 @Composable
 private fun FontCard(font: ClockFont, selected: Boolean, accent: Color, onClick: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)

@@ -277,6 +277,16 @@ class BuddyLife internal constructor(
         }
     }
 
+    /** A few strokes of petting: a lot of social, a little fun, the same daily XP cap as taps. */
+    internal fun petted(index: Int) {
+        val day = today()
+        val j = journal
+        val tapXp = if (j.tapDay == day) j.tapXp else 0
+        val gain = if (tapXp < 25) 1 else 0
+        update(j.copy(needs = j.needs.plus(Need.SOCIAL, 0.06f).plus(Need.FUN, 0.01f), xp = j.xp + gain, tapXp = tapXp + gain, tapDay = day))
+        if (!quiet) _events.tryEmit(LifeEvent.Voice(index, excited = false))
+    }
+
     fun appOpened(key: String, label: String, hour: Int) {
         recordHour(key, hour)
         val now = System.currentTimeMillis()

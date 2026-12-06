@@ -16,7 +16,11 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-enum class GlyphType { OPEN, STAR, STAR_OUTLINE, DOCK, UNDOCK, INFO, TRASH, SEARCH, GEAR, CLOSE, CHEVRON_UP, BOLT, SPARKLE, PAGES, SWIPE, SWIPE_OFF, BELL, LAYOUT, DROP }
+enum class GlyphType {
+    OPEN, STAR, STAR_OUTLINE, DOCK, UNDOCK, INFO, TRASH, SEARCH, GEAR, CLOSE, CHEVRON_UP, BOLT, SPARKLE, PAGES, SWIPE, SWIPE_OFF, BELL, LAYOUT, DROP,
+    BACK, PLUS, WIFI, BLUETOOTH, TORCH, MOON, PLANE, VOLUME, MUTE, VIBRATE, SUN, LOCK, POWER, SCREENSHOT, RECENTS, HOME, LOCATION,
+    ROTATE, PLAY, PAUSE, NEXT, PREV, SIGNAL, DATA, FONT, SHIELD, GRID,
+}
 
 /** Small line icons drawn in code, so the app needs no icon library. */
 @Composable
@@ -161,6 +165,144 @@ fun DrawScope.drawGlyph(type: GlyphType, color: Color) {
                 style = stroke,
             )
             drawCircle(color, radius = 0.07f * s, center = p(0.5f, 0.80f))
+        }
+        GlyphType.BACK -> {
+            line(0.62f, 0.20f, 0.32f, 0.50f)
+            line(0.32f, 0.50f, 0.62f, 0.80f)
+        }
+        GlyphType.PLUS -> {
+            line(0.5f, 0.2f, 0.5f, 0.8f)
+            line(0.2f, 0.5f, 0.8f, 0.5f)
+        }
+        GlyphType.WIFI -> {
+            for (i in 0..2) {
+                val r = (0.16f + i * 0.16f) * s
+                drawArc(color, 225f, 90f, false, topLeft = Offset(0.5f * s - r, 0.78f * s - r), size = Size(r * 2, r * 2), style = stroke)
+            }
+            drawCircle(color, radius = 0.06f * s, center = p(0.5f, 0.78f))
+        }
+        GlyphType.BLUETOOTH -> drawPath(poly(0.30f, 0.32f, 0.70f, 0.68f, 0.50f, 0.86f, 0.50f, 0.14f, 0.70f, 0.32f, 0.30f, 0.68f), color, style = stroke)
+        GlyphType.TORCH -> {
+            drawPath(poly(0.30f, 0.14f, 0.70f, 0.14f, 0.70f, 0.30f, 0.60f, 0.46f, 0.60f, 0.86f, 0.40f, 0.86f, 0.40f, 0.46f, 0.30f, 0.30f, close = true), color, style = stroke)
+            line(0.5f, 0.56f, 0.5f, 0.64f)
+        }
+        GlyphType.MOON -> drawPath(
+            Path().apply {
+                moveTo(0.62f * s, 0.14f * s)
+                cubicTo(0.20f * s, 0.16f * s, 0.14f * s, 0.80f * s, 0.56f * s, 0.86f * s)
+                cubicTo(0.70f * s, 0.88f * s, 0.82f * s, 0.80f * s, 0.86f * s, 0.70f * s)
+                cubicTo(0.56f * s, 0.74f * s, 0.40f * s, 0.40f * s, 0.62f * s, 0.14f * s)
+                close()
+            },
+            color,
+            style = stroke,
+        )
+        GlyphType.PLANE -> {
+            line(0.5f, 0.12f, 0.5f, 0.84f)
+            drawPath(poly(0.14f, 0.58f, 0.5f, 0.40f, 0.86f, 0.58f), color, style = stroke)
+            drawPath(poly(0.36f, 0.86f, 0.5f, 0.78f, 0.64f, 0.86f), color, style = stroke)
+        }
+        GlyphType.VOLUME, GlyphType.MUTE -> {
+            drawPath(poly(0.14f, 0.40f, 0.30f, 0.40f, 0.50f, 0.22f, 0.50f, 0.78f, 0.30f, 0.60f, 0.14f, 0.60f, close = true), color, style = stroke)
+            if (type == GlyphType.VOLUME) {
+                drawArc(color, -45f, 90f, false, topLeft = p(0.46f, 0.32f), size = Size(0.24f * s, 0.36f * s), style = stroke)
+                drawArc(color, -50f, 100f, false, topLeft = p(0.44f, 0.18f), size = Size(0.42f * s, 0.64f * s), style = stroke)
+            } else {
+                line(0.62f, 0.38f, 0.86f, 0.62f)
+                line(0.86f, 0.38f, 0.62f, 0.62f)
+            }
+        }
+        GlyphType.VIBRATE -> {
+            drawRoundRect(color, topLeft = p(0.34f, 0.18f), size = Size(0.32f * s, 0.64f * s), cornerRadius = CornerRadius(0.06f * s), style = stroke)
+            line(0.20f, 0.36f, 0.20f, 0.64f)
+            line(0.80f, 0.36f, 0.80f, 0.64f)
+            line(0.08f, 0.42f, 0.08f, 0.58f)
+            line(0.92f, 0.42f, 0.92f, 0.58f)
+        }
+        GlyphType.SUN -> {
+            drawCircle(color, radius = 0.16f * s, center = p(0.5f, 0.5f), style = stroke)
+            for (i in 0 until 8) {
+                val a = i * PI / 4
+                line(0.5f + 0.27f * cos(a).toFloat(), 0.5f + 0.27f * sin(a).toFloat(), 0.5f + 0.38f * cos(a).toFloat(), 0.5f + 0.38f * sin(a).toFloat())
+            }
+        }
+        GlyphType.LOCK -> {
+            drawRoundRect(color, topLeft = p(0.24f, 0.44f), size = Size(0.52f * s, 0.40f * s), cornerRadius = CornerRadius(0.07f * s), style = stroke)
+            drawArc(color, 180f, 180f, false, topLeft = p(0.34f, 0.18f), size = Size(0.32f * s, 0.40f * s), style = stroke)
+            line(0.34f, 0.38f, 0.34f, 0.44f)
+            line(0.66f, 0.38f, 0.66f, 0.44f)
+        }
+        GlyphType.POWER -> {
+            drawArc(color, -60f, 300f, false, topLeft = p(0.18f, 0.20f), size = Size(0.64f * s, 0.64f * s), style = stroke)
+            line(0.5f, 0.12f, 0.5f, 0.46f)
+        }
+        GlyphType.SCREENSHOT -> {
+            line(0.14f, 0.30f, 0.14f, 0.14f); line(0.14f, 0.14f, 0.30f, 0.14f)
+            line(0.70f, 0.14f, 0.86f, 0.14f); line(0.86f, 0.14f, 0.86f, 0.30f)
+            line(0.86f, 0.70f, 0.86f, 0.86f); line(0.86f, 0.86f, 0.70f, 0.86f)
+            line(0.30f, 0.86f, 0.14f, 0.86f); line(0.14f, 0.86f, 0.14f, 0.70f)
+            drawCircle(color, radius = 0.12f * s, center = p(0.5f, 0.5f), style = stroke)
+        }
+        GlyphType.RECENTS -> {
+            drawRoundRect(color, topLeft = p(0.30f, 0.14f), size = Size(0.40f * s, 0.72f * s), cornerRadius = CornerRadius(0.06f * s), style = stroke)
+            line(0.14f, 0.26f, 0.14f, 0.74f)
+            line(0.86f, 0.26f, 0.86f, 0.74f)
+        }
+        GlyphType.HOME -> drawPath(poly(0.16f, 0.48f, 0.5f, 0.18f, 0.84f, 0.48f, 0.74f, 0.48f, 0.74f, 0.84f, 0.26f, 0.84f, 0.26f, 0.48f, close = true), color, style = stroke)
+        GlyphType.LOCATION -> {
+            drawPath(
+                Path().apply {
+                    moveTo(0.5f * s, 0.88f * s)
+                    cubicTo(0.18f * s, 0.54f * s, 0.20f * s, 0.12f * s, 0.5f * s, 0.12f * s)
+                    cubicTo(0.80f * s, 0.12f * s, 0.82f * s, 0.54f * s, 0.5f * s, 0.88f * s)
+                    close()
+                },
+                color,
+                style = stroke,
+            )
+            drawCircle(color, radius = 0.09f * s, center = p(0.5f, 0.40f), style = stroke)
+        }
+        GlyphType.ROTATE -> {
+            drawArc(color, 200f, 280f, false, topLeft = p(0.18f, 0.18f), size = Size(0.64f * s, 0.64f * s), style = stroke)
+            drawPath(poly(0.10f, 0.30f, 0.22f, 0.44f, 0.36f, 0.32f), color, style = stroke)
+        }
+        GlyphType.PLAY -> drawPath(poly(0.30f, 0.18f, 0.80f, 0.5f, 0.30f, 0.82f, close = true), color)
+        GlyphType.PAUSE -> {
+            drawRoundRect(color, topLeft = p(0.26f, 0.18f), size = Size(0.16f * s, 0.64f * s), cornerRadius = CornerRadius(0.04f * s))
+            drawRoundRect(color, topLeft = p(0.58f, 0.18f), size = Size(0.16f * s, 0.64f * s), cornerRadius = CornerRadius(0.04f * s))
+        }
+        GlyphType.NEXT, GlyphType.PREV -> {
+            val flip = if (type == GlyphType.PREV) -1f else 1f
+            fun fx(x: Float) = 0.5f + (x - 0.5f) * flip
+            drawPath(poly(fx(0.18f), 0.22f, fx(0.62f), 0.5f, fx(0.18f), 0.78f, close = true), color)
+            drawRoundRect(color, topLeft = p(if (flip > 0) 0.66f else 0.20f, 0.22f), size = Size(0.13f * s, 0.56f * s), cornerRadius = CornerRadius(0.03f * s))
+        }
+        GlyphType.SIGNAL -> for (i in 0..3) {
+            drawRoundRect(color, topLeft = p(0.14f + i * 0.2f, 0.70f - i * 0.16f), size = Size(0.13f * s, (0.16f + i * 0.16f) * s), cornerRadius = CornerRadius(0.03f * s))
+        }
+        GlyphType.DATA -> {
+            line(0.36f, 0.82f, 0.36f, 0.18f); drawPath(poly(0.20f, 0.34f, 0.36f, 0.18f, 0.52f, 0.34f), color, style = stroke)
+            line(0.64f, 0.18f, 0.64f, 0.82f); drawPath(poly(0.48f, 0.66f, 0.64f, 0.82f, 0.80f, 0.66f), color, style = stroke)
+        }
+        GlyphType.FONT -> {
+            drawPath(poly(0.14f, 0.84f, 0.38f, 0.16f, 0.62f, 0.84f), color, style = stroke)
+            line(0.24f, 0.58f, 0.52f, 0.58f)
+            drawCircle(color, radius = 0.12f * s, center = p(0.76f, 0.72f), style = stroke)
+            line(0.88f, 0.58f, 0.88f, 0.84f)
+        }
+        GlyphType.SHIELD -> drawPath(
+            Path().apply {
+                moveTo(0.5f * s, 0.12f * s)
+                lineTo(0.82f * s, 0.24f * s)
+                cubicTo(0.82f * s, 0.56f * s, 0.70f * s, 0.76f * s, 0.5f * s, 0.88f * s)
+                cubicTo(0.30f * s, 0.76f * s, 0.18f * s, 0.56f * s, 0.18f * s, 0.24f * s)
+                close()
+            },
+            color,
+            style = stroke,
+        )
+        GlyphType.GRID -> for (i in 0..1) for (j in 0..1) {
+            drawRoundRect(color, topLeft = p(0.16f + i * 0.38f, 0.16f + j * 0.38f), size = Size(0.30f * s, 0.30f * s), cornerRadius = CornerRadius(0.06f * s), style = stroke)
         }
     }
 }

@@ -149,6 +149,47 @@ class BuddyState {
     internal var backpack = 0f
     internal var napping = false
     internal var grabbed = false
+
+    // Alive: gaze, faces, emotes, fidgets, petting, moods.
+    /** Up/down gaze, -1 (up) to 1 (down). [look] is left/right. */
+    internal var lookY = 0f
+    internal var face: Face? = null
+    internal var faceLeft = 0f
+    internal var emote: Emote? = null
+    internal var emoteLeft = 0f
+    internal var emoteTotal = 1f
+    internal var fidget: Fidget? = null
+    internal var fidgetT = 0f
+    internal var fidgetIn = 3f + Random.nextFloat() * 3f
+    internal var petting = false
+    internal var petLean = 0f
+    internal var pets = 0
+    internal var giggle = 0f
+    internal var pokeStreak = 0
+    internal var pokeWindow = 0f
+    internal var curious = 0f
+    /** Its own offset into the sway, so a crew never sways in lockstep. */
+    internal val phase = Random.nextFloat() * 6.28f
+    internal var noticeAt = Offset.Unspecified
+    internal var greetPending = false
+
+    /** Something happened at [rootPoint] (a notification came in, say): it looks over with a start. */
+    fun notice(rootPoint: Offset) {
+        noticeAt = rootPoint
+    }
+
+    /** You came back after a while: a wave hello. */
+    fun greet() {
+        greetPending = true
+    }
+
+    /** One stroke of a pet. */
+    internal fun petStroke() {
+        pets++
+        squashV += 2.5f
+        awake = 10f
+        if (pets >= 2) pop(Emote.HEARTS, 1.6f)
+    }
     /** The shared animation clock as last seen, for moments started from a decision. */
     internal var clock = 0f
 
@@ -296,6 +337,11 @@ internal fun DripBuddy(
                             state.summonAt = Offset.Unspecified
                             layerCoords.localPositionOf(layerCoords.findRootCoordinates(), it)
                         },
+                        finger = fx.finger.takeIf { it.isSpecified }?.let { layerCoords.localPositionOf(layerCoords.findRootCoordinates(), it) },
+                        notice = state.noticeAt.takeIf { it.isSpecified }?.let {
+                            state.noticeAt = Offset.Unspecified
+                            layerCoords.localPositionOf(layerCoords.findRootCoordinates(), it)
+                        },
                         onLand = { impact ->
                             if (impact > 650f * d) splash((impact / (1500f * d)).coerceIn(0.5f, 1.3f))
                             if (impact > 1100f * d) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
@@ -344,7 +390,14 @@ internal fun DripBuddy(
                         scaleX = pose.sx
                         scaleY = pose.sy
                     } else {
-                        translationX = 0f; translationY = 0f; rotationZ = 0f; scaleX = 1f; scaleY = 1f
+                        // Alive at rest: breathing, swaying, leaning with the phone, fidgeting, being petted.
+                        val pose = alivePose(state, t, tilt.value.x)
+                        val r = 17f * d
+                        translationX = pose.dx * r
+                        translationY = pose.dy * r
+                        rotationZ = pose.rot
+                        scaleX = pose.sx
+                        scaleY = pose.sy
                     }
                 }
                 .drawBehind {
@@ -377,12 +430,22 @@ internal fun DripBuddy(
                     awaitEachGesture {
                         val down = awaitFirstDown()
                         down.consume()
+                        state.grabbed = true
                         val tracker = VelocityTracker()
                         var travelled = Offset.Zero
                         tracker.addPosition(down.uptimeMillis, travelled)
                         var held = false
                         var lifted = false
+                        // Rubbing back and forth (instead of dragging away) is petting.
+                        var petting = false
+                        var rubDir = 0f
+                        var rubFrom = 0f
+                        var strokes = 0
+                        val rubMax = 56f * d
                         val slop = viewConfiguration.touchSlop
+                        // How far the finger has swung side to side, so a rub never reads as holding still.
+                        var swingMin = 0f
+                        var swingMax = 0f
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -390,7 +453,10 @@ internal fun DripBuddy(
                             change.consume()
                             travelled += delta
                             tracker.addPosition(change.uptimeMillis, travelled)
-                            if (!held && !lifted && travelled.getDistance() <= slop && change.uptimeMillis - down.uptimeMillis > 450L) {
+                            swingMin = minOf(swingMin, travelled.x)
+                            swingMax = maxOf(swingMax, travelled.x)
+                            val still = travelled.getDistance() <= slop && swingMax - swingMin < 6f * d
+                            if (!held && !lifted && !petting && still && change.uptimeMillis - down.uptimeMillis > 450L) {
                                 // Held still: it lifts a little, ready to open its house when you let go.
                                 lifted = true
                                 state.stopActivity()
@@ -401,9 +467,43 @@ internal fun DripBuddy(
                                 state.squashV -= 5f
                                 view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                             }
-                            if (!held && travelled.getDistance() > slop) {
+                            // Sideways and short so far: maybe the start of a pet. A rub swings back and forth
+                            // around where the finger landed, so it can stay inside the touch slop the whole time.
+                            val rubbing = abs(travelled.x) < rubMax && abs(travelled.y) < 28f * d &&
+                                (travelled.getDistance() <= slop || abs(travelled.x) > abs(travelled.y) * 1.3f)
+                            if (!held && !petting && !lifted && rubbing) {
+                                val dir = if (abs(delta.x) > 0.5f) sign(delta.x) else 0f
+                                if (dir != 0f && dir != rubDir) {
+                                    // Where the finger turned around, and how far it went since the last turn.
+                                    val turn = travelled.x - delta.x
+                                    if (rubDir != 0f && abs(turn - rubFrom) > 6f * d) {
+                                        petting = true
+                                        state.stopActivity()
+                                        state.petting = true
+                                        state.fidget = null
+                                        state.pets = 0
+                                        state.petStroke()
+                                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                    }
+                                    rubDir = dir
+                                    rubFrom = turn
+                                }
+                            } else if (petting) {
+                                val dir = if (abs(delta.x) > 0.5f) sign(delta.x) else 0f
+                                state.petLean = (travelled.x / (40f * d)).coerceIn(-1f, 1f)
+                                val turn = travelled.x - delta.x
+                                if (dir != 0f && dir != rubDir && abs(turn - rubFrom) > 10f * d) {
+                                    rubDir = dir
+                                    rubFrom = turn
+                                    strokes++
+                                    state.petStroke()
+                                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                    if (strokes % 3 == 0) life?.petted(index)
+                                }
+                            } else if (!held && travelled.getDistance() > slop) {
                                 // Moved: picked up.
                                 held = true
+                                state.pull(Face.SURPRISED, 0.6f)
                                 state.stopActivity()
                                 state.mode = Mode.HELD
                                 state.grabbed = true
@@ -424,26 +524,39 @@ internal fun DripBuddy(
                             }
                             if (!change.pressed) {
                                 state.grabbed = false
-                                if (held) {
+                                if (petting) {
+                                    state.petting = false
+                                    state.petLean = 0f
+                                    state.happy = 1.2f
+                                    if (state.pets >= 4) {
+                                        state.pop(Emote.HEARTS, 1.8f)
+                                        state.say = listOf("purr~", "hehe~", "more pets pls", "best human")[state.random.nextInt(4)]
+                                        state.sayLeft = 1.8f
+                                    }
+                                } else if (held) {
                                     val v = tracker.calculateVelocity()
                                     val max = 5200f * d
                                     state.vx = v.x.coerceIn(-max, max)
                                     state.vy = v.y.coerceIn(-max, max)
                                     state.mode = Mode.AIR
                                     state.spinV = state.vx * 0.12f / d
+                                    if (hypot(state.vx, state.vy) > 2600f * d) state.pop(Emote.SWEAT, 1.2f)
                                 } else if (lifted) {
                                     state.mode = Mode.AIR
                                     state.vx = 0f
                                     state.vy = 0f
                                     currentHouse()
                                 } else {
-                                    tap(state, d)
+                                    tap(state, d, (down.position.y / hitH).coerceIn(0f, 1f))
                                     life?.tapped(index)
                                     view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                                 }
                                 break
                             }
                         }
+                        // However the touch ended (even cancelled), let go.
+                        state.grabbed = false
+                        state.petting = false
                     }
                 },
         )
@@ -453,6 +566,10 @@ internal fun DripBuddy(
                 time.value
                 val text = state.say
                 if (text != null && state.sayLeft > 0f && !state.x.isNaN()) drawSpeech(text, Offset(state.x, state.y - 58f * d), state.sayLeft)
+                val e = state.emote
+                if (e != null && state.emoteLeft > 0f && !state.x.isNaN() && !reducedMotion) {
+                    drawEmote(e, state.emoteLeft, state.emoteTotal, time.value, Offset(state.x, state.y - 50f * d), d)
+                }
             },
         )
     }
@@ -485,8 +602,36 @@ fun BuddyPortrait(
     }
 }
 
-private fun tap(s: BuddyState, d: Float) {
+internal fun tap(s: BuddyState, d: Float, hitY: Float = 0.6f) {
     s.stopActivity()
+    s.fidget = null
+    s.pokeStreak++
+    s.pokeWindow = 3.5f
+    s.awake = 10f
+    if (s.pokeStreak >= 8) {
+        // Enough already: a huff, and it turns its back on you for a moment.
+        s.pull(Face.GRUMPY, 2.8f)
+        s.pop(Emote.ANGER, 2.2f)
+        s.facing = -s.facing
+        s.squashV += 5f
+        if (s.pokeStreak == 8) {
+            s.say = listOf("hey!", "hmph.", "rude", "stop it >:(")[s.random.nextInt(4)]
+            s.sayLeft = 1.6f
+        }
+        return
+    }
+    if (hitY < 0.3f && s.mode == Mode.IDLE) {
+        // A bonk on the head: squished flat, eyes wide.
+        s.squashV += 11f
+        s.pull(Face.SURPRISED, 0.7f)
+        s.pop(Emote.STARS, 0.8f)
+        return
+    }
+    if (s.pokeStreak >= 4) {
+        // Tickles.
+        s.giggle = 1.2f
+        s.pull(Face.GIGGLE, 1.3f)
+    }
     s.taps = if (s.tapWindow > 0f) s.taps + 1 else 1
     s.tapWindow = 1.1f
     s.awake = 10f
@@ -533,6 +678,8 @@ private fun step(
     lastPoke: Offset?,
     summon: Offset?,
     onLand: (impact: Float) -> Unit,
+    finger: Offset? = null,
+    notice: Offset? = null,
     plats: List<Pair<String, Rect>> = emptyList(),
     spec: Spec? = null,
     life: BuddyLife? = null,
@@ -579,6 +726,59 @@ private fun step(
         s.blinkIn = 2.2f + r.nextFloat() * 3.5f
     }
     s.blink = (s.blink - dt).coerceAtLeast(0f)
+
+    // The alive layer: faces and emotes wear off, fidgets come and go.
+    stepAlive(s, dt, idle = s.mode == Mode.IDLE && s.activity == null && !s.petting && !s.grabbed, napping = napping, sleepyHour = sleepy)
+    if (s.greetPending) {
+        s.greetPending = false
+        if (s.mode == Mode.IDLE || s.mode == Mode.HOP) {
+            if (napping) s.pull(Face.SURPRISED, 0.8f)
+            s.awake = 8f
+            s.stopActivity()
+            s.mode = Mode.IDLE
+            s.happy = 1.8f
+            s.fidget = Fidget.WAVE
+            s.fidgetT = 0f
+            s.squashV -= 5f
+        }
+    }
+    if (notice != null && s.mode != Mode.HELD && !napping) {
+        s.lookAt = notice
+        s.lookFor = 1.8f
+        s.pop(Emote.EXCLAIM, 1.1f)
+        if (s.mode == Mode.IDLE) s.squashV -= 5f
+    }
+    // Your finger: it watches it, gets curious when it lingers close, and follows it along the dock.
+    if (finger != null && !s.grabbed) {
+        val dist = hypot(finger.x - s.x, finger.y - (s.y - 20f * d))
+        val near = dist < 130f * d && dist > 30f * d
+        if (napping) {
+            if (near) {
+                s.curious += dt
+                if (s.curious > 1.4f) {
+                    s.awake = 6f
+                    s.curious = 0f
+                    s.pull(Face.SURPRISED, 0.9f)
+                    s.pop(Emote.EXCLAIM, 1f)
+                }
+            }
+        } else {
+            s.lookAt = finger
+            s.lookFor = maxOf(s.lookFor, 0.5f)
+            if (near && s.mode == Mode.IDLE && s.activity == null && !s.petting) {
+                s.curious += dt
+                if (s.curious > 0.7f && s.emote == null) s.pop(Emote.QUESTION, 1.3f)
+                if (s.curious > 1.6f && abs(finger.x - s.x) > 34f * d && freedom != Freedom.STAY_HOME && !reducedMotion) {
+                    startHops(s, (finger.x + (if (finger.x > s.x) -26f else 26f) * d).coerceIn(minX, maxX), d)
+                    s.curious = 0.9f
+                }
+            } else {
+                s.curious = (s.curious - dt).coerceAtLeast(0f)
+            }
+        }
+    } else {
+        s.curious = (s.curious - dt * 2f).coerceAtLeast(0f)
+    }
 
     // Taps elsewhere: look at them, and hop out of the way of ones that land right next to it.
     if (s.seenPokes != pokes) {
@@ -631,14 +831,24 @@ private fun step(
     }
 
     val partner = s.partner
+    val fidgetEyes = fidgetLook(s)
+    val watching = s.lookFor > 0f && s.lookAt.isSpecified
     val lookTarget = when {
         s.mode == Mode.HELD -> 0f
-        s.lookFor > 0f && s.lookAt.isSpecified -> ((s.lookAt.x - s.x) / (120f * d)).coerceIn(-1f, 1f)
+        watching -> ((s.lookAt.x - s.x) / (120f * d)).coerceIn(-1f, 1f)
         partner != null && s.arrived -> if (partner.x > s.x) 0.8f else -0.8f
         s.mode == Mode.HOP || s.mode == Mode.MELT -> s.facing
+        fidgetEyes != null -> fidgetEyes.x
         else -> sin(s.blinkIn * 0.9f) * 0.35f
     }
+    val lookTargetY = when {
+        s.mode == Mode.HELD -> 0.5f
+        watching -> ((s.lookAt.y - (s.y - 24f * d)) / (160f * d)).coerceIn(-1f, 1f)
+        fidgetEyes != null -> fidgetEyes.y
+        else -> 0f
+    }
     s.look += (lookTarget - s.look) * (1f - kotlin.math.exp(-dt * 9f))
+    s.lookY += (lookTargetY - s.lookY) * (1f - kotlin.math.exp(-dt * 9f))
 
     when (s.mode) {
         Mode.HELD -> {
@@ -679,6 +889,11 @@ private fun step(
             }
             if (s.y >= landG && s.vy > 0f) {
                 val impact = s.vy
+                if (impact > 1700f * d) {
+                    // Thrown hard: seeing stars for a second.
+                    s.pull(Face.DIZZY, 1.9f)
+                    s.pop(Emote.STARS, 1.9f)
+                }
                 s.y = landG
                 s.perch = landKey
                 s.ground = landG
@@ -750,6 +965,8 @@ private fun step(
                 if (freedom != Freedom.STAY_HOME || s.perch != null) startHops(s, s.x.coerceIn(minX, maxX), d)
             } else if (act != null) {
                 doActivity(s, act, dt, d, minX, maxX, life)
+            } else if (s.petting || s.fidget != null) {
+                // Busy being petted or fidgeting; decide what's next after.
             } else {
                 s.idleLeft -= dt
                 if (s.idleLeft <= 0f) {

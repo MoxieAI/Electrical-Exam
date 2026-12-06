@@ -92,6 +92,15 @@ fun DrawScope.drawSky(sky: SkyAssets, t: Float, p: Palette, tl: Offset) {
     if (p.silk > 0.01f) drawSilk(t, p)
     if (p.gothic > 0.01f) drawGothic(t, p, far)
     if (p.sparkle > 0.01f) drawSparkleDream(t, p, far)
+    // The seasonal worlds.
+    if (p.harvest > 0.01f) drawHarvestSky(t, p, far)
+    if (p.holi > 0.01f) drawHoliSky(t, p, far)
+    if (p.valentine > 0.01f) drawValentineSky(t, p, far)
+    if (p.xmas > 0.01f) drawXmasSky(t, p, far)
+    if (p.diwali > 0.01f) drawDiwaliSky(t, p, far)
+    if (p.hanukkah > 0.01f) drawHanukkahSky(t, p, far)
+    if (p.kwanzaa > 0.01f) drawKwanzaaSky(t, p, far)
+    if (p.lunar > 0.01f) drawLunarSky(t, p, far)
 
     // Mid layer
     val mid = Offset(tl.x * 22.dp.toPx(), tl.y * 22.dp.toPx())
@@ -118,6 +127,12 @@ fun DrawScope.drawSky(sky: SkyAssets, t: Float, p: Palette, tl: Offset) {
     if (p.radar > 0.01f) drawRadar(t, p, mid)
     if (p.shatter > 0.01f) drawShatter(t, p, mid)
     if (p.gothic > 0.01f) drawGothicGround(t, p)
+    if (p.harvest > 0.01f) drawHarvestGround(t, p)
+    if (p.xmas > 0.01f) drawXmasGround(t, p)
+    if (p.diwali > 0.01f) drawDiwaliGround(t, p)
+    if (p.hanukkah > 0.01f) drawHanukkahGround(t, p)
+    if (p.kwanzaa > 0.01f) drawKwanzaaGround(t, p)
+    if (p.lunar > 0.01f) drawLunarGround(t, p)
 
     // Near layer
     val near = Offset(tl.x * 36.dp.toPx(), tl.y * 36.dp.toPx())

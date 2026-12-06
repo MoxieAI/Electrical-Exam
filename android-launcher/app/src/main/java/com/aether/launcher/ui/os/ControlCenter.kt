@@ -1,0 +1,520 @@
+package com.aether.launcher.ui.os
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.aether.launcher.system.BatteryState
+import com.aether.launcher.system.DeviceStatus
+import com.aether.launcher.system.Net
+import com.aether.launcher.system.NowPlaying
+import com.aether.launcher.system.OsControls
+import com.aether.launcher.system.Ringer
+import com.aether.launcher.ui.components.Glyph
+import com.aether.launcher.ui.components.GlyphType
+import com.aether.launcher.ui.motion.LocalAnimTime
+import com.aether.launcher.ui.theme.themed
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import kotlin.math.sin
+
+/** The switches in the control center, in grid order. */
+enum class OsTile(val label: String, val glyph: GlyphType) {
+    WIFI("Wi-Fi", GlyphType.WIFI),
+    INTERNET("Internet", GlyphType.DATA),
+    BLUETOOTH("Bluetooth", GlyphType.BLUETOOTH),
+    AIRPLANE("Airplane", GlyphType.PLANE),
+    TORCH("Torch", GlyphType.TORCH),
+    DND("Do not disturb", GlyphType.MOON),
+    SOUND("Sound", GlyphType.VOLUME),
+    LOCATION("Location", GlyphType.LOCATION),
+    ROTATE("Auto-rotate", GlyphType.ROTATE),
+    SCREENSHOT("Screenshot", GlyphType.SCREENSHOT),
+    LOCK("Lock", GlyphType.LOCK),
+    POWER("Power", GlyphType.POWER),
+}
+
+/** The buttons along the bottom of the control center. */
+enum class OsButton(val label: String, val glyph: GlyphType) {
+    RECENTS("Recents", GlyphType.RECENTS),
+    SYSTEM("System", GlyphType.GRID),
+    HUB("Aether OS", GlyphType.SHIELD),
+    SETTINGS("Settings", GlyphType.GEAR),
+}
+
+/** How a tile reads right now: lit or not, the line under it, and its glyph. */
+data class TileState(val on: Boolean, val detail: String, val glyph: GlyphType)
+
+/** Pure, so tests can check every tile against a status. */
+fun tileState(tile: OsTile, s: DeviceStatus, systemActions: Boolean): TileState = when (tile) {
+    OsTile.WIFI -> TileState(s.net == Net.WIFI, if (s.net == Net.WIFI) "Connected" else "Tap for networks", tile.glyph)
+    OsTile.INTERNET -> TileState(
+        s.net != Net.NONE,
+        when (s.net) {
+            Net.WIFI -> "Wi-Fi"
+            Net.CELL -> "Mobile data"
+            Net.ETHERNET -> "Ethernet"
+            Net.NONE -> "Offline"
+        },
+        tile.glyph,
+    )
+    OsTile.BLUETOOTH -> TileState(s.bluetooth == true, when (s.bluetooth) { true -> "On"; false -> "Off"; null -> "Tap to open" }, tile.glyph)
+    OsTile.AIRPLANE -> TileState(s.airplane, if (s.airplane) "On" else "Off", tile.glyph)
+    OsTile.TORCH -> TileState(s.torch, if (!s.hasTorch) "No torch" else if (s.torch) "On" else "Off", tile.glyph)
+    OsTile.DND -> TileState(s.dnd, if (!s.dndAccess) "Needs access" else if (s.dnd) "On" else "Off", tile.glyph)
+    OsTile.SOUND -> when (s.ringer) {
+        Ringer.RING -> TileState(true, "Ring", GlyphType.VOLUME)
+        Ringer.VIBRATE -> TileState(true, "Vibrate", GlyphType.VIBRATE)
+        Ringer.SILENT -> TileState(false, "Silent", GlyphType.MUTE)
+    }
+    OsTile.LOCATION -> TileState(s.location, if (s.location) "On" else "Off", tile.glyph)
+    OsTile.ROTATE -> TileState(s.autoRotate, if (!s.canWriteSettings) "Needs access" else if (s.autoRotate) "On" else "Locked", tile.glyph)
+    OsTile.SCREENSHOT, OsTile.LOCK, OsTile.POWER -> TileState(false, if (systemActions) "Tap" else "Needs access", tile.glyph)
+}
+
+/**
+ * Aether's control center: pull down on the right half of the home screen. The phone's
+ * switches as tiles, brightness and volume sliders, the song that's playing, and doors to the
+ * app switcher, the system panel and Aether OS. Swipe up or press back to put it away.
+ */
+@Composable
+fun ControlCenter(
+    open: Boolean,
+    status: DeviceStatus,
+    battery: BatteryState,
+    nowPlaying: NowPlaying?,
+    systemActions: Boolean,
+    accent: Color,
+    onTile: (OsTile, Offset) -> Unit,
+    onBrightness: (Float) -> Unit,
+    onBrightnessLocked: () -> Unit,
+    onAutoBrightness: () -> Unit,
+    onVolume: (Float) -> Unit,
+    onMedia: (OsControls.MediaKey) -> Unit,
+    onOpenSong: () -> Unit,
+    onButton: (OsButton) -> Unit,
+    onClose: () -> Unit,
+    clock: String = rememberClockText(),
+) {
+    BackHandler(enabled = open, onBack = onClose)
+    AnimatedVisibility(
+        visible = open,
+        enter = fadeIn(tween(200)) + slideInVertically(spring(dampingRatio = 0.78f, stiffness = 420f)) { -it / 3 },
+        exit = fadeOut(tween(170)) + slideOutVertically(tween(210)) { -it / 3 },
+    ) {
+        val scope = rememberCoroutineScope()
+        val pull = remember { Animatable(0f) }
+        val density = LocalDensity.current
+        val time = LocalAnimTime.current
+        Box(
+            Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.92f), Color.Black.copy(alpha = 0.84f), Color.Black.copy(alpha = 0.78f))))
+                    // The world's accent glowing in from the top right, where the pull came from.
+                    val k = 0.22f + 0.05f * sin(time.value * 0.8f)
+                    drawCircle(
+                        Brush.radialGradient(listOf(accent.copy(alpha = k), Color.Transparent), center = Offset(size.width * 0.85f, 0f), radius = size.width * 0.9f),
+                        radius = size.width * 0.9f, center = Offset(size.width * 0.85f, 0f),
+                    )
+                }
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClose)
+                .draggable(
+                    rememberDraggableState { dy -> scope.launch { pull.snapTo((pull.value + dy).coerceAtMost(0f)) } },
+                    Orientation.Vertical,
+                    onDragStopped = { v ->
+                        if (pull.value < -with(density) { 70.dp.toPx() } || v < -1800f) onClose() else pull.animateTo(0f, spring())
+                    },
+                )
+                .graphicsLayer { translationY = pull.value },
+        ) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .osStatusBarPadding()
+                    .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp),
+            ) {
+                Header(clock, battery, accent) { onButton(OsButton.SETTINGS) }
+                Spacer(Modifier.height(14.dp))
+                TileGrid(status, systemActions, accent, onTile)
+                Spacer(Modifier.height(16.dp))
+                OsSlider(
+                    value = status.brightness,
+                    glyph = GlyphType.SUN,
+                    label = if (status.autoBrightness) "Brightness · auto" else "Brightness",
+                    accent = accent,
+                    locked = !status.canWriteSettings,
+                    lockedHint = "Tap to let Aether set brightness",
+                    onChange = onBrightness,
+                    onLocked = onBrightnessLocked,
+                    trailing = if (status.canWriteSettings) ({ AutoChip(status.autoBrightness, accent, onAutoBrightness) }) else null,
+                )
+                Spacer(Modifier.height(10.dp))
+                OsSlider(
+                    value = status.mediaVolume,
+                    glyph = if (status.mediaVolume < 0.01f) GlyphType.MUTE else GlyphType.VOLUME,
+                    label = "Media volume",
+                    accent = accent,
+                    locked = false,
+                    lockedHint = "",
+                    onChange = onVolume,
+                    onLocked = {},
+                )
+                Spacer(Modifier.height(14.dp))
+                MediaCard(nowPlaying, accent, onMedia, onOpenSong)
+                Spacer(Modifier.height(14.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OsButton.entries.filter { it != OsButton.SETTINGS }.forEach { b ->
+                        BottomButton(b, accent, Modifier.weight(1f)) { onButton(b) }
+                    }
+                }
+                Spacer(Modifier.height(40.dp))
+            }
+            Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 10.dp).size(44.dp, 5.dp).background(Color.White.copy(alpha = 0.4f), CircleShape))
+        }
+    }
+}
+
+@Composable
+private fun Header(clock: String, battery: BatteryState, accent: Color, onSettings: () -> Unit) {
+    val date = remember { LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMMM d")) }
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            BasicText(clock, style = TextStyle(color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Bold, lineHeight = 44.sp).themed, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BasicText(date, style = TextStyle(color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp).themed, maxLines = 1)
+                if (battery.percent >= 0) {
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        Modifier.background(if (battery.charging) Color(0xFF6BFF8A).copy(alpha = 0.22f) else Color.White.copy(alpha = 0.12f), CircleShape)
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        BasicText(
+                            (if (battery.charging) "Charging " else "") + "${battery.percent}%",
+                            style = TextStyle(color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium).themed, maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+        Box(
+            Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.1f)).border(1.dp, accent.copy(alpha = 0.5f), CircleShape)
+                .clickable(onClick = onSettings).semantics { contentDescription = "Aether settings" },
+            contentAlignment = Alignment.Center,
+        ) { Glyph(GlyphType.GEAR, Color.White, Modifier.size(20.dp)) }
+    }
+}
+
+@Composable
+private fun TileGrid(status: DeviceStatus, systemActions: Boolean, accent: Color, onTile: (OsTile, Offset) -> Unit) {
+    val rows = OsTile.entries.chunked(4)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        rows.forEachIndexed { r, row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEachIndexed { c, tile ->
+                    Tile(tile, tileState(tile, status, systemActions), accent, r * 4 + c, Modifier.weight(1f), onTile)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Tile(tile: OsTile, state: TileState, accent: Color, index: Int, modifier: Modifier, onTile: (OsTile, Offset) -> Unit) {
+    val appear = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(index * 22L)
+        appear.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 380f))
+    }
+    val lit by animateFloatAsState(if (state.on) 1f else 0f, spring(stiffness = 300f), label = "lit")
+    var bounds by remember { mutableStateOf(Rect.Zero) }
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val press by animateFloatAsState(if (pressed) 0.88f else 1f, spring(dampingRatio = 0.4f, stiffness = 700f), label = "press")
+    Column(
+        modifier.graphicsLayer {
+            val a = appear.value
+            alpha = a.coerceIn(0f, 1f)
+            translationY = (1f - a) * -18.dp.toPx()
+            scaleX = (0.85f + 0.15f * a) * press
+            scaleY = (0.85f + 0.15f * a) * press
+        },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .onGloballyPositioned { bounds = it.boundsInRoot() }
+                .clip(RoundedCornerShape(22.dp))
+                .drawBehind {
+                    val off = Color.White.copy(alpha = 0.1f)
+                    drawRect(lerp(off, accent.copy(alpha = 0.85f), lit))
+                    if (lit > 0.01f) {
+                        drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f * lit), Color.Transparent), endY = size.height * 0.6f))
+                    }
+                    drawRoundRect(
+                        lerp(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.55f), lit),
+                        cornerRadius = CornerRadius(22.dp.toPx()), style = Stroke(1.dp.toPx()),
+                    )
+                }
+                .clickable(interaction, indication = null, role = Role.Button) { onTile(tile, bounds.center) }
+                .semantics {
+                    contentDescription = tile.label
+                    stateDescription = state.detail
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            // Dark ink on pale accents once lit, so the glyph never vanishes.
+            val ink = if (accentIsLight(accent)) lerp(Color.White, Color(0xFF141414), lit) else Color.White
+            Glyph(state.glyph, ink, Modifier.size(26.dp))
+        }
+        Spacer(Modifier.height(5.dp))
+        BasicText(
+            tile.label, style = TextStyle(color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center).themed,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        BasicText(
+            state.detail, style = TextStyle(color = Color.White.copy(alpha = 0.6f), fontSize = 9.5.sp, textAlign = TextAlign.Center).themed,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** True when white glyphs would vanish on the accent (pale yellows, mints). */
+private fun accentIsLight(c: Color) = 0.2126f * c.red + 0.7152f * c.green + 0.0722f * c.blue > 0.72f
+
+@Composable
+private fun OsSlider(
+    value: Float,
+    glyph: GlyphType,
+    label: String,
+    accent: Color,
+    locked: Boolean,
+    lockedHint: String,
+    onChange: (Float) -> Unit,
+    onLocked: () -> Unit,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    var dragging by remember { mutableStateOf(false) }
+    var local by remember { mutableFloatStateOf(value) }
+    val shown = if (dragging) local else value
+    val fill by animateFloatAsState(shown, if (dragging) spring(stiffness = 10_000f) else spring(stiffness = 300f), label = "fill")
+    var width by remember { mutableFloatStateOf(1f) }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(54.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .onGloballyPositioned { width = it.size.width.toFloat().coerceAtLeast(1f) }
+            .drawBehind {
+                drawRect(Color.White.copy(alpha = 0.1f))
+                if (!locked) {
+                    val w = size.width * fill.coerceIn(0f, 1f)
+                    drawRect(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.55f), accent)), size = Size(w, size.height))
+                    // A bright edge where your finger is.
+                    drawRect(Color.White.copy(alpha = 0.7f), topLeft = Offset((w - 3.dp.toPx()).coerceAtLeast(0f), size.height * 0.25f), size = Size(3.dp.toPx(), size.height * 0.5f))
+                }
+                drawRoundRect(Color.White.copy(alpha = 0.16f), cornerRadius = CornerRadius(20.dp.toPx()), style = Stroke(1.dp.toPx()))
+            }
+            .pointerInput(locked) {
+                detectTapGestures { p ->
+                    if (locked) onLocked() else {
+                        local = (p.x / width).coerceIn(0f, 1f)
+                        onChange(local)
+                    }
+                }
+            }
+            .pointerInput(locked) {
+                if (locked) return@pointerInput
+                detectHorizontalDragGestures(
+                    onDragStart = { p ->
+                        dragging = true
+                        local = (p.x / width).coerceIn(0f, 1f)
+                    },
+                    onDragEnd = { dragging = false },
+                    onDragCancel = { dragging = false },
+                ) { change, _ ->
+                    change.consume()
+                    local = (change.position.x / width).coerceIn(0f, 1f)
+                    onChange(local)
+                }
+            }
+            .semantics { contentDescription = label; stateDescription = if (locked) lockedHint else "${(shown * 100).toInt()}%" },
+    ) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Glyph(glyph, Color.White, Modifier.size(20.dp))
+            Spacer(Modifier.width(12.dp))
+            BasicText(
+                if (locked) lockedHint else label,
+                style = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium).themed,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            )
+            if (!locked) {
+                BasicText("${(shown * 100).toInt()}%", style = TextStyle(color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp).themed, maxLines = 1)
+            }
+            if (trailing != null) {
+                Spacer(Modifier.width(8.dp))
+                trailing()
+            }
+        }
+    }
+}
+
+@Composable
+private fun AutoChip(on: Boolean, accent: Color, onClick: () -> Unit) {
+    Box(
+        Modifier.clip(CircleShape).background(if (on) Color.White else Color.Black.copy(alpha = 0.35f))
+            .border(1.dp, if (on) accent else Color.White.copy(alpha = 0.4f), CircleShape)
+            .clickable(onClick = onClick).padding(horizontal = 9.dp, vertical = 3.dp),
+    ) { BasicText("Auto", style = TextStyle(color = if (on) Color.Black else Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold).themed) }
+}
+
+@Composable
+private fun MediaCard(song: NowPlaying?, accent: Color, onMedia: (OsControls.MediaKey) -> Unit, onOpen: () -> Unit) {
+    val time = LocalAnimTime.current
+    val tint = song?.color ?: accent
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(Brush.horizontalGradient(listOf(tint.copy(alpha = 0.38f), Color.White.copy(alpha = 0.08f))))
+            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(22.dp))
+            .clickable(enabled = song != null, onClick = onOpen)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // A record spinning while the song plays.
+        Canvas(Modifier.size(46.dp)) {
+            val r = size.minDimension / 2f
+            drawCircle(Color(0xFF111114), r)
+            for (i in 1..3) drawCircle(Color.White.copy(alpha = 0.08f), r * (0.45f + i * 0.15f), style = Stroke(1f))
+            drawCircle(tint, r * 0.36f)
+            val spin = if (song?.playing == true) time.value * 3f else 0f
+            val gx = center.x + kotlin.math.cos(spin) * r * 0.62f
+            val gy = center.y + sin(spin) * r * 0.62f
+            drawCircle(Color.White.copy(alpha = 0.35f), r * 0.08f, center = Offset(gx, gy))
+            drawCircle(Color(0xFF111114), r * 0.07f)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            BasicText(
+                song?.title ?: "Nothing playing",
+                style = TextStyle(color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold).themed,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            BasicText(
+                song?.artist ?: if (song == null) "Play resumes your last app" else "",
+                style = TextStyle(color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp).themed,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        MediaButton(GlyphType.PREV, "Previous") { onMedia(OsControls.MediaKey.PREVIOUS) }
+        MediaButton(if (song?.playing == true) GlyphType.PAUSE else GlyphType.PLAY, if (song?.playing == true) "Pause" else "Play", big = true) {
+            onMedia(OsControls.MediaKey.PLAY_PAUSE)
+        }
+        MediaButton(GlyphType.NEXT, "Next") { onMedia(OsControls.MediaKey.NEXT) }
+    }
+}
+
+@Composable
+private fun MediaButton(glyph: GlyphType, label: String, big: Boolean = false, onClick: () -> Unit) {
+    Box(
+        Modifier.size(if (big) 42.dp else 36.dp).clip(CircleShape)
+            .background(if (big) Color.White.copy(alpha = 0.16f) else Color.Transparent)
+            .clickable(onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Glyph(glyph, Color.White, Modifier.size(if (big) 20.dp else 16.dp)) }
+}
+
+@Composable
+private fun BottomButton(b: OsButton, accent: Color, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.White.copy(alpha = 0.08f))
+            .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp)
+            .semantics { contentDescription = b.label },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Glyph(b.glyph, Color.White, Modifier.size(20.dp))
+        Spacer(Modifier.height(4.dp))
+        BasicText(b.label, style = TextStyle(color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium).themed, maxLines = 1)
+    }
+}

@@ -11,4 +11,7 @@
     <string name="widget_lava_name">Aether lava lamp</string>
     <string name="widget_lava_description">A lava lamp that fills with your battery.</string>
     <string name="import_name">Open in Aether</string>
+    <string name="access_name">Aether system actions</string>
+    <string name="access_summary">Lock, screenshot, power menu and recents for Aether OS.</string>
+    <string name="access_description">Lets Aether press the system buttons you ask it to from its control center and gestures: lock the screen (double-tap the home screen), take a screenshot, open the power menu and the system\'s recent apps. It doesn\'t read the screen, see what you type or watch other apps. Turn it off here any time.</string>
 </resources>

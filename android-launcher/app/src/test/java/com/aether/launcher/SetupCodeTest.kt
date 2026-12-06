@@ -18,6 +18,8 @@ import com.aether.launcher.data.TrailFx
 import com.aether.launcher.data.PageFx
 import com.aether.launcher.data.CardSkin
 import com.aether.launcher.data.SetupCode
+import com.aether.launcher.data.GoogleFonts
+import com.aether.launcher.data.Faces
 import com.aether.launcher.data.TextFont
 import com.aether.launcher.data.ThemeMode
 import com.aether.launcher.data.TouchFx
@@ -174,7 +176,7 @@ class SetupCodeTest {
     @Test
     fun worldsMoveInTheirBuddyAndSwipeEffects() {
         val worlds = Preset.entries.filter { it.isWorld }
-        assertEquals(9, worlds.size)
+        assertEquals(17, worlds.size)
         for (w in worlds) {
             val s = w.applyTo(LauncherSettings())
             assertEquals(w.buddy, s.buddySpecies)
@@ -182,10 +184,41 @@ class SetupCodeTest {
             assertEquals(w.trail, s.trailFx)
             assertEquals(w.page, s.pageFx)
             assertEquals(w.screenFx2, s.screenFx2)
+            assertEquals(w.face, s.clockFace)
+            assertTrue(w.matches(s))
             assertEquals(s, SetupCode.decode(SetupCode.encode(s)))
         }
-        // Each world turns pages its own way.
-        assertEquals(worlds.size, worlds.map { it.page }.toSet().size)
+        // The nine original worlds each turn pages their own way.
+        val firstNine = worlds.filter { it.season == null }
+        assertEquals(9, firstNine.size)
+        assertEquals(9, firstNine.map { it.page }.toSet().size)
+        // Each seasonal world brings its own sky, taps, trail and clock face.
+        val seasonal = worlds.filter { it.season != null }
+        assertEquals(com.aether.launcher.data.Season.entries.toSet(), seasonal.map { it.season }.toSet())
+        for (field in listOf<(Preset) -> Any?>({ it.theme }, { it.touchFx }, { it.trail }, { it.face })) {
+            assertEquals(seasonal.size, seasonal.map(field).toSet().size)
+        }
+    }
+
+    @Test
+    fun fifthVersionCodesStillWork() {
+        val old = LauncherSettings(
+            theme = ThemeMode.GOTHIC, touchFx = TouchFx.BAT_SWARM, trailFx = TrailFx.BATS, pageFx = PageFx.ROTATE,
+            screenFx2 = ScreenFx.FILM_GRAIN, cardSkin = CardSkin.GOTHIC, overlayFront = true,
+        )
+        assertEquals(old, SetupCode.decode(SetupCode.encodeV5(old)))
+    }
+
+    @Test
+    fun libraryFontsTravelInCodes() {
+        GoogleFonts.load(java.io.File("src/main/assets/fonts/google_families.txt").readText())
+        val s = LauncherSettings(clockFace = "Nosifer", textFace = "Mountains of Christmas")
+        assertEquals(s, SetupCode.decode(SetupCode.encode(s)))
+        // A font you imported lives on your phone only, so it doesn't travel.
+        val mine = LauncherSettings(clockFace = Faces.FILE + "MyFont.ttf")
+        assertEquals("", SetupCode.decode(SetupCode.encode(mine))!!.clockFace)
+        // Every Google family fits in the 12-bit face field.
+        assertTrue(GoogleFonts.families.size < 4095)
     }
 
     @Test
