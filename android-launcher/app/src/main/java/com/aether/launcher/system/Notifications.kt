@@ -89,12 +89,17 @@ object NotificationCounts {
 
     /** Opens the system screen where the user lets Aether see notification counts. */
     fun openAccessSettings(context: Context) {
-        val component = ComponentName(context, NotificationListener::class.java).flattenToString()
-        val detail = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
-            .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, component)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Android 11+ can open Aether's own switch directly; older versions (or a phone without
+        // that screen) get the list of apps with notification access.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val component = ComponentName(context, NotificationListener::class.java).flattenToString()
+            val detail = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, component)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (runCatching { context.startActivity(detail) }.isSuccess) return
+        }
         val list = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (runCatching { context.startActivity(detail) }.isFailure) runCatching { context.startActivity(list) }
+        runCatching { context.startActivity(list) }
     }
 }
 

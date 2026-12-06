@@ -26,6 +26,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -146,7 +147,7 @@ fun ChromeKeyboard(state: KeyboardState, actions: KeyActions, modifier: Modifier
     // Keys report positions in root coordinates; the effects layer draws in the keyboard's.
     val origin = remember { floatArrayOf(0f, 0f) }
     val typed = remember { StringBuilder() }
-    var lastShiftTap by remember { mutableStateOf(0L) }
+    var lastShiftTap by remember { mutableLongStateOf(0L) }
     val accent = material.rim ?: material.light
 
     fun press(at: Offset) {
@@ -269,7 +270,7 @@ fun ChromeKeyboard(state: KeyboardState, actions: KeyActions, modifier: Modifier
 private class SpaceBuddy {
     var hops by mutableIntStateOf(0)
     var lookAt by mutableFloatStateOf(0f)
-    var happyUntil by mutableStateOf(0L)
+    var happyUntil by mutableLongStateOf(0L)
 
     /** Where the buddy sits, in keyboard coordinates, for bursts it sets off. */
     var x = 0f

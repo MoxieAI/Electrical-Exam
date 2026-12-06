@@ -9,6 +9,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -106,7 +107,7 @@ class BuddyLife internal constructor(
     internal var moment by mutableStateOf<ActiveMoment?>(null)
     var houseOpen by mutableStateOf(false)
     /** How long you were away last time, in minutes (Shroom grows with it). */
-    var awayMinutes by mutableStateOf(0)
+    var awayMinutes by mutableIntStateOf(0)
         private set
     internal var houseFor = 0
     private val _events = MutableSharedFlow<LifeEvent>(extraBufferCapacity = 16)

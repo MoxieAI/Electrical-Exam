@@ -45,7 +45,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -57,6 +56,7 @@ import com.aether.launcher.data.Growth
 import com.aether.launcher.data.Need
 import com.aether.launcher.data.Personality
 import com.aether.launcher.ui.components.Pressable
+import com.aether.launcher.ui.theme.windowSizeDp
 
 private val Title = TextStyle(color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
 private val Section = TextStyle(color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp)
@@ -89,7 +89,7 @@ fun BuddyHouse(
     if (!open && !visible) return
     BackHandler(enabled = open) { onDismiss() }
     val j = life.journal
-    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.82f).dp
+    val maxHeight = windowSizeDp().height * 0.82f
 
     Box(
         Modifier

@@ -135,6 +135,20 @@ full color.
 
 ## What's in it
 
+### 0.7.1: a clean bill of health
+
+No new features: a full check of the code with Android Lint, the analyzer that catches calls
+an older Android doesn't have, and every issue it found is fixed (it reports 0 errors). The
+haptics check the Android version where they use Android 11 features, a buddy command's buzz
+falls back on Android 8 to 10, sheets size themselves from the window instead of the screen,
+and reading a share code from a very long, thin picture no longer asks Android for an
+image 0 pixels wide.
+A touch the phone takes away mid-gesture (a navigation swipe, a call coming in) no longer
+counts as letting go: the buddy doesn't hop as if tapped, isn't thrown, isn't given the
+command under your finger, and one you were carrying just drops back down.
+The release build also refuses to package an APK signed with a different key from the one
+on your phone (see [If an update says "App not installed"](#if-an-update-says-app-not-installed)).
+
 ### New in 0.7: buddy commands, the pull-down from before, and no more crashes
 
 **Tell your buddy what to do.** Hold your buddy still for a moment and a ring of commands
@@ -679,6 +693,22 @@ settings**, then try again.
 The minimum version is Android 8.0 (API 26). Glyph extraction works best on Android 13+,
 where apps ship monochrome icons.
 
+### If an update says "App not installed"
+
+A phone installs a new Aether over the old one only if both are signed with the same key
+and the new one has a higher version number. Every build so far uses one key, and the
+release build checks for it (`checkReleaseKey` in `app/build.gradle.kts`), so a release
+signed with any other key fails to build instead of failing on the phone. If an update
+still won't go on:
+1. Restart the phone and open the new APK again. An install that got stuck on an earlier
+   try can block the next one.
+2. If Play Protect warns about the app, tap **More details**, then **Install anyway**.
+3. Make sure there's some free storage: an update briefly needs a few times its own size.
+4. If none of that works: save your look first (settings → share code, the `DRIP-` code),
+   then Settings → Apps → Aether → **Uninstall**, and open the new APK. A fresh install
+   skips the update checks, but starts Aether's settings over; paste the code to get your
+   look back.
+
 ## Screenshot tests
 
 ```bash
@@ -779,6 +809,7 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | `ui/buddy/Orders.kt` | Buddy commands, tricks and the command ring |
 | `system/CrashLog.kt`, `ui/os/CrashNotice.kt` | Keeping the last crash and the card that shows it |
 | `ui/theme/Safe.kt` | Colors, gradients, rounding and ranges that never throw |
+| `ui/theme/Window.kt` | The window's size in dp, for sheets that fit any screen |
 | `system/PhoneEvents.kt` | Charger, battery, unlock, airplane, headphones, shake |
 | `system/NowPlaying.kt` | The song playing and its album color |
 | `ui/keyboard/ChromeKeyboard.kt`, `system/ChromeKeysService.kt` | Chrome Keys |

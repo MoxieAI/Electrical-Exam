@@ -1,6 +1,7 @@
 package com.aether.launcher.system
 
 import android.accessibilityservice.AccessibilityService
+import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Context
 import android.os.Build
@@ -50,7 +51,11 @@ class AetherAccessService : AccessibilityService() {
     }
 }
 
-/** The system buttons Aether can press once its accessibility service is on. */
+/**
+ * The system buttons Aether can press once its accessibility service is on. Each one carries
+ * the Android version it needs ([minSdk]), checked before it is pressed.
+ */
+@SuppressLint("InlinedApi")
 enum class SystemAction(val label: String, val global: Int, val minSdk: Int) {
     LOCK("Lock screen", AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN, 28),
     SCREENSHOT("Screenshot", AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT, 28),

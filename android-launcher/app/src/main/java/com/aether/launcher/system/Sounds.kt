@@ -8,6 +8,7 @@ import android.media.SoundPool
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import androidx.core.content.edit
 import com.aether.launcher.data.BuddyVoice
 import com.aether.launcher.data.ClickPack
 import java.io.File
@@ -98,13 +99,13 @@ class SoundBoard(context: Context) {
         val size = app.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
         if (size > 1_500_000L) return "That sound is too long. Pick a short clip (under a few seconds)"
         app.contentResolver.openInputStream(uri)?.use { input -> customTap.outputStream().use { input.copyTo(it) } } ?: return "Couldn't read that file"
-        prefs.edit().putBoolean("custom_on", true).apply()
+        prefs.edit { putBoolean("custom_on", true) }
         pool?.let { p -> io.execute { ids["custom"] = p.load(customTap.path, 1) } }
         null
     }.getOrElse { "Couldn't use that sound" }
 
     fun clearCustomTap() {
-        prefs.edit().putBoolean("custom_on", false).apply()
+        prefs.edit { putBoolean("custom_on", false) }
         customTap.delete()
         ids.remove("custom")?.let { pool?.unload(it) }
     }

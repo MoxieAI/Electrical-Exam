@@ -1377,6 +1377,47 @@ class LauncherScreenshotTest {
     }
 
     /**
+     * The system can take a touch away mid-gesture (a navigation swipe, a call coming in). That
+     * is no tap and no throw: the buddy doesn't hop, one you were carrying just drops back down
+     * instead of hanging in the air, and it still listens afterwards.
+     */
+    @Test
+    fun aCancelledTouchLetsGoOfTheBuddy() = atHour(14f) {
+        // Asleep, so it stays put on its own and any hop below is the touch's doing.
+        show(LauncherSettings(quietHours = false, freedom = com.aether.launcher.data.Freedom.ASLEEP))
+        advance(2500)
+        val buddy = compose.onNodeWithContentDescription("your buddy", substring = true)
+        val px = compose.density.density
+        fun bottom() = buddy.fetchSemanticsNode().boundsInRoot.bottom
+        // A press taken away is not a tap, so no hop (a tap sends it about 90 dp up by now).
+        val standing = bottom()
+        buddy.performTouchInput { down(center) }
+        advance(100)
+        buddy.performTouchInput { cancel() }
+        advance(150)
+        org.junit.Assert.assertTrue("hopped from $standing to ${bottom()}", standing - bottom() < 40f * px)
+        advance(400)
+        // Picked up and carried 60 dp up (too low for any shelf to catch it on the way down).
+        buddy.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, -60f * px), delayMillis = 100)
+        }
+        advance(150)
+        val carried = bottom()
+        buddy.performTouchInput { cancel() }
+        advance(700)
+        org.junit.Assert.assertTrue("still hanging at $carried, now ${bottom()}", bottom() - carried > 40f * px)
+        // And it still takes commands.
+        buddy.performTouchInput { down(center) }
+        advance(700)
+        buddy.performTouchInput { up() }
+        advance(300)
+        compose.onNodeWithContentDescription("Sit command").performClick()
+        advance(300)
+        compose.onAllNodesWithContentDescription("Sit command").assertCountEquals(0)
+    }
+
+    /**
      * Every look, every menu: each preset opens the drawer, settings, the notification center,
      * the control center and the buddy's command ring, frames ticking the whole time. Any
      * throw is a crash on a real phone.

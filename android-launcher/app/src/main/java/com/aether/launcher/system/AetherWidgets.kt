@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.os.BatteryManager
 import android.widget.RemoteViews
 import androidx.compose.ui.graphics.Color
+import androidx.core.graphics.createBitmap
 import com.aether.launcher.MainActivity
 import com.aether.launcher.R
 import com.aether.launcher.data.Growth
@@ -77,7 +78,7 @@ class BuddyWidget : AppWidgetProvider() {
             val m = IconLook.from(s).material ?: Materials.LiquidChrome
             AetherWidgets.push(context, mgr, ids) { w, h ->
                 val k = w / 160f
-                Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { bmp ->
+                createBitmap(w, h).also { bmp ->
                     OffScreen.draw(bmp, k) {
                         widgetCard(p)
                         val dd = density
@@ -107,7 +108,7 @@ class LavaWidget : AppWidgetProvider() {
             val p = paletteFor(Prefs(context).loadSettings().theme, currentHour())
             AetherWidgets.push(context, mgr, ids) { w, h ->
                 val k = w / 160f
-                Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { bmp ->
+                createBitmap(w, h).also { bmp ->
                     OffScreen.draw(bmp, k) {
                         widgetCard(p)
                         val dd = density

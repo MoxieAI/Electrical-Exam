@@ -1,5 +1,6 @@
 package com.aether.launcher.ui.buddy
 
+import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
@@ -319,7 +320,10 @@ internal fun DripBuddy(
 
     /** A command from the ring: the house opens, anything else the buddy does. */
     fun give(order: Order) {
-        view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+        // CONFIRM is Android 11+; before that, a key tap.
+        view.performHapticFeedback(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY,
+        )
         if (order == Order.HOUSE) {
             currentHouse()
         } else {
@@ -515,135 +519,154 @@ internal fun DripBuddy(
                             state.ring = anchor
                             view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         }
-                        while (true) {
-                            // A finger held perfectly still may send nothing at all, so the hold is timed
-                            // too, not only noticed on the next move.
-                            val waiting = !held && !lifted && !petting && still()
-                            val left = 450L - (SystemClock.uptimeMillis() - pressedAt)
-                            val event = if (waiting && left > 0L) withTimeoutOrNull(left + 10L) { awaitPointerEvent() } else awaitPointerEvent()
-                            if (event == null) {
-                                if (still()) lift()
-                                continue
-                            }
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            val delta = change.positionChange()
-                            change.consume()
-                            travelled += delta
-                            tracker.addPosition(change.uptimeMillis, travelled)
-                            swingMin = minOf(swingMin, travelled.x)
-                            swingMax = maxOf(swingMax, travelled.x)
-                            if (!held && !lifted && !petting && still() && change.uptimeMillis - down.uptimeMillis > 450L) lift()
-                            if (lifted) {
-                                // Sliding onto a command picks it; let go to give it.
-                                val pick = ringPickAt(origin + change.position, spots, d)
-                                if (pick != state.ringPick) {
-                                    state.ringPick = pick
-                                    if (pick >= 0) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        try {
+                            while (true) {
+                                // A finger held perfectly still may send nothing at all, so the hold is timed
+                                // too, not only noticed on the next move.
+                                val waiting = !held && !lifted && !petting && still()
+                                val left = 450L - (SystemClock.uptimeMillis() - pressedAt)
+                                val event = if (waiting && left > 0L) withTimeoutOrNull(left + 10L) { awaitPointerEvent() } else awaitPointerEvent()
+                                if (event == null) {
+                                    if (still()) lift()
+                                    continue
+                                }
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed && change.isConsumed) {
+                                    // The system took the touch away (a navigation swipe, a call coming in):
+                                    // Compose ends it with a release that is already consumed. That's no tap,
+                                    // throw or command, so nothing is given; the ring closes and it's let go.
+                                    if (lifted) state.ring = null
+                                    break
+                                }
+                                val delta = change.positionChange()
+                                change.consume()
+                                travelled += delta
+                                tracker.addPosition(change.uptimeMillis, travelled)
+                                swingMin = minOf(swingMin, travelled.x)
+                                swingMax = maxOf(swingMax, travelled.x)
+                                if (!held && !lifted && !petting && still() && change.uptimeMillis - down.uptimeMillis > 450L) lift()
+                                if (lifted) {
+                                    // Sliding onto a command picks it; let go to give it.
+                                    val pick = ringPickAt(origin + change.position, spots, d)
+                                    if (pick != state.ringPick) {
+                                        state.ringPick = pick
+                                        if (pick >= 0) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                    }
+                                    if (!change.pressed) {
+                                        state.grabbed = false
+                                        state.mode = Mode.AIR
+                                        state.vx = 0f
+                                        state.vy = 0f
+                                        val pick2 = state.ringPick
+                                        state.ringPick = -1
+                                        if (pick2 >= 0) {
+                                            state.ring = null
+                                            give(RingOrders[pick2])
+                                        } else if (travelled.getDistance() > 40f * d) {
+                                            // Let go somewhere else: never mind.
+                                            state.ring = null
+                                        }
+                                        // Let go in place: the ring stays up for a tap.
+                                        break
+                                    }
+                                    continue
+                                }
+                                // Sideways and short so far: maybe the start of a pet. A rub swings back and forth
+                                // around where the finger landed, so it can stay inside the touch slop the whole time.
+                                val rubbing = abs(travelled.x) < rubMax && abs(travelled.y) < 28f * d &&
+                                    (travelled.getDistance() <= slop || abs(travelled.x) > abs(travelled.y) * 1.3f)
+                                if (!held && !petting && !lifted && rubbing) {
+                                    val dir = if (abs(delta.x) > 0.5f) sign(delta.x) else 0f
+                                    if (dir != 0f && dir != rubDir) {
+                                        // Where the finger turned around, and how far it went since the last turn.
+                                        val turn = travelled.x - delta.x
+                                        if (rubDir != 0f && abs(turn - rubFrom) > 6f * d) {
+                                            petting = true
+                                            state.stopActivity()
+                                            state.petting = true
+                                            state.fidget = null
+                                            state.pets = 0
+                                            state.petStroke()
+                                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                        }
+                                        rubDir = dir
+                                        rubFrom = turn
+                                    }
+                                } else if (petting) {
+                                    val dir = if (abs(delta.x) > 0.5f) sign(delta.x) else 0f
+                                    state.petLean = (travelled.x / (40f * d)).coerceIn(-1f, 1f)
+                                    val turn = travelled.x - delta.x
+                                    if (dir != 0f && dir != rubDir && abs(turn - rubFrom) > 10f * d) {
+                                        rubDir = dir
+                                        rubFrom = turn
+                                        strokes++
+                                        state.petStroke()
+                                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                        if (strokes % 3 == 0) life?.petted(index)
+                                    }
+                                } else if (!held && travelled.getDistance() > slop) {
+                                    // Moved: picked up.
+                                    held = true
+                                    state.pull(Face.SURPRISED, 0.6f)
+                                    state.stopActivity()
+                                    state.mode = Mode.HELD
+                                    state.grabbed = true
+                                    state.perch = null
+                                    state.melt = 0f
+                                    state.awake = 10f
+                                    if (!lifted) {
+                                        state.squashV -= 5f
+                                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                    }
+                                }
+                                if (held) {
+                                    state.x += delta.x
+                                    state.y += delta.y
+                                    state.vx = 0f
+                                    state.vy = 0f
+                                    if (abs(delta.x) > 0.5f) state.facing = sign(delta.x)
                                 }
                                 if (!change.pressed) {
                                     state.grabbed = false
-                                    state.mode = Mode.AIR
-                                    state.vx = 0f
-                                    state.vy = 0f
-                                    val pick2 = state.ringPick
-                                    state.ringPick = -1
-                                    if (pick2 >= 0) {
-                                        state.ring = null
-                                        give(RingOrders[pick2])
-                                    } else if (travelled.getDistance() > 40f * d) {
-                                        // Let go somewhere else: never mind.
-                                        state.ring = null
+                                    if (petting) {
+                                        state.petting = false
+                                        state.petLean = 0f
+                                        state.happy = 1.2f
+                                        if (state.pets >= 4) {
+                                            state.pop(Emote.HEARTS, 1.8f)
+                                            state.say = listOf("purr~", "hehe~", "more pets pls", "best human")[state.random.nextInt(4)]
+                                            state.sayLeft = 1.8f
+                                        }
+                                    } else if (held) {
+                                        val v = tracker.calculateVelocity()
+                                        val max = 5200f * d
+                                        state.vx = v.x.coerceIn(-max, max)
+                                        state.vy = v.y.coerceIn(-max, max)
+                                        state.mode = Mode.AIR
+                                        state.spinV = state.vx * 0.12f / d
+                                        if (hypot(state.vx, state.vy) > 2600f * d) state.pop(Emote.SWEAT, 1.2f)
+                                    } else {
+                                        tap(state, d, (down.position.y / hitH).coerceIn(0f, 1f))
+                                        life?.tapped(index)
+                                        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                                     }
-                                    // Let go in place: the ring stays up for a tap.
                                     break
                                 }
-                                continue
                             }
-                            // Sideways and short so far: maybe the start of a pet. A rub swings back and forth
-                            // around where the finger landed, so it can stay inside the touch slop the whole time.
-                            val rubbing = abs(travelled.x) < rubMax && abs(travelled.y) < 28f * d &&
-                                (travelled.getDistance() <= slop || abs(travelled.x) > abs(travelled.y) * 1.3f)
-                            if (!held && !petting && !lifted && rubbing) {
-                                val dir = if (abs(delta.x) > 0.5f) sign(delta.x) else 0f
-                                if (dir != 0f && dir != rubDir) {
-                                    // Where the finger turned around, and how far it went since the last turn.
-                                    val turn = travelled.x - delta.x
-                                    if (rubDir != 0f && abs(turn - rubFrom) > 6f * d) {
-                                        petting = true
-                                        state.stopActivity()
-                                        state.petting = true
-                                        state.fidget = null
-                                        state.pets = 0
-                                        state.petStroke()
-                                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                                    }
-                                    rubDir = dir
-                                    rubFrom = turn
-                                }
-                            } else if (petting) {
-                                val dir = if (abs(delta.x) > 0.5f) sign(delta.x) else 0f
-                                state.petLean = (travelled.x / (40f * d)).coerceIn(-1f, 1f)
-                                val turn = travelled.x - delta.x
-                                if (dir != 0f && dir != rubDir && abs(turn - rubFrom) > 10f * d) {
-                                    rubDir = dir
-                                    rubFrom = turn
-                                    strokes++
-                                    state.petStroke()
-                                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                                    if (strokes % 3 == 0) life?.petted(index)
-                                }
-                            } else if (!held && travelled.getDistance() > slop) {
-                                // Moved: picked up.
-                                held = true
-                                state.pull(Face.SURPRISED, 0.6f)
-                                state.stopActivity()
-                                state.mode = Mode.HELD
-                                state.grabbed = true
-                                state.perch = null
-                                state.melt = 0f
-                                state.awake = 10f
-                                if (!lifted) {
-                                    state.squashV -= 5f
-                                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                                }
-                            }
-                            if (held) {
-                                state.x += delta.x
-                                state.y += delta.y
+                        } finally {
+                            // However the touch ended (let go, taken away by the system, or the handler
+                            // reset mid-touch), let go: a buddy is never left hanging in the air, and a
+                            // command it was given still starts once it lands.
+                            state.grabbed = false
+                            state.petting = false
+                            state.petLean = 0f
+                            state.ringPick = -1
+                            if (state.mode == Mode.HELD) {
+                                state.mode = Mode.AIR
                                 state.vx = 0f
                                 state.vy = 0f
-                                if (abs(delta.x) > 0.5f) state.facing = sign(delta.x)
-                            }
-                            if (!change.pressed) {
-                                state.grabbed = false
-                                if (petting) {
-                                    state.petting = false
-                                    state.petLean = 0f
-                                    state.happy = 1.2f
-                                    if (state.pets >= 4) {
-                                        state.pop(Emote.HEARTS, 1.8f)
-                                        state.say = listOf("purr~", "hehe~", "more pets pls", "best human")[state.random.nextInt(4)]
-                                        state.sayLeft = 1.8f
-                                    }
-                                } else if (held) {
-                                    val v = tracker.calculateVelocity()
-                                    val max = 5200f * d
-                                    state.vx = v.x.coerceIn(-max, max)
-                                    state.vy = v.y.coerceIn(-max, max)
-                                    state.mode = Mode.AIR
-                                    state.spinV = state.vx * 0.12f / d
-                                    if (hypot(state.vx, state.vy) > 2600f * d) state.pop(Emote.SWEAT, 1.2f)
-                                } else {
-                                    tap(state, d, (down.position.y / hitH).coerceIn(0f, 1f))
-                                    life?.tapped(index)
-                                    view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                                }
-                                break
                             }
                         }
-                        // However the touch ended (even cancelled), let go.
-                        state.grabbed = false
-                        state.petting = false
                     }
                 },
         )

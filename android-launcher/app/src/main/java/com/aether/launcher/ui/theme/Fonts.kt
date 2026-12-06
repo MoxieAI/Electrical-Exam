@@ -34,7 +34,7 @@ private val TextWeights = listOf(FontWeight.Normal, FontWeight.Medium, FontWeigh
 val GoogleFontsProvider = GoogleFont.Provider(
     providerAuthority = "com.google.android.gms.fonts",
     providerPackage = "com.google.android.gms",
-    certificates = R.array.com_google_android_gms_fonts_certs,
+    certificates = R.array.aether_font_certs,
 )
 
 /** Where imported font files are kept. */

@@ -5,6 +5,10 @@ Each one is rated by how hard it is to build on top of this code.
 
 ## Status: what's built (version 0.7)
 
+0.7.1: Android Lint at 0 errors (API-level guards, window-based sizes), a touch the system
+cancels no longer acts on the buddy, and a release check that the APK is signed with the key
+the phone already trusts.
+
 New in 0.7, control and calm:
 - **Done:**
   - Buddy commands from a ring that fans out when you hold your buddy: sit, dance, a

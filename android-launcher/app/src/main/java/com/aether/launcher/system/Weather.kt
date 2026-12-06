@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import com.aether.launcher.data.Sky
 import com.aether.launcher.data.WeatherCodes
 import com.aether.launcher.data.WeatherNow
@@ -30,7 +31,7 @@ class WeatherRepo(context: Context) {
     var city: String
         get() = prefs.getString("city", "").orEmpty()
         set(v) {
-            prefs.edit().putString("city", v.trim()).remove("geo").remove("fetched").apply()
+            prefs.edit { putString("city", v.trim()).remove("geo").remove("fetched") }
         }
 
     fun cached(): WeatherNow? {
@@ -41,10 +42,10 @@ class WeatherRepo(context: Context) {
         )
     }
 
-    private fun store(w: WeatherNow) = prefs.edit()
-        .putString("sky", w.sky.name).putFloat("temp", w.tempC).putBoolean("day", w.isDay)
-        .putLong("sunrise", w.sunrise).putLong("sunset", w.sunset).putString("place", w.place).putLong("fetched", w.fetchedAt)
-        .apply()
+    private fun store(w: WeatherNow) = prefs.edit {
+        putString("sky", w.sky.name).putFloat("temp", w.tempC).putBoolean("day", w.isDay)
+        putLong("sunrise", w.sunrise).putLong("sunset", w.sunset).putString("place", w.place).putLong("fetched", w.fetchedAt)
+    }
 
     fun hasLocationPermission() = ContextCompat.checkSelfPermission(app, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
@@ -87,7 +88,7 @@ class WeatherRepo(context: Context) {
                 } else {
                     val json = get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name=" + URLEncoder.encode(city, "UTF-8"))
                     val found = WeatherCodes.parsePlace(json) ?: return@runCatching cached
-                    prefs.edit().putString("geo", "${found.first}|${found.second}|${found.third}").apply()
+                    prefs.edit { putString("geo", "${found.first}|${found.second}|${found.third}") }
                     found
                 }
             } else {

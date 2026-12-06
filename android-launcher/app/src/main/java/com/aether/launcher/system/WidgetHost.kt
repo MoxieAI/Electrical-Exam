@@ -1,5 +1,6 @@
 package com.aether.launcher.system
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetHostView
@@ -9,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.compose.runtime.mutableStateListOf
+import androidx.core.content.edit
 
 /**
  * Hosts other apps' home-screen widgets on Aether's first page. Adding one follows Android's
@@ -121,13 +123,15 @@ class WidgetHost private constructor(context: Context) {
 
     private fun load(): List<Int> = prefs.getString(KEY, "").orEmpty().split(',').mapNotNull { it.toIntOrNull() }
 
-    private fun save() = prefs.edit().putString(KEY, ids.joinToString(",")).apply()
+    private fun save() = prefs.edit { putString(KEY, ids.joinToString(",")) }
 
     companion object {
         const val HOST_ID = 0x4E7
         const val REQUEST_CONFIGURE = 0x4E8
         private const val KEY = "ids"
 
+        // Holds only the application context (see [app]), which lives as long as the process: no leak.
+        @SuppressLint("StaticFieldLeak")
         @Volatile private var instance: WidgetHost? = null
 
         fun get(context: Context): WidgetHost = instance ?: synchronized(this) {

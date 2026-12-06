@@ -62,7 +62,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -122,6 +121,7 @@ import com.aether.launcher.ui.theme.currentHour
 import com.aether.launcher.ui.theme.materialFor
 import com.aether.launcher.ui.theme.paletteFor
 import com.aether.launcher.ui.theme.textFamily
+import com.aether.launcher.ui.theme.windowSizeDp
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import com.aether.launcher.ui.theme.clampTo
@@ -180,7 +180,7 @@ fun SettingsSheet(
     if (!open && !visible) return
     BackHandler(enabled = open) { onDismiss() }
 
-    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.8f).dp
+    val maxHeight = windowSizeDp().height * 0.8f
     val hour = remember { currentHour() }
     var library by remember { mutableStateOf<LibraryTarget?>(null) }
 

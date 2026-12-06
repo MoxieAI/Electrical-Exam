@@ -1,5 +1,6 @@
 package com.aether.launcher.system
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
 import android.os.VibrationAttributes
@@ -57,6 +58,8 @@ class Haptics(context: Context) {
         }
     }
 
+    // Only primitive ids (plain numbers) are read here; effectOf() checks for Android 11 before using them.
+    @SuppressLint("InlinedApi")
     private fun composed(v: Vibrator, style: TouchFx, crit: Boolean): VibrationEffect? {
         val tick = Composition.PRIMITIVE_TICK
         val click = Composition.PRIMITIVE_CLICK
@@ -109,12 +112,11 @@ class Haptics(context: Context) {
                 TouchFx.NONE -> return null
             }
         }
-        if (!v.areAllPrimitivesSupported(*steps.map { it.first }.distinct().toIntArray())) return null
-        val c = VibrationEffect.startComposition()
-        steps.forEach { (p, s, delay) -> c.addPrimitive(p, s, delay) }
-        return c.compose()
+        return effectOf(v, steps)
     }
 
+    // Only primitive ids (plain numbers) are read here; effectOf() checks for Android 11 before using them.
+    @SuppressLint("InlinedApi")
     private fun composedPack(v: Vibrator, pack: ClickPack, slot: Int, crit: Boolean): VibrationEffect? {
         val tick = Composition.PRIMITIVE_TICK
         val click = Composition.PRIMITIVE_CLICK
@@ -153,9 +155,15 @@ class Haptics(context: Context) {
                 if (crit) listOf(Triple(thud, 1f, 0)) + one else if (slot == 1) one + one.map { (p, s, _) -> Triple(p, s, 40) }.take(2) else one
             }
         }
+        return effectOf(v, steps)
+    }
+
+    /** Builds [steps] (primitive, strength, delay ms) into one effect, or null where the phone can't play them all. */
+    private fun effectOf(v: Vibrator, steps: List<Triple<Int, Float, Int>>): VibrationEffect? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || steps.isEmpty()) return null
         if (!v.areAllPrimitivesSupported(*steps.map { it.first }.distinct().toIntArray())) return null
         val c = VibrationEffect.startComposition()
-        steps.forEach { (p, s, delay) -> c.addPrimitive(p, s, delay) }
+        steps.forEach { (p, s, delay) -> c.addPrimitive(p, s.coerceIn(0f, 1f), delay.coerceAtLeast(0)) }
         return c.compose()
     }
 

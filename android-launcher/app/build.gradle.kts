@@ -1,3 +1,6 @@
+import java.security.KeyStore
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -13,8 +16,8 @@ android {
         applicationId = "com.aether.launcher"
         minSdk = 26
         targetSdk = 37
-        versionCode = 7
-        versionName = "0.7.0"
+        versionCode = 8
+        versionName = "0.7.1"
     }
 
     buildTypes {
@@ -44,6 +47,38 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 }
+
+/*
+ * Every Aether build so far was signed with the certificate below. A phone only takes an update
+ * signed with the same key as the app it has, so a release signed with any other key stops at
+ * "App not installed". The key itself stays on the build machine, never in this public repo:
+ * whoever holds it can replace the installed launcher. This check refuses to package a release
+ * with a different key. To move to a new key on purpose (every phone then uninstalls once),
+ * build with -Paether.newKey=true.
+ */
+val checkReleaseKey = tasks.register("checkReleaseKey") {
+    val expected = "35a0403ad5911bd966a716a7d9eae888a23ab2b508c50e45b631d83d91b5ef33"
+    val keystore = android.signingConfigs.getByName("debug").storeFile
+        ?: File(System.getenv("ANDROID_USER_HOME") ?: "${System.getProperty("user.home")}/.android", "debug.keystore")
+    val alias = android.signingConfigs.getByName("debug").keyAlias ?: "androiddebugkey"
+    val password = android.signingConfigs.getByName("debug").storePassword ?: "android"
+    val newKey = providers.gradleProperty("aether.newKey").isPresent
+    inputs.property("expected", expected)
+    doLast {
+        if (newKey) return@doLast
+        check(keystore.isFile) { "No signing key at $keystore. Restore Aether's key there, or phones will refuse the update." }
+        val store = KeyStore.getInstance(KeyStore.getDefaultType())
+        keystore.inputStream().use { store.load(it, password.toCharArray()) }
+        val cert = store.getCertificate(alias) ?: error("No key named $alias in $keystore")
+        val sha = MessageDigest.getInstance("SHA-256").digest(cert.encoded).joinToString("") { "%02x".format(it) }
+        check(sha == expected) {
+            "The signing key at $keystore is not Aether's (certificate $sha, expected $expected). " +
+                "An APK signed with it would not install over the Aether already on a phone."
+        }
+    }
+}
+tasks.matching { it.name == "packageRelease" }.configureEach { dependsOn(checkReleaseKey) }
+checkReleaseKey.configure { mustRunAfter(tasks.matching { it.name == "validateSigningRelease" }) }
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2026.12.00")

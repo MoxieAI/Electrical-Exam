@@ -31,6 +31,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -262,7 +263,7 @@ object OsControls {
     }
 
     fun openWriteSettings(context: Context) =
-        start(context, Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${context.packageName}")))
+        start(context, Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, "package:${context.packageName}".toUri()))
 
     enum class MediaKey(val code: Int) {
         PLAY_PAUSE(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE),
@@ -297,7 +298,7 @@ object OsControls {
     fun openSettings(context: Context) = start(context, Intent(Settings.ACTION_SETTINGS))
     fun openAccessibility(context: Context) = start(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
     fun openUsageAccess(context: Context) =
-        start(context, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${context.packageName}"))) ||
+        start(context, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, "package:${context.packageName}".toUri())) ||
             start(context, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
 
     // ---- Usage access: apps opened outside Aether, for the app switcher. ----

@@ -1,6 +1,7 @@
 package com.aether.launcher.data
 
 import android.content.Context
+import androidx.core.content.edit
 
 /**
  * Everything the buddies remember between launches: needs, growth, beads, fits, the
@@ -56,10 +57,10 @@ object JournalStore {
     fun load(context: Context): BuddyJournal = decode(context.getSharedPreferences(FILE, Context.MODE_PRIVATE).all.mapValues { it.value?.toString().orEmpty() })
 
     fun save(context: Context, j: BuddyJournal) {
-        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().apply {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit {
             clear()
             encode(j).forEach { (k, v) -> putString(k, v) }
-        }.apply()
+        }
     }
 
     private fun clean(s: String) = s.replace('\t', ' ').replace('\n', ' ')
@@ -155,10 +156,10 @@ object AppHours {
         if (hours.size > KEEP) {
             hours.entries.minByOrNull { it.value.sum() }?.key?.let { hours.remove(it) }
         }
-        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().apply {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit {
             clear()
             hours.forEach { (k, v) -> putString(k, v.joinToString(",")) }
-        }.apply()
+        }
     }
 
     /** The app you open most around [hour] (counting the hours either side), if it's a habit. */

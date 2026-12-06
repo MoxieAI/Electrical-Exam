@@ -13,6 +13,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.core.content.FileProvider
+import androidx.core.content.edit
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import com.aether.launcher.data.LauncherSettings
 import com.aether.launcher.data.Preset
 import com.aether.launcher.data.Social
@@ -67,7 +70,8 @@ object Share {
         val m = maxOf(width, height)
         if (m <= max) return this
         val k = max / m.toFloat()
-        return Bitmap.createScaledBitmap(this, (width * k).toInt(), (height * k).toInt(), true)
+        // Never 0 wide or tall, which Android refuses (a very long, thin picture).
+        return scale((width * k).toInt().coerceAtLeast(1), (height * k).toInt().coerceAtLeast(1))
     }
 
     // ---- cards ---------------------------------------------------------------------------------
@@ -107,7 +111,7 @@ object Share {
     }
 
     private fun card(scale: Float, p: Palette, block: DrawScope.() -> Unit): Bitmap {
-        val bmp = Bitmap.createBitmap((W * scale).toInt(), (H * scale).toInt(), Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap((W * scale).toInt(), (H * scale).toInt())
         OffScreen.draw(bmp, scale) {
             drawRect(Brush.verticalGradient(listOf(p.skyTop, p.skyBottom)))
             drawRect(radialBrush(listOf(p.glow1.copy(alpha = 0.5f), Color.Transparent), center = Offset(size.width * 0.15f, size.height * 0.2f), radius = size.maxDimension * 0.7f))
@@ -157,7 +161,7 @@ object Share {
     /** This install's buddy name, picked once. */
     fun myNameIndex(context: Context): Int {
         val prefs = context.getSharedPreferences("social", Context.MODE_PRIVATE)
-        if (!prefs.contains("name")) prefs.edit().putInt("name", (0 until Social.names.size).random()).apply()
+        if (!prefs.contains("name")) prefs.edit { putInt("name", (0 until Social.names.size).random()) }
         return prefs.getInt("name", 0)
     }
 }

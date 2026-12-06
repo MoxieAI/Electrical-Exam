@@ -22,8 +22,11 @@ import android.provider.Settings
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.graphics.get
 import androidx.core.graphics.scale
+import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -104,7 +107,7 @@ class AppRepository(private val context: Context) {
         val dockIntents = listOf(
             Intent(Intent.ACTION_DIAL),
             main(Intent.CATEGORY_APP_MESSAGING),
-            Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).addCategory(Intent.CATEGORY_BROWSABLE),
+            Intent(Intent.ACTION_VIEW, "https://example.com".toUri()).addCategory(Intent.CATEGORY_BROWSABLE),
             Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
         )
         val homeIntents = listOf(
@@ -188,7 +191,7 @@ class AppRepository(private val context: Context) {
         val layer = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) adaptive.monochrome else null)
             ?: adaptive.foreground
             ?: return null
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(size, size)
         // Layers are 108dp with only the middle 72dp visible, so they overhang by a quarter.
         val overhang = size / 4
         layer.setBounds(-overhang, -overhang, size + overhang, size + overhang)
@@ -197,7 +200,7 @@ class AppRepository(private val context: Context) {
         val probe = bitmap.scale(24, 24)
         var solid = 0
         for (y in 0 until probe.height) for (x in 0 until probe.width) {
-            if (android.graphics.Color.alpha(probe.getPixel(x, y)) > 128) solid++
+            if (android.graphics.Color.alpha(probe[x, y]) > 128) solid++
         }
         if (probe !== bitmap) probe.recycle()
         val coverage = solid / (24f * 24f)
@@ -215,7 +218,7 @@ class AppRepository(private val context: Context) {
         var total = 0.0
         for (y in 0 until small.height) {
             for (x in 0 until small.width) {
-                val c = small.getPixel(x, y)
+                val c = small[x, y]
                 val alpha = android.graphics.Color.alpha(c) / 255f
                 if (alpha < 0.5f) continue
                 android.graphics.Color.colorToHSV(c, hsv)

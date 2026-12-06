@@ -16,6 +16,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.graphics.get
+import androidx.core.graphics.scale
 
 /** The song playing right now, and the most vivid color in its album art. */
 data class NowPlaying(
@@ -115,7 +117,7 @@ private fun vividColorOf(art: Bitmap): Color? {
     if (art.isRecycled || art.width <= 0 || art.height <= 0) return null
     // Pixels of a hardware bitmap can't be read; copy it into memory first.
     val readable = if (art.config == Bitmap.Config.HARDWARE) art.copy(Bitmap.Config.ARGB_8888, false) ?: return null else art
-    val small = runCatching { Bitmap.createScaledBitmap(readable, 24, 24, true) }.getOrNull() ?: return null
+    val small = runCatching { readable.scale(24, 24) }.getOrNull() ?: return null
     val hsv = FloatArray(3)
     var r = 0f
     var g = 0f
@@ -123,7 +125,7 @@ private fun vividColorOf(art: Bitmap): Color? {
     var weight = 0f
     for (y in 0 until small.height) {
         for (x in 0 until small.width) {
-            val p = small.getPixel(x, y)
+            val p = small[x, y]
             android.graphics.Color.colorToHSV(p, hsv)
             val w = hsv[1] * hsv[1] * hsv[2]
             if (w < 0.08f) continue

@@ -48,9 +48,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,6 +59,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.drawable.toBitmap
 import com.aether.launcher.system.WidgetHost
 import com.aether.launcher.ui.components.Pressable
+import com.aether.launcher.ui.theme.windowSizeDp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -67,7 +68,7 @@ import kotlinx.coroutines.withContext
 fun HostedWidgets(host: WidgetHost, modifier: Modifier = Modifier) {
     if (host.ids.isEmpty()) return
     val d = LocalDensity.current.density
-    val screenW = LocalConfiguration.current.screenWidthDp - 32
+    val screenW = windowSizeDp().width.value.toInt() - 32
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (id in host.ids) {
             key(id) {
@@ -114,7 +115,7 @@ fun WidgetPicker(open: Boolean, host: WidgetHost, accent: Color, onPick: (AppWid
             host.providers().groupBy { host.appLabel(it) }.toList().sortedBy { it.first.lowercase() }
         }
     }
-    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.8f).dp
+    val maxHeight = windowSizeDp().height * 0.8f
     Box(
         Modifier
             .fillMaxSize()
@@ -153,11 +154,12 @@ fun WidgetPicker(open: Boolean, host: WidgetHost, accent: Color, onPick: (AppWid
 @Composable
 private fun PickerRow(host: WidgetHost, info: AppWidgetProviderInfo, accent: Color, onClick: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val density = LocalDensity.current
     val preview by produceState<ImageBitmap?>(null, info) {
         value = withContext(Dispatchers.IO) {
             runCatching {
-                val dpi = context.resources.displayMetrics.densityDpi
+                val dpi = resources.displayMetrics.densityDpi
                 val dr = info.loadPreviewImage(context, dpi) ?: info.loadIcon(context, dpi)
                 val px = with(density) { 64.dp.roundToPx() }
                 val w = dr.intrinsicWidth.coerceAtLeast(1)

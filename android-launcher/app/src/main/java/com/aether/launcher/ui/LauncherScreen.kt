@@ -65,6 +65,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -291,7 +292,7 @@ fun LauncherScreen(vm: LauncherModel) {
     val deviceStatus = rememberDeviceStatus(settings.statusBar || settings.controlCenter)
     var systemActionsOn by remember { mutableStateOf(AetherAccessService.enabled(context)) }
     var usageAccess by remember { mutableStateOf(OsControls.hasUsageAccess(context)) }
-    var accessTick by remember { mutableStateOf(0) }
+    var accessTick by remember { mutableIntStateOf(0) }
     val leftAt = remember { longArrayOf(0L) }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { leftAt[0] = System.currentTimeMillis() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
