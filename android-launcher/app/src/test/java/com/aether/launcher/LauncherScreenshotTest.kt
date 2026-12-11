@@ -108,6 +108,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -133,6 +134,8 @@ class LauncherScreenshotTest {
 
     @Before
     fun setUp() {
+        // The buddies' free will rolls the same dice every run, so each picture comes out the same.
+        com.aether.launcher.ui.buddy.Dice.reset(seed = 42L)
         compose.mainClock.autoAdvance = false
         // The boot animation has its own test; everywhere else, start on the home screen.
         com.aether.launcher.ui.os.BootState.played = true
@@ -147,6 +150,11 @@ class LauncherScreenshotTest {
             ),
             dockNames = listOf("Phone", "Messages", "Browser", "Camera"),
         )
+    }
+
+    @After
+    fun tearDown() {
+        com.aether.launcher.ui.buddy.Dice.reset()
     }
 
     private fun show(settings: LauncherSettings = LauncherSettings()) {
@@ -1621,7 +1629,7 @@ class LauncherScreenshotTest {
     }
 }
 
-private class FakeModel(
+internal class FakeModel(
     apps: List<AppInfo>,
     pageNames: List<List<String>>,
     dockNames: List<String>,
@@ -1698,7 +1706,7 @@ private class FakeModel(
 }
 
 /** Generic stand-in apps with generated gradient icons. */
-private object FakeApps {
+internal object FakeApps {
     private val specs = listOf(
         Triple("Phone", 0xFF2ECC71, "☎"), Triple("Messages", 0xFF3498DB, "✉"),
         Triple("Browser", 0xFFFF7A3D, "◎"), Triple("Camera", 0xFF8E44AD, "◉"),

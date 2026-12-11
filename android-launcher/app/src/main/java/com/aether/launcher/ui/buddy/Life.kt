@@ -50,7 +50,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import java.util.Calendar
 import kotlin.math.abs
 import kotlin.math.sin
-import kotlin.random.Random
 
 /**
  * Places a buddy can climb onto: the clock and the rows of icons register themselves here,
@@ -113,7 +112,7 @@ class BuddyLife internal constructor(
     private val _events = MutableSharedFlow<LifeEvent>(extraBufferCapacity = 16)
     val events: SharedFlow<LifeEvent> = _events
     private val recent = ArrayDeque<Activity>()
-    private val random = Random(System.nanoTime())
+    private val random = Dice.roll()
     private var dirtyFor = 0f
     private var lastTick = 0L
 

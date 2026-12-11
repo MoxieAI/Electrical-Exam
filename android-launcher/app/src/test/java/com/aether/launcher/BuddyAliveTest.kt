@@ -108,4 +108,35 @@ class BuddyAliveTest {
         val pet = alivePose(s, 0f, 0f)
         assertTrue("petting squishes it", pet.sx > 1.03f && pet.sy < 0.97f)
     }
+
+    @Test
+    fun aFingerOnItStopsItWhereItIs() {
+        // Mid-hop toward somewhere far away: it lands on the spot instead.
+        val hopping = buddy().apply {
+            mode = com.aether.launcher.ui.buddy.Mode.HOP
+            fromX = 80f
+            legTo = 130f
+            toX = 400f
+            hopsLeft = 6
+        }
+        hopping.touched()
+        assertEquals(100f, hopping.legTo)
+        assertEquals(100f, hopping.toX)
+        assertEquals(1, hopping.hopsLeft)
+        // Mid-jump: it falls straight down under the finger.
+        val flying = buddy().apply {
+            mode = com.aether.launcher.ui.buddy.Mode.AIR
+            vx = 600f
+        }
+        flying.touched()
+        assertEquals(0f, flying.vx)
+        // Held, or with the ring up, commands and free will wait.
+        val s = buddy()
+        assertTrue(!s.waiting)
+        s.grabbed = true
+        assertTrue(s.waiting)
+        s.grabbed = false
+        s.ring = androidx.compose.ui.geometry.Offset(100f, 460f)
+        assertTrue(s.waiting)
+    }
 }

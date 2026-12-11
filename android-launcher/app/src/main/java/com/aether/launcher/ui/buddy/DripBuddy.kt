@@ -76,12 +76,13 @@ import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.sin
 import kotlin.math.sqrt
-import kotlin.random.Random
 import com.aether.launcher.ui.theme.clampTo
 
 private val BoxW = 56.dp
 private val BoxH = 64.dp
 private val HitW = 46.dp
+/** How far the finger slides after the ring opens before letting go gives a command. */
+internal const val SLIDE_DP = 14f
 private val HitH = 42.dp
 
 internal enum class Mode { IDLE, HOP, MELT, AIR, HELD }
@@ -136,7 +137,7 @@ class BuddyState {
     internal var hopsLeft = 0
     internal var meltT = 0f
 
-    internal val random = Random(System.nanoTime())
+    internal val random = Dice.roll()
 
     // Buddy life.
     /** What it's doing by choice, how long it's been at it and how long it has left. */
@@ -167,7 +168,7 @@ class BuddyState {
     internal var emoteTotal = 1f
     internal var fidget: Fidget? = null
     internal var fidgetT = 0f
-    internal var fidgetIn = 3f + Random.nextFloat() * 3f
+    internal var fidgetIn = 3f + random.nextFloat() * 3f
     internal var petting = false
     internal var petLean = 0f
     internal var pets = 0
@@ -176,7 +177,7 @@ class BuddyState {
     internal var pokeWindow = 0f
     internal var curious = 0f
     /** Its own offset into the sway, so a crew never sways in lockstep. */
-    internal val phase = Random.nextFloat() * 6.28f
+    internal val phase = random.nextFloat() * 6.28f
     internal var noticeAt = Offset.Unspecified
     internal var greetPending = false
 
@@ -217,6 +218,32 @@ class BuddyState {
     }
     /** The shared animation clock as last seen, for moments started from a decision. */
     internal var clock = 0f
+
+    /**
+     * A finger just landed on it: it stops where it is, so whatever the touch turns out to be
+     * (a tap, a pet, a hold for the ring) happens to the buddy under the finger. A hop in
+     * progress lands on the spot, a puddle stops sliding, a jump falls straight down.
+     */
+    internal fun touched() {
+        stopActivity()
+        when (mode) {
+            Mode.HOP -> {
+                fromX = x
+                legTo = x
+                toX = x
+                hopsLeft = 1
+            }
+            Mode.MELT -> {
+                fromX = x
+                toX = x
+            }
+            Mode.AIR -> vx = 0f
+            Mode.IDLE, Mode.HELD -> Unit
+        }
+    }
+
+    /** Held, or waiting with the command ring up: commands and free will hold off meanwhile. */
+    internal val waiting: Boolean get() = grabbed || ring != null
 
     internal fun stopActivity() {
         activity = null
@@ -481,6 +508,7 @@ internal fun DripBuddy(
                     awaitEachGesture {
                         val down = awaitFirstDown()
                         down.consume()
+                        state.touched()
                         state.grabbed = true
                         val tracker = VelocityTracker()
                         var travelled = Offset.Zero
@@ -500,6 +528,13 @@ internal fun DripBuddy(
                         // Where the hit box sat when the ring opened, to turn touches into layer pixels.
                         var origin = Offset.Zero
                         var spots: List<Offset> = emptyList()
+                        // Where the finger was when the ring opened. Near a screen edge a bubble can open
+                        // right under it, so letting go only gives a command after a real slide.
+                        var liftedAt = Offset.Zero
+                        var slid = false
+                        // The finger in layer pixels, which stays put while the buddy may still be landing under it.
+                        fun inLayer(p: Offset) = Offset(state.x - hitW / 2f, state.y - hitH) + p
+                        var finger = inLayer(down.position)
                         val pressedAt = SystemClock.uptimeMillis()
                         fun still() = travelled.getDistance() <= slop && swingMax - swingMin < 6f * d
                         fun lift() {
@@ -515,6 +550,8 @@ internal fun DripBuddy(
                             val anchor = Offset(state.x, state.y - 40f * d)
                             origin = Offset(state.x - hitW / 2f, state.y - hitH)
                             spots = ringSpots(anchor, layer[0]?.size?.width?.toFloat() ?: 0f, d)
+                            liftedAt = finger
+                            slid = false
                             state.ringPick = -1
                             state.ring = anchor
                             view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
@@ -539,6 +576,7 @@ internal fun DripBuddy(
                                     break
                                 }
                                 val delta = change.positionChange()
+                                if (!lifted) finger = inLayer(change.position)
                                 change.consume()
                                 travelled += delta
                                 tracker.addPosition(change.uptimeMillis, travelled)
@@ -547,7 +585,9 @@ internal fun DripBuddy(
                                 if (!held && !lifted && !petting && still() && change.uptimeMillis - down.uptimeMillis > 450L) lift()
                                 if (lifted) {
                                     // Sliding onto a command picks it; let go to give it.
-                                    val pick = ringPickAt(origin + change.position, spots, d)
+                                    val at = origin + change.position
+                                    if ((at - liftedAt).getDistance() > SLIDE_DP * d) slid = true
+                                    val pick = if (slid) ringPickAt(at, spots, d) else -1
                                     if (pick != state.ringPick) {
                                         state.ringPick = pick
                                         if (pick >= 0) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
@@ -989,7 +1029,11 @@ private fun step(
     s.lookY += (lookTargetY - s.lookY) * (1f - kotlin.math.exp(-dt * 9f))
 
     // A command takes over from free will until it's done.
-    if (s.order != null && !reducedMotion) tickOrder(s, dt, d, minX, maxX) else if (s.order != null) s.dismissOrder()
+    if (s.order != null && !reducedMotion) {
+        if (!s.waiting) tickOrder(s, dt, d, minX, maxX)
+    } else if (s.order != null) {
+        s.dismissOrder()
+    }
 
     when (s.mode) {
         Mode.HELD -> {
@@ -1108,8 +1152,8 @@ private fun step(
                 // Doing as it was told (see tickOrder).
             } else if (act != null) {
                 doActivity(s, act, dt, d, minX, maxX, life)
-            } else if (s.petting || s.fidget != null) {
-                // Busy being petted or fidgeting; decide what's next after.
+            } else if (s.petting || s.fidget != null || s.waiting) {
+                // Busy being petted, fidgeting, held or waiting for a command; decide what's next after.
             } else {
                 s.idleLeft -= dt
                 if (s.idleLeft <= 0f) {
