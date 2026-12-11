@@ -46,13 +46,18 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -1173,8 +1178,13 @@ class LauncherScreenshotTest {
     fun systemHubAndAccessDisclosure() {
         show()
         tapStatusBar(0.85f)
-        // The buttons sit under the tiles and sliders; scroll down to them like a thumb would.
-        compose.onNodeWithContentDescription("Aether OS").performScrollTo().performClick()
+        // The buttons sit under the tiles and sliders; scroll the panel down to them. (The scroll
+        // helper needs a free-running clock, and this test steps its clock by hand.)
+        compose.onAllNodes(hasScrollAction() and hasAnyDescendant(hasContentDescription("Aether OS")))
+            .onLast()
+            .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 4000f) }
+        advance(800)
+        compose.onNodeWithContentDescription("Aether OS").performClick()
         advance(1000)
         compose.onNodeWithText("SYSTEM ACCESS").assertExists()
         compose.onNodeWithText("Usage access").assertExists()
