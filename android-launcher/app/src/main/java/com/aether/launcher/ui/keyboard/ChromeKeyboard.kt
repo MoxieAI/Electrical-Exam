@@ -1,75 +1,84 @@
 package com.aether.launcher.ui.keyboard
 
+import android.media.AudioManager
 import android.view.HapticFeedbackConstants
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import android.view.View
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aether.launcher.data.ClickPack
 import com.aether.launcher.data.IconShape
+import com.aether.launcher.data.KeyBackdrop
+import com.aether.launcher.data.KeyColors
+import com.aether.launcher.data.KeyShape
+import com.aether.launcher.data.KeyboardSettings
+import com.aether.launcher.data.LauncherSettings
 import com.aether.launcher.data.TouchFx
+import com.aether.launcher.data.TrailFx
 import com.aether.launcher.system.Keyword
 import com.aether.launcher.ui.buddy.drawBuddyAt
 import com.aether.launcher.ui.fx.ScreenOverlay
@@ -87,81 +96,49 @@ import com.aether.launcher.ui.theme.Palette
 import com.aether.launcher.ui.theme.currentHour
 import com.aether.launcher.ui.theme.paletteFor
 import com.aether.launcher.ui.theme.rememberAnimatedPalette
+import com.aether.launcher.ui.theme.textFamily
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.aether.launcher.data.LauncherSettings
-
-enum class ShiftState { OFF, ONCE, LOCK }
-
-/** What the keyboard needs from the input method service. */
-interface KeyActions {
-    fun commit(text: String)
-    fun backspace()
-    fun enter()
-    fun moveCursor(steps: Int)
-
-    /** Shows the system keyboard picker. */
-    fun pickKeyboard()
-}
-
-/** Everything the service tells the keyboard about the field being typed in. */
-@Stable
-class KeyboardState {
-    var settings by mutableStateOf(LauncherSettings())
-    var shift by mutableStateOf(ShiftState.OFF)
-    var symbols by mutableStateOf(false)
-
-    /** "Go", "Send", "Search", "Next", "Done", or the return arrow. */
-    var enterLabel by mutableStateOf("⏎")
-
-    /** Password fields: no keyword reactions, nothing remembered, nothing that shows which key you hit. */
-    var private by mutableStateOf(false)
-}
-
-private enum class Kind { CHAR, SHIFT, BACK, MODE, SPACE, ENTER, GAP }
-
-private data class Key(val label: String, val kind: Kind = Kind.CHAR, val weight: Float = 1f)
-
-private fun chars(s: String) = s.map { Key(it.toString()) }
-private val Gap = Key("", Kind.GAP, 0.5f)
-
-private val NumberRow = chars("1234567890")
-private val Letters = listOf(
-    chars("qwertyuiop"),
-    listOf(Gap) + chars("asdfghjkl") + Gap,
-    listOf(Key("shift", Kind.SHIFT, 1.5f)) + chars("zxcvbnm") + Key("back", Kind.BACK, 1.5f),
-)
-private val Symbols = listOf(
-    chars("@#\$_&-+()/"),
-    listOf(Gap) + chars("*\"':;!?=%") + Gap,
-    listOf(Key("~", weight = 1.5f)) + chars("|\\<>[]^") + Key("back", Kind.BACK, 1.5f),
-)
 
 /**
- * Chrome Keys: a keyboard that wears your world. The same sky and overlay as the home screen
- * show through glassy key caps shaped like your icons, in your material, font, colors and tap
- * effect. Keys spring when pressed, a ripple runs out through the rest, and a bubble shows the
- * letter. Your buddy lives on it: it hops to every key you press, chomps the letters you
- * delete, stretches on shift, flips on enter, gets hyped when you type fast, wanders home to
- * the space bar when you stop and naps there after a while. Words like "love" or "congrats"
- * set it off (checked in memory as you type, never stored). In password fields there are no
- * bubbles, ripples, hops or reactions, and the buddy keeps its eyes shut.
- * Drag along the space bar to move the cursor; hold it to switch keyboards.
+ * Chrome Keys: a keyboard that wears your world, and types well.
+ *
+ * Every touch lands on a key: the whole keyboard is one surface and each key owns the space
+ * around it, so taps between keys, at the edges or sliding a little still count. A key types
+ * when the finger lifts, or as soon as the next finger lands (rolling fast typists' keys).
+ * Slide across the letters to glide a whole word; the trail is your swipe trail (or the one
+ * you pick for the keyboard). Hold a key for accents and numbers, drag on the space bar to move
+ * the cursor, hold it to switch keyboards, hold delete to keep deleting.
+ *
+ * The strip above shows suggestions as you type and fixes misspelled words for you (see
+ * [Typing]); with no word going it has the keyboard's settings, letter styles and the switcher.
+ *
+ * Your buddy lives on it: it hops to the keys you press, chomps what you delete, chases your
+ * glides, stretches on shift, flips on enter, gets hyped when you type fast and naps on the
+ * space bar when you stop. Words like "love" or "congrats" set it off (checked as you type,
+ * never stored). In password fields nothing shows which key you hit and the buddy sleeps.
  */
 @Composable
-fun ChromeKeyboard(state: KeyboardState, actions: KeyActions, modifier: Modifier = Modifier) {
+fun ChromeKeyboard(
+    state: KeyboardState,
+    typing: Typing,
+    modifier: Modifier = Modifier,
+    onKeys: (KeyboardSettings) -> Unit = {},
+) {
     val look = LocalIconLook.current
     val material = look.material ?: Materials.LiquidChrome
     val density = LocalDensity.current
+    val d = density.density
     val view = LocalView.current
-    val fx = remember { TouchFxState(density.density) }
     val settings = state.settings
+    val kb = state.keys
     val time = LocalAnimTime.current
     val hour by produceState(currentHour()) {
         while (true) {
@@ -170,12 +147,16 @@ fun ChromeKeyboard(state: KeyboardState, actions: KeyActions, modifier: Modifier
         }
     }
     val palette = rememberAnimatedPalette(paletteFor(settings.theme, hour))
+    val fx = remember { TouchFxState(d) }
     SideEffect {
         fx.style = if (settings.touchFx == TouchFx.NONE) TouchFx.RIPPLE else settings.touchFx
         fx.metal = Triple(material.light, material.mid, material.dark)
         fx.crits = false
         fx.pack = ClickPack.NONE
         fx.energy = (look.energy * 0.6f).coerceAtLeast(0.3f)
+        fx.trailFx = glideTrail(kb, settings)
+        // A glide's trail stays for the whole word, so you see the shape you drew.
+        fx.linger = 2.4f
     }
     val stage = remember { KeyStage() }
     val private by rememberUpdatedState(state.private)
@@ -185,72 +166,42 @@ fun ChromeKeyboard(state: KeyboardState, actions: KeyActions, modifier: Modifier
             stage.tick(time.value, private)
         }
     }
-    val textFamily = LocalTextFamily.current
-    val keyLook = remember(material, textFamily, settings.iconShape) {
-        KeyLook(material, textFamily, keyCorner(settings.iconShape), settings.iconShape == IconShape.NONE, palette, stage, time)
+    val launcherFamily = LocalTextFamily.current
+    val family = remember(kb.font, launcherFamily) { kb.font?.let { textFamily(it) } ?: launcherFamily }
+    val skin = remember(material, kb.colors, kb.shape, settings.iconShape, family, palette) {
+        KeySkin(material, kb.colors, kb.shape, settings.iconShape, family, palette)
     }
-    val typed = remember { StringBuilder() }
-    var lastShiftTap by remember { mutableLongStateOf(0L) }
+    val visuals = remember { KeyVisuals() }
+    val scope = rememberCoroutineScope()
+    val handler = remember { KeyHandler(visuals, stage, fx) }
+    val recent = remember { StringBuilder() }
+    SideEffect {
+        typing.onWord = { w ->
+            recent.append(w).append(' ')
+            if (recent.length > 48) recent.delete(0, recent.length - 48)
+            react(Keyword.find(recent.toString().takeLast(24)), stage, fx, time.value, palette.value.accent, d, kb.buddy)
+        }
+    }
+    DisposableEffect(handler) { onDispose { handler.reset() } }
+    LaunchedEffect(state.fixes) {
+        if (state.fixes > 0) stage.happyUntil = time.value + 1.2f
+    }
+
+    val scale = kb.height / 100f
+    val stripH = 42.dp
+    val numberRow = state.symbols || kb.numberRow
+    val rowDefs = remember(state.symbols, numberRow) { Board.rows(state.symbols, numberRow) }
+    val heights = rowDefs.mapIndexed { i, row ->
+        when {
+            row.any { it.kind == Kind.SPACE } -> 54.dp
+            numberRow && i == 0 -> 42.dp
+            else -> 52.dp
+        } * scale
+    }
+    val padTop = 2.dp
+    val padBottom = 6.dp
+    val keysH = heights.fold(0.dp) { a, b -> a + b } + padTop + padBottom
     val screenHeight = with(density) { LocalResources.current.displayMetrics.heightPixels.toDp() }
-
-    fun accent() = palette.value.accent
-
-    /** A key went down: the buddy hops onto it right away. */
-    fun down(at: Offset) {
-        if (state.private || !settings.buddy) return
-        stage.hopTo(at + Offset(0f, 12f * density.density), time.value)
-    }
-
-    /** A key was tapped: a burst, a ripple, and the buddy reacts. Nothing shows in password fields. */
-    fun press(at: Offset, hop: Hop = Hop.KEY) {
-        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-        val t = time.value
-        stage.pressed(t)
-        if (state.private) return
-        fx.burst(stage.toLocal(at), accent(), 0.55f, poke = false)
-        stage.waveAt = at
-        stage.waveT = t
-        if (settings.buddy) {
-            when (hop) {
-                Hop.KEY -> Unit
-                Hop.HOME -> stage.hopHome(t)
-                Hop.ENTER -> {
-                    stage.hopTo(at + Offset(0f, 12f * density.density), t, big = true)
-                    stage.spinT = t
-                }
-            }
-        }
-    }
-
-    fun react(word: String) {
-        if (state.private) return
-        val k = Keyword.find(word) ?: return
-        val style = when (k) {
-            Keyword.LOVE -> TouchFx.HEARTS
-            Keyword.PARTY -> TouchFx.CONFETTI
-            Keyword.LAUGH -> TouchFx.COMIC
-            Keyword.URGENT -> TouchFx.LIGHTNING
-            Keyword.MONEY -> TouchFx.COINS
-            Keyword.NIGHT -> TouchFx.STARDUST
-            Keyword.FIRE -> TouchFx.EMBERS
-        }
-        val t = time.value
-        val feet = stage.feet(t)
-        if (!feet.x.isNaN()) fx.burst(stage.toLocal(feet) - Offset(0f, 14f * density.density), accent(), 1.6f, style = style, poke = false)
-        stage.happyUntil = t + 1.8f
-    }
-
-    fun typedChar(text: String) {
-        if (state.private) return
-        typed.append(text)
-        if (typed.length > 48) typed.delete(0, typed.length - 48)
-    }
-
-    fun wordEnded() {
-        if (state.private) return
-        react(typed.toString().takeLast(24))
-        if (typed.length > 24) typed.delete(0, typed.length - 24)
-    }
 
     Box(
         modifier
@@ -258,123 +209,178 @@ fun ChromeKeyboard(state: KeyboardState, actions: KeyActions, modifier: Modifier
             .background(Brush.verticalGradient(listOf(Color(0xFF16181F), Color(0xFF0B0C10))))
             .navigationBarsPadding(),
     ) {
-        // The world behind the keys: the bottom of the same sky the home screen shows, as if the
-        // keyboard were a window onto it. Dimmed so the letters stay easy to read.
-        val sky = remember { SkyAssets() }
-        Box(Modifier.matchParentSize().clipToBounds()) {
-            Canvas(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Bottom, unbounded = true).height(screenHeight)) {
-                val p = palette.value
-                drawSky(sky, time.value, p, Offset.Zero, moteAmount(settings.motes, p))
-                drawRect(Color.Black, alpha = 0.34f)
+        BoxWithConstraints(Modifier.fillMaxWidth().height(stripH + keysH)) {
+            val width = constraints.maxWidth.toFloat()
+            val stripPx = with(density) { stripH.toPx() }
+            val board = remember(width, rowDefs, scale, d) {
+                Board.build(
+                    rowDefs.zip(heights.map { with(density) { it.toPx() } }),
+                    width = width,
+                    top = stripPx + with(density) { padTop.toPx() },
+                    pad = 3f * d,
+                    insetX = 2.5f * d,
+                    insetY = 3f * d,
+                )
             }
-        }
-        ScreenOverlay(settings.screenFx, palette, material, front = null, modifier = Modifier.matchParentSize())
-        Column(Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 6.dp)) {
-            val rows = if (state.symbols) Symbols else Letters
-            KeyRow(NumberRow, 40.dp, keyLook, onDown = ::down) { key, at -> press(at); actions.commit(key.label); typedChar(key.label) }
-            rows.forEach { row ->
-                KeyRow(row, 50.dp, keyLook, state, onDown = ::down, onBack = { at ->
-                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    actions.backspace()
-                    if (typed.isNotEmpty()) typed.setLength(typed.length - 1)
-                    if (!state.private && settings.buddy) {
-                        // The buddy hops over and eats the letter.
-                        val t = time.value
-                        stage.pressed(t)
-                        stage.hopTo(at + Offset(0f, 12f * density.density), t)
-                        stage.chomp(t)
-                    }
-                }) { key, at ->
-                    press(at)
-                    when (key.kind) {
-                        Kind.SHIFT -> {
-                            val now = System.currentTimeMillis()
-                            state.shift = when {
-                                state.shift == ShiftState.LOCK -> ShiftState.OFF
-                                now - lastShiftTap < 320L -> ShiftState.LOCK
-                                state.shift == ShiftState.ONCE -> ShiftState.OFF
-                                else -> ShiftState.ONCE
-                            }
-                            lastShiftTap = now
-                            stage.stretchT = time.value
-                        }
-                        else -> {
-                            val text = if (state.shift != ShiftState.OFF && !state.symbols) key.label.uppercase() else key.label
-                            actions.commit(text)
-                            typedChar(text)
-                            if (state.shift == ShiftState.ONCE) state.shift = ShiftState.OFF
-                            if (text in listOf("!", "?", ";", ":")) wordEnded()
-                        }
-                    }
+            SideEffect {
+                handler.typing = typing
+                handler.state = state
+                handler.view = view
+                handler.scope = scope
+                handler.time = time
+                handler.d = d
+                handler.accent = palette.value.accent
+                if (handler.board !== board) {
+                    handler.reset()
+                    handler.board = board
+                    visuals.size(board.cells.size)
+                    board.space?.let { stage.home = Offset(it.cap.left + 28f * d, it.cap.bottom - 9f * d) }
                 }
             }
-            BottomRow(
-                state = state,
-                look = keyLook,
-                onDown = ::down,
-                onMode = { at -> press(at); state.symbols = !state.symbols },
-                onChar = { text, at -> press(at); actions.commit(text); typedChar(text); wordEnded() },
-                onSpace = { at ->
-                    press(at, Hop.HOME)
-                    actions.commit(" ")
-                    typedChar(" ")
-                    wordEnded()
-                },
-                onCursor = { steps -> actions.moveCursor(steps) },
-                onPick = { actions.pickKeyboard() },
-                onEnter = { at -> press(at, Hop.ENTER); actions.enter(); wordEnded(); typed.setLength(0) },
-            )
-        }
-        // A sheen that runs across all the keys every few seconds.
-        Canvas(Modifier.matchParentSize()) {
-            val t = time.value
-            val q = (t % 7f) / 7f
-            if (q > 0.35f) return@Canvas
-            val x = (q / 0.35f * 1.6f - 0.3f) * size.width
-            drawRect(
-                Brush.linearGradient(
-                    listOf(Color.Transparent, Color.White.copy(alpha = 0.07f), Color.Transparent),
-                    start = Offset(x - 90.dp.toPx(), 0f),
-                    end = Offset(x + 90.dp.toPx(), size.height),
-                ),
-            )
-        }
-        // The buddy, its crumbs and the key bubble, over the keys.
-        val measurer = rememberTextMeasurer()
-        Canvas(
-            Modifier.matchParentSize().onGloballyPositioned {
-                val p = it.boundsInRoot().topLeft
-                stage.originX = p.x
-                stage.originY = p.y
-            },
-        ) {
-            val t = time.value
-            stage.d = this.density
-            if (settings.buddy) drawKeyBuddy(stage, t, settings, material, palette.value.accent, state.private, state.shift == ShiftState.LOCK)
-            if (!state.private && stage.previewOn && stage.preview.isNotEmpty()) {
-                drawKeyBubble(stage, keyLook, measurer.measure(stage.preview, TextStyle(brush = keyLook.textBrush, fontSize = 30.sp, fontWeight = FontWeight.Bold, fontFamily = textFamily)))
+
+            Backdrop(kb.backdrop, settings, palette, material, screenHeight, time)
+
+            Column(Modifier.fillMaxWidth()) {
+                KeyStrip(state, typing, skin, stripH, onKeys)
             }
+
+            val measurer = rememberTextMeasurer(cacheSize = 96)
+            KeyCaps(board, state, skin, visuals, time, measurer, numberRow)
+
+            // Each key as a node of its own, for TalkBack and tests; touches go through to the surface below.
+            board.cells.forEach { cell ->
+                val label = description(cell, state)
+                Box(
+                    Modifier
+                        .offset { IntOffset(cell.cap.left.toInt(), cell.cap.top.toInt()) }
+                        .size(with(density) { cell.cap.width.toDp() }, with(density) { cell.cap.height.toDp() })
+                        .semantics {
+                            contentDescription = label
+                            onClick(label) {
+                                handler.click(cell)
+                                true
+                            }
+                        },
+                )
+            }
+
+            // The one touch surface over all the keys.
+            Box(
+                Modifier
+                    .offset(y = stripH)
+                    .fillMaxWidth()
+                    .height(keysH)
+                    .pointerInput(Unit) {
+                        handler.slop = viewConfiguration.touchSlop
+                        awaitPointerEventScope {
+                            while (true) {
+                                val e = awaitPointerEvent()
+                                for (c in e.changes) {
+                                    val p = c.position + Offset(0f, stripPx)
+                                    when {
+                                        c.changedToDownIgnoreConsumed() -> handler.down(c.id, p, c.uptimeMillis)
+                                        c.changedToUpIgnoreConsumed() -> handler.up(c.id, p)
+                                        c.pressed && c.positionChange() != Offset.Zero -> handler.move(c.id, p)
+                                    }
+                                    c.consume()
+                                }
+                            }
+                        }
+                    },
+            )
+
+            // The buddy, its crumbs, the key bubble and the accents, over the keys.
+            Canvas(Modifier.matchParentSize()) {
+                visuals.tick
+                if (kb.buddy) {
+                    stage.d = d
+                    drawKeyBuddy(stage, time.value, settings, material, palette.value.accent, state.private, state.shift == ShiftState.LOCK)
+                }
+                if (!state.private) {
+                    visuals.preview?.let { drawKeyBubble(it, visuals.previewText, skin, measurer) }
+                    visuals.altCell?.let { drawAlts(it, visuals.alts, visuals.altSel, skin, measurer) }
+                }
+            }
+            TouchFxLayer(fx, Modifier.matchParentSize())
         }
-        TouchFxLayer(fx, Modifier.matchParentSize())
     }
 }
 
-private enum class Hop { KEY, HOME, ENTER }
+/** The trail a glide leaves: the keyboard's own pick, or your swipe trail. */
+private fun glideTrail(kb: KeyboardSettings, settings: LauncherSettings): TrailFx = when {
+    !kb.glide -> TrailFx.OFF
+    kb.trail != TrailFx.MATCH -> kb.trail
+    else -> settings.trailFx
+}
 
-/** How every key looks, worked out once for the whole keyboard. */
+/** What TalkBack (and the tests) call each key. */
+private fun description(cell: Cell, state: KeyboardState): String = when (cell.def.kind) {
+    Kind.CHAR -> shownLabel(cell, state)
+    Kind.SHIFT -> "Shift"
+    Kind.BACK -> "Delete"
+    Kind.MODE -> if (state.symbols) "Letters" else "Symbols"
+    Kind.SPACE -> "Space"
+    Kind.ENTER -> "Enter"
+    Kind.GAP -> ""
+}
+
+private fun shownLabel(cell: Cell, state: KeyboardState): String =
+    if (state.shift != ShiftState.OFF && !state.symbols) cell.def.label.uppercase() else cell.def.label
+
+/** A word that means something: the buddy cheers and the keys burst in its style. */
+private fun react(k: Keyword?, stage: KeyStage, fx: TouchFxState, t: Float, accent: Color, d: Float, buddy: Boolean) {
+    k ?: return
+    val style = when (k) {
+        Keyword.LOVE -> TouchFx.HEARTS
+        Keyword.PARTY -> TouchFx.CONFETTI
+        Keyword.LAUGH -> TouchFx.COMIC
+        Keyword.URGENT -> TouchFx.LIGHTNING
+        Keyword.MONEY -> TouchFx.COINS
+        Keyword.NIGHT -> TouchFx.STARDUST
+        Keyword.FIRE -> TouchFx.EMBERS
+    }
+    val feet = stage.feet(t)
+    if (buddy && feet.isSpecified) fx.burst(feet - Offset(0f, 14f * d), accent, 1.6f, style = style, poke = false)
+    stage.happyUntil = t + 1.8f
+}
+
+/** How the keys look: shape, colors and font, from the keyboard's settings and your world. */
 @Stable
-private class KeyLook(
+internal class KeySkin(
     val material: ChromeMaterial,
+    val colors: KeyColors,
+    val shape: KeyShape,
+    private val iconShape: IconShape,
     val family: FontFamily?,
-    val corner: Dp,
-    /** "No tile" icons: barely-there glass keys. */
-    val glass: Boolean,
-    val palette: State<Palette>,
-    val stage: KeyStage,
-    val time: State<Float>,
+    private val palette: State<Palette>,
 ) {
+    val world = colors == KeyColors.WORLD
+    val accent: Color get() = palette.value.accent
+
+    /** "No tile" icons make barely-there glass keys. */
+    val glass = world && iconShape == IconShape.NONE
+
+    val text: Color = if (world) material.label else Color(colors.text)
+
+    val accentText: Color get() = if (world) lerp(accent, Color.White, 0.45f) else Color(colors.rim).let { if (it.alpha < 0.5f) Color.White else it }
+
     val textBrush: Brush =
-        if (material.ramp.size >= 2) Brush.verticalGradient(*material.ramp.toTypedArray()) else Brush.verticalGradient(listOf(Color.White, Color.Gray))
+        if (!world) {
+            SolidColor(Color(colors.text))
+        } else if (material.ramp.size >= 2) {
+            Brush.verticalGradient(*material.ramp.toTypedArray())
+        } else {
+            Brush.verticalGradient(listOf(Color.White, Color.Gray))
+        }
+
+    fun corner(cap: Rect, d: Float): Float = when (shape) {
+        KeyShape.MATCH -> keyCorner(iconShape).value * d
+        KeyShape.ROUND, KeyShape.OUTLINE -> 10f * d
+        KeyShape.SOFT -> 6f * d
+        KeyShape.SQUARE -> 2f * d
+        KeyShape.PILL, KeyShape.BUBBLE -> cap.minDimension / 2f
+        KeyShape.FLAT -> 8f * d
+    }.coerceAtMost(cap.minDimension / 2f)
 }
 
 /** Key caps round off like your icons do. */
@@ -386,28 +392,643 @@ private fun keyCorner(shape: IconShape): Dp = when (shape) {
 }
 
 /**
- * Where things are on the keyboard and what the buddy is doing. Positions are in root
- * coordinates; the overlay turns them into its own when it draws. Plain fields, because the
- * overlay redraws every frame and reads them there; [waveT] is state so the keys only follow
- * the clock while a ripple is running.
+ * Which keys are down and when they went down or up, the ripple, the bubble and the accents
+ * popup. Plain fields, read where they're drawn; [tick] tells the drawing something changed.
  */
 @Stable
+private class KeyVisuals {
+    var tick by mutableIntStateOf(0)
+    var pressT = FloatArray(0)
+    var releaseT = FloatArray(0)
+    var held = BooleanArray(0)
+    var waveAt = Offset.Unspecified
+    var waveT = -10f
+    var preview: Cell? = null
+    var previewText = ""
+    var altCell: Cell? = null
+    var alts: List<String> = emptyList()
+    var altSel = 0
+
+    fun size(n: Int) {
+        if (pressT.size == n) return
+        pressT = FloatArray(n) { -10f }
+        releaseT = FloatArray(n) { -10f }
+        held = BooleanArray(n)
+        tick++
+    }
+
+    fun press(i: Int, t: Float) {
+        if (i !in held.indices) return
+        held[i] = true
+        pressT[i] = t
+        tick++
+    }
+
+    fun release(i: Int, t: Float) {
+        if (i !in held.indices || !held[i]) return
+        held[i] = false
+        releaseT[i] = t
+        tick++
+    }
+
+    fun clear() {
+        held.fill(false)
+        preview = null
+        altCell = null
+        tick++
+    }
+
+    /** Something is moving: a key is down or bouncing back, or a ripple is running. */
+    fun busy(t: Float): Boolean =
+        held.any { it } || releaseT.any { t - it in 0f..0.4f } || t - waveT in 0f..0.6f
+
+    /** How far key [i] is pushed in: 1 is up, smaller is down, with a little bounce on release. */
+    fun sink(i: Int, t: Float): Float {
+        if (held[i]) return 0.9f
+        val since = t - releaseT[i]
+        if (since !in 0f..0.4f) return 1f
+        return 1f - 0.1f * exp(-since * 11f) * cos(since * 26f)
+    }
+
+    /** How far the last ripple lifts a key centered at [c], 0 to 1. */
+    fun lift(c: Offset, t: Float, d: Float): Float {
+        val age = t - waveT
+        if (age !in 0f..0.6f || !waveAt.isSpecified) return 0f
+        val dist = (c - waveAt).getDistance()
+        if (dist < 2f) return 0f
+        val g = (dist - age * 900f * d) / (36f * d)
+        return exp(-g * g) * (1f - age / 0.6f)
+    }
+}
+
+/** One finger on the keys. */
+private class Press(val id: PointerId, var cell: Cell, val downAt: Offset) {
+    var at = downAt
+    var gliding = false
+    var xs = FloatArray(128)
+    var ys = FloatArray(128)
+    var n = 0
+
+    /** Already typed (another finger landed first). */
+    var done = false
+    var alts = false
+
+    /** Space bar: 0 tap so far, 1 moving the cursor, 2 the keyboard picker is up. */
+    var space = 0
+    var anchor = 0f
+    var job: Job? = null
+
+    fun add(p: Offset) {
+        if (n > 0 && abs(xs[n - 1] - p.x) + abs(ys[n - 1] - p.y) < 2f) return
+        if (n == xs.size) {
+            xs = xs.copyOf(n * 2)
+            ys = ys.copyOf(n * 2)
+        }
+        xs[n] = p.x
+        ys[n] = p.y
+        n++
+    }
+}
+
+/** Turns touches on the keys into typing, effects and buddy hops. */
+@Stable
+private class KeyHandler(val visuals: KeyVisuals, val stage: KeyStage, val fx: TouchFxState) {
+    lateinit var typing: Typing
+    lateinit var state: KeyboardState
+    var board: Board? = null
+    var view: View? = null
+    var scope: CoroutineScope? = null
+    var time: State<Float>? = null
+    var d = 1f
+    var accent = Color.White
+    var slop = 8f
+    private val presses = ArrayList<Press>(4)
+    private var lastShift = 0L
+    private var lastFollow = 0f
+
+    private fun t() = time?.value ?: 0f
+
+    fun reset() {
+        presses.forEach { it.job?.cancel() }
+        presses.clear()
+        visuals.clear()
+    }
+
+    /** A key fired without a touch (TalkBack). */
+    fun click(cell: Cell) {
+        when (cell.def.kind) {
+            Kind.CHAR -> typing.type(cell.def.label)
+            Kind.SHIFT -> typing.toggleShift(false)
+            Kind.BACK -> typing.backspace()
+            Kind.MODE -> state.symbols = !state.symbols
+            Kind.SPACE -> typing.space()
+            Kind.ENTER -> typing.enter()
+            Kind.GAP -> Unit
+        }
+    }
+
+    fun down(id: PointerId, p: Offset, now: Long) {
+        val b = board ?: return
+        // Another finger landing: the first one's key goes in now. Not in the middle of a glide.
+        for (o in presses) {
+            if (o.gliding) return
+            if (!o.done && o.cell.def.kind == Kind.CHAR && !o.alts) {
+                o.done = true
+                o.job?.cancel()
+                visuals.release(o.cell.index, t())
+                hidePreview(o.cell)
+                typing.type(o.cell.def.label)
+            }
+        }
+        val cell = b.at(p)
+        val press = Press(id, cell, p)
+        press.add(p)
+        presses += press
+        feedback(cell)
+        val t = t()
+        when (cell.def.kind) {
+            Kind.BACK -> {
+                typing.backspace()
+                if (buddyOn()) {
+                    stage.hopTo(feetOn(cell), t)
+                    stage.chomp(t)
+                }
+                press.job = scope?.launch {
+                    delay(380)
+                    var gap = 70L
+                    var n = 0
+                    while (true) {
+                        typing.backspace()
+                        if (state.keys.vibrate && n++ % 3 == 0) view?.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                        delay(gap)
+                        gap = (gap - 4).coerceAtLeast(28)
+                    }
+                }
+            }
+            Kind.SHIFT -> {
+                typing.toggleShift(now - lastShift < 320L)
+                lastShift = now
+                stage.stretchT = t
+            }
+            Kind.MODE -> {
+                press.done = true
+                state.symbols = !state.symbols
+            }
+            Kind.SPACE -> press.job = scope?.launch {
+                delay(520)
+                if (press.space == 0 && !press.done) {
+                    press.space = 2
+                    typing.pickKeyboard()
+                }
+            }
+            Kind.CHAR -> if (cell.def.alts.isNotEmpty()) {
+                press.job = scope?.launch {
+                    delay(360)
+                    if (!press.gliding && !press.done) openAlts(press)
+                }
+            }
+            Kind.ENTER, Kind.GAP -> Unit
+        }
+    }
+
+    fun move(id: PointerId, p: Offset) {
+        val press = presses.firstOrNull { it.id == id } ?: return
+        val b = board ?: return
+        press.at = p
+        when (press.cell.def.kind) {
+            Kind.SPACE -> {
+                if (press.space == 0 && abs(p.x - press.downAt.x) > slop * 1.5f) {
+                    press.space = 1
+                    press.job?.cancel()
+                    press.anchor = p.x
+                }
+                if (press.space == 1) {
+                    val notch = 12f * d
+                    val steps = ((p.x - press.anchor) / notch).toInt()
+                    if (steps != 0) {
+                        typing.moveCursor(steps)
+                        press.anchor += steps * notch
+                        if (state.keys.vibrate) view?.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    }
+                }
+            }
+            Kind.CHAR -> {
+                if (press.alts) {
+                    pickAlt(p)
+                    return
+                }
+                if (press.gliding) {
+                    press.add(p)
+                    fx.trail(p, accent)
+                    follow(p)
+                    return
+                }
+                if (canGlide(press) && (p - press.downAt).getDistance() > b.keyWidth * 0.55f) {
+                    press.gliding = true
+                    press.job?.cancel()
+                    visuals.release(press.cell.index, t())
+                    hidePreview(press.cell)
+                    for (i in 0 until press.n) fx.trail(Offset(press.xs[i], press.ys[i]), accent)
+                    press.add(p)
+                    fx.trail(p, accent)
+                } else if (!canGlide(press)) {
+                    // Sliding to the right key before letting go.
+                    val now = b.at(p)
+                    if (now !== press.cell && now.def.kind == Kind.CHAR) {
+                        press.job?.cancel()
+                        visuals.release(press.cell.index, t())
+                        hidePreview(press.cell)
+                        press.cell = now
+                        visuals.press(now.index, t())
+                        showPreview(now)
+                    }
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    fun up(id: PointerId, p: Offset) {
+        val press = presses.firstOrNull { it.id == id } ?: return
+        presses.remove(press)
+        press.job?.cancel()
+        val t = t()
+        visuals.release(press.cell.index, t)
+        hidePreview(press.cell)
+        if (press.done) return
+        when (press.cell.def.kind) {
+            Kind.CHAR -> when {
+                press.gliding -> {
+                    press.add(p)
+                    fx.lift()
+                    finishGlide(press)
+                }
+                press.alts -> {
+                    val pick = visuals.alts.getOrNull(visuals.altSel)
+                    visuals.altCell = null
+                    visuals.tick++
+                    if (pick != null) typing.type(pick)
+                }
+                else -> typing.type(press.cell.def.label)
+            }
+            Kind.SPACE -> if (press.space == 0) {
+                typing.space()
+                if (buddyOn()) stage.hopHome(t)
+            }
+            Kind.ENTER -> {
+                typing.enter()
+                if (buddyOn()) {
+                    stage.hopTo(feetOn(press.cell), t, big = true)
+                    stage.spinT = t
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    private fun buddyOn() = state.keys.buddy && !state.private
+
+    private fun canGlide(press: Press) =
+        state.keys.glide && !state.symbols && !state.private && state.field.suggest && press.cell.def.letter && presses.size == 1 && typing.glider != null
+
+    private fun finishGlide(press: Press) {
+        val g = typing.glider ?: return
+        val b = board ?: return
+        g.mine = typing.speller?.learned ?: emptyList()
+        val words = g.decode(press.xs.copyOf(press.n), press.ys.copyOf(press.n), b.centers)
+        if (words.isEmpty()) return
+        typing.glide(words)
+        if (buddyOn()) stage.happyUntil = t() + 0.8f
+    }
+
+    /** The buddy bounds after a gliding finger. */
+    private fun follow(p: Offset) {
+        if (!buddyOn()) return
+        val t = t()
+        if (t - lastFollow < 0.09f && t >= lastFollow) return
+        lastFollow = t
+        stage.hopTo(p + Offset(0f, 14f * d), t)
+    }
+
+    private fun feetOn(cell: Cell) = cell.cap.center + Offset(0f, 12f * d)
+
+    private fun feedback(cell: Cell) {
+        val kb = state.keys
+        val t = t()
+        if (kb.vibrate) view?.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        if (kb.sound) click(cell.def.kind)
+        visuals.press(cell.index, t)
+        stage.pressed(t)
+        if (state.private) return
+        if (cell.def.kind == Kind.CHAR) showPreview(cell)
+        if (kb.keyFx) {
+            fx.burst(cell.cap.center, accent, 0.55f, poke = false)
+            visuals.waveAt = cell.cap.center
+            visuals.waveT = t
+        }
+        if (buddyOn() && cell.def.kind == Kind.CHAR) stage.hopTo(feetOn(cell), t)
+    }
+
+    private fun click(kind: Kind) {
+        val v = view ?: return
+        val audio = v.context.getSystemService(AudioManager::class.java) ?: return
+        val effect = when (kind) {
+            Kind.SPACE -> AudioManager.FX_KEYPRESS_SPACEBAR
+            Kind.BACK -> AudioManager.FX_KEYPRESS_DELETE
+            Kind.ENTER -> AudioManager.FX_KEYPRESS_RETURN
+            else -> AudioManager.FX_KEYPRESS_STANDARD
+        }
+        audio.playSoundEffect(effect, -1f)
+    }
+
+    private fun showPreview(cell: Cell) {
+        if (!state.keys.popups || state.private) return
+        visuals.preview = cell
+        visuals.previewText = shownLabel(cell, state)
+        visuals.tick++
+    }
+
+    private fun hidePreview(cell: Cell) {
+        if (visuals.preview === cell) {
+            visuals.preview = null
+            visuals.tick++
+        }
+    }
+
+    private fun openAlts(press: Press) {
+        val cell = press.cell
+        val upper = state.shift != ShiftState.OFF && !state.symbols
+        press.alts = true
+        hidePreview(cell)
+        visuals.alts = cell.def.alts.map { if (upper) it.uppercase() else it.toString() }
+        visuals.altSel = 0
+        visuals.altCell = cell
+        visuals.tick++
+        if (state.keys.vibrate) view?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+    }
+
+    private fun pickAlt(p: Offset) {
+        val cell = visuals.altCell ?: return
+        val b = board ?: return
+        val box = altBox(cell, visuals.alts.size, b.cells.maxOf { it.hit.right }, d)
+        val w = box.width / visuals.alts.size.coerceAtLeast(1)
+        val sel = ((p.x - box.left) / w).toInt().coerceIn(0, visuals.alts.lastIndex.coerceAtLeast(0))
+        if (sel != visuals.altSel) {
+            visuals.altSel = sel
+            visuals.tick++
+        }
+    }
+}
+
+/** Where the accents popup sits over [cell]: starting at the key, kept on screen. */
+private fun altBox(cell: Cell, count: Int, width: Float, d: Float): Rect {
+    val w = cell.cap.width.coerceAtMost(44f * d)
+    val total = w * count
+    val left = (cell.cap.center.x - w / 2f).coerceAtMost(width - total - 4f * d).coerceAtLeast(4f * d)
+    val h = cell.cap.height * 1.05f
+    val top = cell.cap.top - h - 8f * d
+    return Rect(left, top, left + total, top + h)
+}
+
+/** What's behind the keys: your world (moving or still), an accent glow, or plain dark. */
+@Composable
+private fun BoxScope.Backdrop(
+    backdrop: KeyBackdrop,
+    settings: LauncherSettings,
+    palette: State<Palette>,
+    material: ChromeMaterial,
+    screenHeight: Dp,
+    time: State<Float>,
+) {
+    when (backdrop) {
+        KeyBackdrop.WORLD, KeyBackdrop.STILL -> {
+            val sky = remember { SkyAssets() }
+            // The sky moves at fifteen frames a second: smooth enough behind keys, and it leaves the phone free for typing.
+            val frame by remember(backdrop) { derivedStateOf { if (backdrop == KeyBackdrop.WORLD) (time.value * 15f).toInt() else 0 } }
+            Box(Modifier.matchParentSize().clipToBounds()) {
+                Canvas(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Bottom, unbounded = true).height(screenHeight)) {
+                    val p = palette.value
+                    drawSky(sky, frame / 15f, p, Offset.Zero, moteAmount(settings.motes, p))
+                    drawRect(Color.Black, alpha = 0.34f)
+                }
+            }
+            if (backdrop == KeyBackdrop.WORLD) ScreenOverlay(settings.screenFx, palette, material, front = null, modifier = Modifier.matchParentSize())
+        }
+        KeyBackdrop.GLOW -> Canvas(Modifier.matchParentSize()) {
+            val a = palette.value.accent
+            drawRect(Brush.verticalGradient(listOf(lerp(a, Color.Black, 0.72f), Color(0xFF07080B))))
+            drawCircle(Brush.radialGradient(listOf(a.copy(alpha = 0.35f), Color.Transparent), center = Offset(size.width * 0.5f, size.height), radius = size.width * 0.8f), radius = size.width, center = Offset(size.width * 0.5f, size.height))
+        }
+        KeyBackdrop.DARK -> Unit
+        KeyBackdrop.BLACK -> Box(Modifier.matchParentSize().background(Color.Black))
+    }
+}
+
+/** All the key caps, in one pass. */
+@Composable
+private fun BoxScope.KeyCaps(board: Board, state: KeyboardState, skin: KeySkin, visuals: KeyVisuals, time: State<Float>, measurer: TextMeasurer, numberRow: Boolean) {
+    Canvas(Modifier.matchParentSize()) {
+        visuals.tick
+        // The clock is only followed while something is moving.
+        val peek = Snapshot.withoutReadObservation { time.value }
+        val t = if (visuals.busy(peek)) time.value else peek
+        val d = density
+        val letters = TextStyle(brush = skin.textBrush, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, fontFamily = skin.family)
+        val small = letters.copy(fontSize = 14.sp)
+        val hint = TextStyle(color = skin.text.copy(alpha = 0.55f), fontSize = 9.sp, fontFamily = skin.family)
+        for (cell in board.cells) {
+            if (cell.def.kind == Kind.GAP) continue
+            val cap = cell.cap
+            val lift = visuals.lift(cap.center, t, d)
+            val s = visuals.sink(cell.index, t) * (1f + 0.06f * lift)
+            withTransform({
+                translate(0f, -lift * 4f * d)
+                scale(s, s, pivot = cap.center)
+            }) {
+                val lit = (cell.def.kind == Kind.SHIFT && state.shift != ShiftState.OFF) || cell.def.kind == Kind.ENTER
+                drawCap(cap, skin, lit, visuals.held.getOrElse(cell.index) { false })
+                when (cell.def.kind) {
+                    Kind.SHIFT -> translate(cap.center.x - 10f * d, cap.center.y - 10f * d) { drawShiftArrow(skin.textBrush, state.shift, 20f * d) }
+                    Kind.BACK -> drawBackspace(cap.center, skin.textBrush, d)
+                    Kind.ENTER -> if (state.enterLabel == "⏎") drawEnterArrow(cap.center, skin.textBrush, d) else centered(measurer, state.enterLabel, small, cap)
+                    Kind.SPACE -> {
+                        drawLine(
+                            Brush.horizontalGradient(listOf(Color.Transparent, skin.text.copy(alpha = 0.35f), Color.Transparent), startX = cap.left, endX = cap.right),
+                            Offset(cap.left + cap.width * 0.3f, cap.top + cap.height * 0.7f),
+                            Offset(cap.left + cap.width * 0.9f, cap.top + cap.height * 0.7f),
+                            strokeWidth = 1.5f * d,
+                            cap = StrokeCap.Round,
+                        )
+                        val tag = state.style.let { if (it == LetterStyle.NORMAL) "Chrome Keys" else it.apply(it.label) }
+                        centered(measurer, tag, TextStyle(color = skin.text.copy(alpha = 0.45f), fontSize = 11.sp, letterSpacing = 1.sp, fontFamily = skin.family), cap)
+                    }
+                    Kind.MODE -> centered(measurer, cell.def.label, small, cap)
+                    Kind.CHAR -> {
+                        val label = shownLabel(cell, state)
+                        centered(measurer, label, if (label.length > 1) small else letters, cap)
+                        // Numbers live on the top row's long press when there's no number row.
+                        val first = cell.def.alts.firstOrNull()
+                        if (!numberRow && !state.symbols && first != null && first.isDigit()) {
+                            val m = measurer.measure(first.toString(), hint)
+                            drawText(m, topLeft = Offset(cap.right - m.size.width - 4f * d, cap.top + 2f * d))
+                        }
+                    }
+                    Kind.GAP -> Unit
+                }
+            }
+        }
+    }
+}
+
+private fun DrawScope.centered(measurer: TextMeasurer, text: String, style: TextStyle, box: Rect) {
+    val m = measurer.measure(text, style, maxLines = 1)
+    drawText(m, topLeft = Offset(box.center.x - m.size.width / 2f, box.center.y - m.size.height / 2f))
+}
+
+/** A key cap: see-through so the world shows, rimmed in the material and the world's accent; or your colors and shape. */
+private fun DrawScope.drawCap(cap: Rect, skin: KeySkin, lit: Boolean, pressed: Boolean) {
+    val d = density
+    val r = CornerRadius(skin.corner(cap, d))
+    val accent = skin.accent
+    val m = skin.material
+    val tl = cap.topLeft
+    val sz = cap.size
+    when (skin.shape) {
+        KeyShape.FLAT -> {
+            if (pressed) drawRoundRect(accent.copy(alpha = 0.22f), tl, sz, r)
+            return
+        }
+        KeyShape.OUTLINE -> {
+            val rim = if (skin.world) lerp(m.light, accent, 0.4f) else Color(skin.colors.rim)
+            if (pressed || lit) drawRoundRect(rim.copy(alpha = if (pressed) 0.3f else 0.12f), tl, sz, r)
+            drawRoundRect(rim.copy(alpha = 0.8f), tl, sz, r, style = Stroke(1.5f * d))
+            return
+        }
+        else -> Unit
+    }
+    if (skin.world) {
+        val tile = if (skin.glass) 0.25f else 0.8f
+        drawRoundRect(Color.Black.copy(alpha = 0.4f * tile), tl + Offset(0f, 2f * d), sz, r)
+        drawRoundRect(Brush.verticalGradient(listOf(m.tileTop.copy(alpha = tile), m.tileBottom.copy(alpha = tile)), startY = cap.top, endY = cap.bottom), tl, sz, r)
+        if (pressed || lit) drawRoundRect(lerp(m.rim ?: m.light, accent, 0.5f).copy(alpha = if (pressed) 0.38f else 0.16f), tl, sz, r)
+        drawRoundRect(
+            Brush.verticalGradient(listOf(lerp(m.light, accent, 0.35f).copy(alpha = 0.6f), m.dark.copy(alpha = 0.25f)), startY = cap.top, endY = cap.bottom),
+            tl, sz, r, style = Stroke(1f * d),
+        )
+    } else {
+        val c = skin.colors
+        drawRoundRect(Color.Black.copy(alpha = 0.3f), tl + Offset(0f, 2f * d), sz, r)
+        drawRoundRect(Brush.verticalGradient(listOf(Color(c.top), Color(c.bottom)), startY = cap.top, endY = cap.bottom), tl, sz, r)
+        if (pressed || lit) drawRoundRect(Color(c.rim).copy(alpha = if (pressed) 0.4f else 0.18f), tl, sz, r)
+        drawRoundRect(Color(c.rim).copy(alpha = 0.7f), tl, sz, r, style = Stroke(1f * d))
+    }
+}
+
+/** An upward arrow: outlined when off, filled for one capital, filled and underlined for caps lock. */
+private fun DrawScope.drawShiftArrow(brush: Brush, shift: ShiftState, s: Float) {
+    val arrow = Path().apply {
+        moveTo(s * 0.5f, s * 0.08f)
+        lineTo(s * 0.92f, s * 0.5f)
+        lineTo(s * 0.68f, s * 0.5f)
+        lineTo(s * 0.68f, s * 0.76f)
+        lineTo(s * 0.32f, s * 0.76f)
+        lineTo(s * 0.32f, s * 0.5f)
+        lineTo(s * 0.08f, s * 0.5f)
+        close()
+    }
+    if (shift == ShiftState.OFF) drawPath(arrow, brush, style = Stroke(s * 0.08f, join = StrokeJoin.Round)) else drawPath(arrow, brush)
+    if (shift == ShiftState.LOCK) drawRect(brush, topLeft = Offset(s * 0.32f, s * 0.86f), size = Size(s * 0.36f, s * 0.1f))
+}
+
+/** A backspace sign: a tag pointing left with an x in it. */
+private fun DrawScope.drawBackspace(c: Offset, brush: Brush, d: Float) {
+    val w = 22f * d
+    val h = 15f * d
+    val l = c.x - w / 2f
+    val t = c.y - h / 2f
+    val tag = Path().apply {
+        moveTo(l, c.y)
+        lineTo(l + w * 0.3f, t)
+        lineTo(l + w, t)
+        lineTo(l + w, t + h)
+        lineTo(l + w * 0.3f, t + h)
+        close()
+    }
+    val stroke = Stroke(1.8f * d, join = StrokeJoin.Round, cap = StrokeCap.Round)
+    drawPath(tag, brush, style = stroke)
+    val x = l + w * 0.62f
+    val k = h * 0.22f
+    drawLine(brush, Offset(x - k, c.y - k), Offset(x + k, c.y + k), strokeWidth = 1.8f * d, cap = StrokeCap.Round)
+    drawLine(brush, Offset(x + k, c.y - k), Offset(x - k, c.y + k), strokeWidth = 1.8f * d, cap = StrokeCap.Round)
+}
+
+/** The return arrow: down, then left. */
+private fun DrawScope.drawEnterArrow(c: Offset, brush: Brush, d: Float) {
+    val s = 9f * d
+    val path = Path().apply {
+        moveTo(c.x + s, c.y - s)
+        lineTo(c.x + s, c.y + s * 0.3f)
+        lineTo(c.x - s, c.y + s * 0.3f)
+    }
+    drawPath(path, brush, style = Stroke(2f * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawLine(brush, Offset(c.x - s, c.y + s * 0.3f), Offset(c.x - s * 0.45f, c.y - s * 0.25f), strokeWidth = 2f * d, cap = StrokeCap.Round)
+    drawLine(brush, Offset(c.x - s, c.y + s * 0.3f), Offset(c.x - s * 0.45f, c.y + s * 0.85f), strokeWidth = 2f * d, cap = StrokeCap.Round)
+}
+
+/** The bubble over a held key that shows its letter big. */
+private fun DrawScope.drawKeyBubble(cell: Cell, text: String, skin: KeySkin, measurer: TextMeasurer) {
+    val d = density
+    val c = cell.cap.center
+    val w = maxOf(48f * d, cell.cap.width + 8f * d)
+    val h = 56f * d
+    val left = (c.x - w / 2f).coerceIn(2f * d, (size.width - w - 2f * d).coerceAtLeast(2f * d))
+    val top = (cell.cap.top - h - 4f * d).coerceAtLeast(2f * d)
+    bubbleBox(Rect(left, top, left + w, top + h), skin)
+    centered(measurer, text, TextStyle(brush = skin.textBrush, fontSize = 30.sp, fontWeight = FontWeight.Bold, fontFamily = skin.family), Rect(left, top, left + w, top + h))
+}
+
+/** The accents and numbers a held key offers, the chosen one lit. */
+private fun DrawScope.drawAlts(cell: Cell, alts: List<String>, sel: Int, skin: KeySkin, measurer: TextMeasurer) {
+    if (alts.isEmpty()) return
+    val d = density
+    val box = altBox(cell, alts.size, size.width, d)
+    bubbleBox(box, skin)
+    val w = box.width / alts.size
+    alts.forEachIndexed { i, a ->
+        val slot = Rect(box.left + i * w, box.top, box.left + (i + 1) * w, box.bottom)
+        if (i == sel) drawRoundRect(skin.accent.copy(alpha = 0.55f), slot.topLeft + Offset(2f * d, 3f * d), Size(slot.width - 4f * d, slot.height - 6f * d), CornerRadius(8f * d))
+        centered(measurer, a, TextStyle(brush = skin.textBrush, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, fontFamily = skin.family), slot)
+    }
+}
+
+private fun DrawScope.bubbleBox(box: Rect, skin: KeySkin) {
+    val d = density
+    val r = CornerRadius(skin.corner(box, d).coerceAtLeast(10f * d).coerceAtMost(box.minDimension / 2f))
+    val m = skin.material
+    val accent = skin.accent
+    drawRoundRect(Color.Black.copy(alpha = 0.45f), box.topLeft + Offset(0f, 3f * d), box.size, r)
+    if (skin.world) {
+        drawRoundRect(Brush.verticalGradient(listOf(m.tileTop, m.tileBottom), startY = box.top, endY = box.bottom), box.topLeft, box.size, r)
+        drawRoundRect(accent.copy(alpha = 0.18f), box.topLeft, box.size, r)
+        drawRoundRect(lerp(m.light, accent, 0.5f), box.topLeft, box.size, r, style = Stroke(1.5f * d))
+    } else {
+        val c = skin.colors
+        val top = Color(c.top).let { if (it.alpha < 0.5f) Color(0xFF2A2D36) else it }
+        val bottom = Color(c.bottom).let { if (it.alpha < 0.5f) Color(0xFF1A1C22) else it }
+        drawRoundRect(Brush.verticalGradient(listOf(top, bottom), startY = box.top, endY = box.bottom), box.topLeft, box.size, r)
+        drawRoundRect(Color(c.rim), box.topLeft, box.size, r, style = Stroke(1.5f * d))
+    }
+}
+
+/**
+ * Where the buddy is and what it's doing, in the keyboard's own coordinates. Plain fields: the
+ * overlay redraws every frame and reads them there.
+ */
 private class KeyStage {
     var d = 1f
-    var originX = 0f
-    var originY = 0f
 
     /** Home: where the buddy sits on the space bar, feet first. */
     var home = Offset.Unspecified
-
-    // The ripple from the last press.
-    var waveAt = Offset.Unspecified
-    var waveT by mutableFloatStateOf(-10f)
-
-    // The key bubble.
-    var preview = ""
-    var previewAt = Offset.Zero
-    var previewOn = false
 
     // The buddy's hop: from, to, when and how high.
     private var placed = false
@@ -435,8 +1056,6 @@ private class KeyStage {
     /** Crumbs from chomped letters: x, y, vx, vy, born. */
     val crumbs = ArrayList<FloatArray>()
 
-    fun toLocal(root: Offset) = Offset(root.x - originX, root.y - originY)
-
     fun pressed(t: Float) {
         lastPress = t
         recent[recentN % recent.size] = t
@@ -459,7 +1078,7 @@ private class KeyStage {
     /** Keys a second over the last second and a half. */
     fun typingSpeed(t: Float): Float = recent.count { t - it in 0f..1.5f } / 1.5f
 
-    /** Where the buddy's feet are at [t], in root coordinates; unspecified before the space bar is laid out. */
+    /** Where the buddy's feet are at [t]; unspecified before the space bar is laid out. */
     fun feet(t: Float): Offset {
         if (!placed) return home
         val k = if (t < hopT) 1f else ((t - hopT) / hopDur).coerceIn(0f, 1f)
@@ -541,15 +1160,14 @@ private fun DrawScope.drawKeyBuddy(
 ) {
     // A nap after twenty quiet seconds at home, or right away in a password field.
     val idle = stage.idle(t)
-    val feetRoot = stage.feet(t)
-    if (!feetRoot.isSpecified) return
-    val f = stage.toLocal(feetRoot)
+    val f = stage.feet(t)
+    if (!f.isSpecified) return
     val d = density
     val hopping = stage.hopping(t)
     val napping = private || (idle > 20f && stage.atHome(t))
     val sinceLand = t - (stage.hopT + stage.hopDur)
     val land = if (!hopping && !stage.walking && sinceLand in 0f..0.14f) 1f - sinceLand / 0.14f else 0f
-    val chomp = (t - stage.chompT).let { if (it in 0f..0.3f) sin(it / 0.3f * PI.toFloat() * 2f).let { s -> abs(s) } else 0f }
+    val chomp = (t - stage.chompT).let { if (it in 0f..0.3f) abs(sin(it / 0.3f * PI.toFloat() * 2f)) else 0f }
     val stretch = (t - stage.stretchT).let { if (it in 0f..0.45f) sin(it / 0.45f * PI.toFloat()) * 0.35f else 0f } + if (capsLock) 0.12f else 0f
     val sx = 1f + land * 0.25f + chomp * 0.18f - stretch * 0.25f
     val sy = 1f - land * 0.22f - chomp * 0.14f + stretch
@@ -585,7 +1203,7 @@ private fun DrawScope.drawKeyBuddy(
             it.remove()
             continue
         }
-        val at = stage.toLocal(Offset(c[0] + c[2] * age, c[1] + c[3] * age + 260f * d * age * age))
+        val at = Offset(c[0] + c[2] * age, c[1] + c[3] * age + 260f * d * age * age)
         drawCircle(lerp(accent, Color.White, 0.4f), radius = 1.8f * d, center = at, alpha = 1f - age / 0.7f)
     }
 
@@ -596,327 +1214,5 @@ private fun DrawScope.drawKeyBuddy(
         val s = (2.5f + 1.5f * sin(t * 12f + i)) * d
         drawLine(Color.White, c - Offset(s, 0f), c + Offset(s, 0f), strokeWidth = 1.2f * d, cap = StrokeCap.Round)
         drawLine(Color.White, c - Offset(0f, s), c + Offset(0f, s), strokeWidth = 1.2f * d, cap = StrokeCap.Round)
-    }
-}
-
-/** The bubble over a held key that shows its letter big. */
-private fun DrawScope.drawKeyBubble(stage: KeyStage, look: KeyLook, text: androidx.compose.ui.text.TextLayoutResult) {
-    val d = density
-    val c = stage.toLocal(stage.previewAt)
-    val w = 48f * d
-    val h = 56f * d
-    val left = (c.x - w / 2f).coerceIn(2f * d, (size.width - w - 2f * d).coerceAtLeast(2f * d))
-    val top = (c.y - 24f * d - h).coerceAtLeast(2f * d)
-    val corner = CornerRadius(look.corner.toPx().coerceAtMost(w / 2f))
-    val m = look.material
-    val accent = look.palette.value.accent
-    drawRoundRect(Color.Black.copy(alpha = 0.45f), topLeft = Offset(left, top + 3f * d), size = Size(w, h), cornerRadius = corner)
-    drawRoundRect(Brush.verticalGradient(listOf(m.tileTop, m.tileBottom), startY = top, endY = top + h), topLeft = Offset(left, top), size = Size(w, h), cornerRadius = corner)
-    drawRoundRect(accent.copy(alpha = 0.18f), topLeft = Offset(left, top), size = Size(w, h), cornerRadius = corner)
-    drawRoundRect(lerp(m.light, accent, 0.5f), topLeft = Offset(left, top), size = Size(w, h), cornerRadius = corner, style = Stroke(1.5f * d))
-    drawText(text, topLeft = Offset(left + (w - text.size.width) / 2f, top + (h - text.size.height) / 2f))
-}
-
-@Composable
-private fun KeyRow(
-    keys: List<Key>,
-    height: Dp,
-    look: KeyLook,
-    state: KeyboardState? = null,
-    onDown: (Offset) -> Unit = {},
-    onBack: (Offset) -> Unit = {},
-    onKey: (Key, Offset) -> Unit,
-) {
-    Row(Modifier.fillMaxWidth().height(height + 6.dp)) {
-        keys.forEach { key ->
-            if (key.kind == Kind.GAP) {
-                Spacer(Modifier.weight(key.weight))
-            } else {
-                val label = when (key.kind) {
-                    Kind.SHIFT -> if (state?.shift == ShiftState.LOCK) "⇪" else "⇧"
-                    Kind.BACK -> "⌫"
-                    else -> if (state != null && state.shift != ShiftState.OFF && !state.symbols) key.label.uppercase() else key.label
-                }
-                val lit = key.kind == Kind.SHIFT && state?.shift != ShiftState.OFF
-                KeyCap(
-                    label = label,
-                    look = look,
-                    small = height < 45.dp,
-                    lit = lit,
-                    modifier = Modifier.weight(key.weight).fillMaxSize(),
-                    repeat = key.kind == Kind.BACK,
-                    onRepeat = onBack,
-                    shift = if (key.kind == Kind.SHIFT) state?.shift ?: ShiftState.OFF else null,
-                    preview = key.kind == Kind.CHAR && state?.private != true,
-                    onDown = if (key.kind == Kind.CHAR) onDown else null,
-                    description = when (key.kind) {
-                        Kind.SHIFT -> "Shift"
-                        Kind.BACK -> "Delete"
-                        else -> label
-                    },
-                ) { at -> if (key.kind != Kind.BACK) onKey(key, at) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BottomRow(
-    state: KeyboardState,
-    look: KeyLook,
-    onDown: (Offset) -> Unit,
-    onMode: (Offset) -> Unit,
-    onChar: (String, Offset) -> Unit,
-    onSpace: (Offset) -> Unit,
-    onCursor: (Int) -> Unit,
-    onPick: () -> Unit,
-    onEnter: (Offset) -> Unit,
-) {
-    Row(Modifier.fillMaxWidth().height(56.dp)) {
-        KeyCap(if (state.symbols) "ABC" else "?123", look, small = true, modifier = Modifier.weight(1.5f).fillMaxSize(), onTap = onMode)
-        KeyCap(",", look, modifier = Modifier.weight(1f).fillMaxSize(), preview = !state.private, onDown = onDown) { onChar(",", it) }
-        SpaceBar(look, Modifier.weight(5f).fillMaxSize(), onSpace, onCursor, onPick)
-        KeyCap(".", look, modifier = Modifier.weight(1f).fillMaxSize(), preview = !state.private, onDown = onDown) { onChar(".", it) }
-        KeyCap(
-            state.enterLabel, look, small = state.enterLabel.length > 1, lit = true,
-            modifier = Modifier.weight(1.5f).fillMaxSize(), description = "Enter", onTap = onEnter,
-        )
-    }
-}
-
-/** A key cap's tile: see-through so the world shows, rimmed in the material and the world's accent. */
-private fun DrawScope.drawCap(look: KeyLook, lit: Boolean, pressed: Boolean) {
-    val m = look.material
-    val accent = look.palette.value.accent
-    val corner = CornerRadius(look.corner.toPx().coerceAtMost(size.minDimension / 2f))
-    val tile = if (look.glass) 0.25f else 0.8f
-    drawRoundRect(Color.Black.copy(alpha = 0.4f * tile), topLeft = Offset(0f, 2.dp.toPx()), size = size, cornerRadius = corner)
-    drawRoundRect(Brush.verticalGradient(listOf(m.tileTop.copy(alpha = tile), m.tileBottom.copy(alpha = tile))), cornerRadius = corner)
-    if (pressed || lit) drawRoundRect(lerp(m.rim ?: m.light, accent, 0.5f).copy(alpha = if (pressed) 0.38f else 0.16f), cornerRadius = corner)
-    drawRoundRect(
-        Brush.verticalGradient(listOf(lerp(m.light, accent, 0.35f).copy(alpha = 0.6f), m.dark.copy(alpha = 0.25f))),
-        cornerRadius = corner,
-        style = Stroke(1.dp.toPx()),
-    )
-}
-
-/** How far the last press's ripple lifts a key whose center is at [center], 0 to 1. */
-private fun KeyLook.bump(center: Offset, density: Float): Float {
-    val age = time.value - stage.waveT
-    if (age !in 0f..0.6f || !stage.waveAt.isSpecified || !center.isSpecified) return 0f
-    val dist = (center - stage.waveAt).getDistance()
-    if (dist < 2f) return 0f
-    val g = (dist - age * 900f * density) / (36f * density)
-    return exp(-g * g) * (1f - age / 0.6f)
-}
-
-/**
- * One key cap. It springs down when pressed and bounces back, lifts as a ripple passes, and
- * with [preview] shows its letter in a bubble while held. With [repeat], it fires on press
- * and keeps firing while held.
- */
-@Composable
-private fun KeyCap(
-    label: String,
-    look: KeyLook,
-    modifier: Modifier = Modifier,
-    small: Boolean = false,
-    lit: Boolean = false,
-    repeat: Boolean = false,
-    onRepeat: (Offset) -> Unit = {},
-    description: String = label,
-    shift: ShiftState? = null,
-    preview: Boolean = false,
-    onDown: ((Offset) -> Unit)? = null,
-    onTap: (Offset) -> Unit,
-) {
-    var pressed by remember { mutableStateOf(false) }
-    var center by remember { mutableStateOf(Offset.Unspecified) }
-    val scope = rememberCoroutineScope()
-    // The same cap can show another key after a layout switch, so always call the latest.
-    val tap by rememberUpdatedState(onTap)
-    val again by rememberUpdatedState(onRepeat)
-    val shown by rememberUpdatedState(label)
-    val landed by rememberUpdatedState(onDown)
-    val sink by animateFloatAsState(if (pressed) 0.86f else 1f, spring(dampingRatio = 0.38f, stiffness = 1100f), label = "key")
-    Box(
-        modifier
-            .padding(horizontal = 2.5.dp, vertical = 3.dp)
-            .semantics { contentDescription = description }
-            .onGloballyPositioned { center = it.boundsInRoot().center }
-            .graphicsLayer {
-                // Only follows the clock while a ripple is running (waveT is state).
-                val lift = look.bump(center, density)
-                val s = sink * (1f + 0.06f * lift)
-                scaleX = s
-                scaleY = s
-                translationY = -lift * 4.dp.toPx()
-            }
-            .drawBehind { drawCap(look, lit, pressed) }
-            .pointerInput(repeat) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false).consume()
-                    pressed = true
-                    if (preview) {
-                        look.stage.preview = shown
-                        look.stage.previewAt = center
-                        look.stage.previewOn = true
-                    }
-                    landed?.invoke(center)
-                    var job: Job? = null
-                    if (repeat) {
-                        again(center)
-                        job = scope.launch {
-                            delay(420)
-                            while (true) {
-                                again(center)
-                                delay(55)
-                            }
-                        }
-                    }
-                    val up = waitForUpOrCancellation()
-                    job?.cancel()
-                    pressed = false
-                    if (preview && look.stage.previewAt == center) look.stage.previewOn = false
-                    if (up != null) {
-                        up.consume()
-                        tap(center)
-                    }
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (shift != null) {
-            // Drawn rather than typed: not every font has the shift arrows.
-            Canvas(Modifier.size(20.dp)) { drawShiftArrow(look.textBrush, shift) }
-        } else {
-            BasicText(
-                label,
-                style = TextStyle(
-                    brush = look.textBrush,
-                    fontSize = if (small) 14.sp else 21.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = look.family,
-                ),
-            )
-        }
-    }
-}
-
-/** An upward arrow: outlined when off, filled for one capital, filled and underlined for caps lock. */
-private fun DrawScope.drawShiftArrow(brush: Brush, shift: ShiftState) {
-    val w = size.width
-    val h = size.height
-    val arrow = androidx.compose.ui.graphics.Path().apply {
-        moveTo(w * 0.5f, h * 0.08f)
-        lineTo(w * 0.92f, h * 0.5f)
-        lineTo(w * 0.68f, h * 0.5f)
-        lineTo(w * 0.68f, h * 0.76f)
-        lineTo(w * 0.32f, h * 0.76f)
-        lineTo(w * 0.32f, h * 0.5f)
-        lineTo(w * 0.08f, h * 0.5f)
-        close()
-    }
-    if (shift == ShiftState.OFF) {
-        drawPath(arrow, brush, style = Stroke(w * 0.08f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-    } else {
-        drawPath(arrow, brush)
-    }
-    if (shift == ShiftState.LOCK) {
-        drawRect(brush, topLeft = Offset(w * 0.32f, h * 0.86f), size = Size(w * 0.36f, h * 0.1f))
-    }
-}
-
-/**
- * The space bar, the buddy's home. Tap for a space, drag to move the cursor a letter per
- * notch, hold still to pick another keyboard.
- */
-@Composable
-private fun SpaceBar(
-    look: KeyLook,
-    modifier: Modifier,
-    onSpace: (Offset) -> Unit,
-    onCursor: (Int) -> Unit,
-    onPick: () -> Unit,
-) {
-    var pressed by remember { mutableStateOf(false) }
-    var bounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
-    val space by rememberUpdatedState(onSpace)
-    val cursor by rememberUpdatedState(onCursor)
-    val pick by rememberUpdatedState(onPick)
-    val sink by animateFloatAsState(if (pressed) 0.95f else 1f, spring(dampingRatio = 0.4f, stiffness = 900f), label = "space")
-    val homeInset = with(LocalDensity.current) { 28.dp.toPx() }
-    val homeLift = with(LocalDensity.current) { 9.dp.toPx() }
-    Box(
-        modifier
-            .padding(horizontal = 2.5.dp, vertical = 3.dp)
-            .semantics { contentDescription = "Space" }
-            .onGloballyPositioned {
-                bounds = it.boundsInRoot()
-                look.stage.home = Offset(bounds.left + homeInset, bounds.bottom - homeLift)
-            }
-            .graphicsLayer {
-                scaleX = sink
-                scaleY = 1f - (1f - sink) * 1.6f
-            }
-            .drawBehind {
-                drawCap(look, lit = false, pressed = pressed)
-                // A little brushed groove down the middle.
-                drawLine(
-                    Brush.horizontalGradient(listOf(Color.Transparent, look.material.light.copy(alpha = 0.35f), Color.Transparent)),
-                    Offset(size.width * 0.3f, size.height * 0.68f),
-                    Offset(size.width * 0.9f, size.height * 0.68f),
-                    strokeWidth = 1.5.dp.toPx(),
-                    cap = StrokeCap.Round,
-                )
-            }
-            .pointerInput(Unit) {
-                val notch = 14.dp.toPx()
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    down.consume()
-                    pressed = true
-                    // Released (0), moved (1), or still held after a moment (-1)?
-                    var outcome = -1
-                    withTimeoutOrNull(480L) {
-                        while (outcome == -1) {
-                            val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
-                            if (c == null || !c.pressed) {
-                                outcome = 0
-                            } else if (abs(c.position.x - down.position.x) > viewConfiguration.touchSlop) {
-                                outcome = 1
-                            }
-                        }
-                    }
-                    when (outcome) {
-                        0 -> space(bounds.center)
-                        1 -> {
-                            var anchor = down.position.x
-                            while (true) {
-                                val e = awaitPointerEvent()
-                                val c = e.changes.firstOrNull { it.id == down.id } ?: break
-                                if (!c.pressed) break
-                                c.consume()
-                                val steps = ((c.position.x - anchor) / notch).toInt()
-                                if (steps != 0) {
-                                    cursor(steps)
-                                    anchor += steps * notch
-                                }
-                            }
-                        }
-                        else -> {
-                            pick()
-                            waitForUpOrCancellation()
-                        }
-                    }
-                    pressed = false
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        BasicText(
-            "Chrome Keys",
-            style = TextStyle(color = look.material.label.copy(alpha = 0.45f), fontSize = 11.sp, letterSpacing = 1.sp, fontFamily = look.family),
-        )
     }
 }

@@ -52,6 +52,7 @@ import kotlin.random.Random
 import com.aether.launcher.ui.theme.hsv
 
 private const val TAU = (PI * 2).toFloat()
+private const val MAX_RIBBON = 240
 private const val KIND_SPARK = 0
 private const val KIND_DOT = 1
 private const val KIND_CONFETTI = 2
@@ -258,6 +259,9 @@ class TouchFxState(private val density: Float) {
 
     /** What a dragging finger leaves behind; ribbon styles draw a continuous stroke. */
     var trailFx: TrailFx = TrailFx.MATCH
+
+    /** Stretches how long a ribbon lasts: a glide on the keyboard keeps the whole word's path. */
+    var linger = 1f
 
     /** True when the trail is a continuous ribbon, so the finger should report small moves. */
     val ribbonOn: Boolean get() = trailFx != TrailFx.MATCH && trailFx != TrailFx.OFF
@@ -822,7 +826,7 @@ class TouchFxState(private val density: Float) {
             ribbon += RibbonPt(p.x, p.y, clock, ribbonCalls)
             ribbonSpawn(p, accent, ribbonCalls)
         }
-        while (ribbon.size > 160) ribbon.removeAt(0)
+        while (ribbon.size > MAX_RIBBON) ribbon.removeAt(0)
     }
 
     /** The themed particles thrown off the ribbon, one call per few dp of path. */
@@ -875,7 +879,7 @@ class TouchFxState(private val density: Float) {
     private fun sprayColor() = SprayColors[(clock * 0.6f).toInt() % SprayColors.size]
 
     /** How long a ribbon point lasts, in seconds. Paint and chalk linger; a blade is a flash. */
-    private fun ribbonLife() = when (trailFx) {
+    private fun ribbonLife() = linger * when (trailFx) {
         TrailFx.COMET -> 0.35f
         TrailFx.NEON -> 0.5f
         TrailFx.RAINBOW -> 0.6f

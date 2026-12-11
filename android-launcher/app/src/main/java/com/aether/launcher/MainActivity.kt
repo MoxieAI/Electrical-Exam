@@ -13,6 +13,7 @@ import com.aether.launcher.system.AetherWidgets
 import com.aether.launcher.system.Inbox
 import com.aether.launcher.system.WidgetHost
 import com.aether.launcher.ui.LauncherScreen
+import com.aether.launcher.ui.keyboard.KeyboardStudio
 
 class MainActivity : ComponentActivity() {
     private val viewModel: LauncherViewModel by viewModels()
@@ -27,7 +28,18 @@ class MainActivity : ComponentActivity() {
             window.isNavigationBarContrastEnforced = false
         }
         setContent { LauncherScreen(viewModel) }
-        if (savedInstanceState == null) Inbox.from(intent)?.let { Inbox.incoming.value = it }
+        if (savedInstanceState == null) {
+            Inbox.from(intent)?.let { Inbox.incoming.value = it }
+            opens(intent)
+        }
+    }
+
+    /** Chrome Keys' gear asks for its settings. */
+    private fun opens(intent: Intent): Boolean {
+        if (intent.getStringExtra(EXTRA_OPEN) != OPEN_KEYBOARD) return false
+        intent.removeExtra(EXTRA_OPEN)
+        KeyboardStudio.requested = true
+        return true
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -36,6 +48,7 @@ class MainActivity : ComponentActivity() {
             Inbox.incoming.value = it
             return
         }
+        if (opens(intent)) return
         if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
             viewModel.onHomePressed()
         }
@@ -64,5 +77,11 @@ class MainActivity : ComponentActivity() {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == WidgetHost.REQUEST_CONFIGURE) WidgetHost.get(this).configured(resultCode == RESULT_OK)
+    }
+
+    companion object {
+        /** An extra naming a page to open: [OPEN_KEYBOARD]. */
+        const val EXTRA_OPEN = "com.aether.launcher.extra.OPEN"
+        const val OPEN_KEYBOARD = "keyboard"
     }
 }

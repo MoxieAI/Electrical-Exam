@@ -83,6 +83,7 @@ import com.aether.launcher.data.IconLabel
 import com.aether.launcher.data.IconMaterial
 import com.aether.launcher.data.IconShape
 import com.aether.launcher.data.LauncherSettings
+import com.aether.launcher.data.TrailFx
 import com.aether.launcher.data.Preset
 import com.aether.launcher.data.ThemeMode
 import com.aether.launcher.data.TouchFx
@@ -100,8 +101,14 @@ import com.aether.launcher.ui.home.ClockWidget
 import com.aether.launcher.ui.home.Dock
 import com.aether.launcher.ui.home.NowPlayingChip
 import com.aether.launcher.ui.keyboard.ChromeKeyboard
-import com.aether.launcher.ui.keyboard.KeyActions
+import com.aether.launcher.ui.keyboard.Caps
+import com.aether.launcher.ui.keyboard.FieldKind
+import com.aether.launcher.ui.keyboard.GlideTyping
 import com.aether.launcher.ui.keyboard.KeyboardState
+import com.aether.launcher.ui.keyboard.Lexicon
+import com.aether.launcher.ui.keyboard.PracticeField
+import com.aether.launcher.ui.keyboard.Speller
+import com.aether.launcher.ui.keyboard.Typing
 import com.aether.launcher.ui.nightstand.NightstandScreen
 import java.io.File
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -636,77 +643,104 @@ class LauncherScreenshotTest {
         }
     }
 
-    @Test
-    fun chromeKeysKeyboard() {
-        val typed = StringBuilder()
-        val state = KeyboardState().apply { settings = Preset.HOLO_Y2K.applyTo(LauncherSettings()); enterLabel = "Send" }
-        val actions = object : KeyActions {
-            override fun commit(text: String) { typed.append(text) }
-            override fun backspace() { if (typed.isNotEmpty()) typed.setLength(typed.length - 1) }
-            override fun enter() { typed.append('\n') }
-            override fun moveCursor(steps: Int) = Unit
-            override fun pickKeyboard() = Unit
+    /** Chrome Keys over a practice field, with the real word list when [words] is set. */
+    private fun chromeKeys(state: KeyboardState, kind: FieldKind, words: Boolean = false): PracticeField {
+        val field = PracticeField()
+        val typing = Typing(state, field)
+        if (words) {
+            val lexicon = Lexicon.read(File("src/main/assets/words/en.txt").inputStream())
+            typing.speller = Speller(lexicon)
+            typing.glider = GlideTyping(lexicon)
         }
+        typing.start("", 0, 0, kind)
         compose.setContent {
             AetherLook(state.settings) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF30344A)), contentAlignment = Alignment.BottomCenter) {
-                    ChromeKeyboard(state, actions)
+                    ChromeKeyboard(state, typing, onKeys = { state.keys = it })
                 }
             }
         }
         advance(600)
-        listOf("l", "o", "l", "Space").forEach {
-            compose.onNodeWithContentDescription(it).performTouchInput { click() }
-            advance(60)
-        }
+        return field
+    }
+
+    private fun tapKeys(vararg keys: String, gap: Long = 60) = keys.forEach {
+        compose.onNodeWithContentDescription(it).performTouchInput { click() }
+        advance(gap)
+    }
+
+    @Test
+    fun chromeKeysKeyboard() {
+        val state = KeyboardState().apply { settings = Preset.HOLO_Y2K.applyTo(LauncherSettings()); enterLabel = "Send" }
+        val field = chromeKeys(state, FieldKind(caps = Caps.NONE), words = true)
+        tapKeys("l", "o", "l", "Space")
+        assertEquals("lol ", field.text)
+        // Backspace into the word: it's underlined again, ready to fix.
+        tapKeys("Delete")
+        assertEquals("lol", field.text)
+        assertEquals(0, field.composeStart)
+        tapKeys("Space", "t", "e", "h")
         advance(120)
-        snap("43-chrome-keys-lol")
-        assertEquals("lol ", typed.toString())
-        compose.onNodeWithContentDescription("Delete").performTouchInput { click() }
-        advance(60)
-        assertEquals("lol", typed.toString())
+        // The strip offers the fix in the middle; a space takes it.
+        compose.onNodeWithContentDescription("Suggestion the").assertExists()
+        snap("43-chrome-keys-strip")
+        tapKeys("Space")
+        assertEquals("lol the ", field.text)
+        // Backspace right after a fix puts your spelling back.
+        tapKeys("Delete")
+        assertEquals("lol teh", field.text)
+    }
+
+    @Test
+    fun chromeKeysGlideTyping() {
+        val state = KeyboardState().apply {
+            settings = Preset.HOLO_Y2K.applyTo(LauncherSettings()).copy(trailFx = TrailFx.NEON)
+        }
+        val field = chromeKeys(state, FieldKind(caps = Caps.NONE), words = true)
+        val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        fun center(key: String) = compose.onNodeWithContentDescription(key).fetchSemanticsNode().boundsInRoot.center
+        val path = "hello".map { center(it.toString()) }
+        compose.onRoot().performTouchInput {
+            down(path[0] - root.topLeft)
+            for (i in 1 until path.size) {
+                val from = path[i - 1]
+                val to = path[i]
+                for (k in 1..6) {
+                    moveTo(from + (to - from) * (k / 6f) - root.topLeft)
+                    advanceEventTime(14)
+                }
+            }
+        }
+        advance(16)
+        // The trail is the one you picked for swipes (neon here), drawn on the keys.
+        snap("43a-chrome-keys-glide")
+        compose.onRoot().performTouchInput { up() }
+        advance(120)
+        assertEquals("hello", field.text)
+        compose.onNodeWithContentDescription("Suggestion hello").assertExists()
+        // The next word gets its space for you.
+        tapKeys("t", "h", "e", "r", "e")
+        assertEquals("hello there", field.text)
     }
 
     @Test
     fun chromeKeysWearTheWorldWithTheBuddyOnTheKeys() {
-        val typed = StringBuilder()
         val state = KeyboardState().apply { settings = Preset.REEF.applyTo(LauncherSettings()); enterLabel = "Send" }
-        val actions = object : KeyActions {
-            override fun commit(text: String) { typed.append(text) }
-            override fun backspace() { if (typed.isNotEmpty()) typed.setLength(typed.length - 1) }
-            override fun enter() { typed.append('\n') }
-            override fun moveCursor(steps: Int) = Unit
-            override fun pickKeyboard() = Unit
-        }
-        compose.setContent {
-            AetherLook(state.settings) {
-                Box(Modifier.fillMaxSize().background(Color(0xFF30344A)), contentAlignment = Alignment.BottomCenter) {
-                    ChromeKeyboard(state, actions)
-                }
-            }
-        }
-        advance(600)
-        // Type fast: the buddy hops key to key.
-        listOf("h", "e", "y").forEach {
-            compose.onNodeWithContentDescription(it).performTouchInput { click() }
-            advance(90)
-        }
+        val field = chromeKeys(state, FieldKind())
+        // Type fast: the buddy hops key to key. (The first letter of a sentence is a capital.)
+        tapKeys("H", "e", "y", gap = 90)
         // Shift stretches it, delete makes it chomp, enter flips it.
-        compose.onNodeWithContentDescription("Shift").performTouchInput { click() }
-        advance(120)
-        compose.onNodeWithContentDescription("Delete").performTouchInput { click() }
-        advance(120)
-        compose.onNodeWithContentDescription("Enter").performTouchInput { click() }
-        advance(300)
-        assertEquals("he\n", typed.toString())
+        tapKeys("Shift", "Delete", gap = 120)
+        tapKeys("Enter", gap = 300)
+        assertEquals("He\n", field.text)
         // Hold a key: the bubble shows its letter while the buddy sits on it.
-        // (Shift is still on, so it's a capital.)
+        // (A new line starts a sentence, so it's a capital.)
         compose.onNodeWithContentDescription("G").performTouchInput { down(center) }
         advance(400)
         snap("43b-chrome-keys-reef")
         compose.onNodeWithContentDescription("G").performTouchInput { up() }
         advance(60)
-        assertEquals("he\nG", typed.toString())
+        assertEquals("He\nG", field.text)
         // Quiet for a while: it wanders home and naps on the space bar.
         advance(22_000)
         snap("43c-chrome-keys-nap")
@@ -714,30 +748,17 @@ class LauncherScreenshotTest {
 
     @Test
     fun chromeKeysShowNothingInPasswordFields() {
-        val typed = StringBuilder()
         val state = KeyboardState().apply { settings = Preset.DINO.applyTo(LauncherSettings()); private = true }
-        val actions = object : KeyActions {
-            override fun commit(text: String) { typed.append(text) }
-            override fun backspace() = Unit
-            override fun enter() = Unit
-            override fun moveCursor(steps: Int) = Unit
-            override fun pickKeyboard() = Unit
-        }
-        compose.setContent {
-            AetherLook(state.settings) {
-                Box(Modifier.fillMaxSize().background(Color(0xFF30344A)), contentAlignment = Alignment.BottomCenter) {
-                    ChromeKeyboard(state, actions)
-                }
-            }
-        }
-        advance(600)
+        val field = chromeKeys(state, FieldKind(suggest = false, autocorrect = false, caps = Caps.NONE, private = true), words = true)
         compose.onNodeWithContentDescription("p").performTouchInput { down(center) }
         advance(300)
-        // No bubble, no hop: the buddy keeps its eyes shut on the space bar.
+        // No bubble, no hop, no strip: the buddy keeps its eyes shut on the space bar.
         snap("43d-chrome-keys-password")
         compose.onNodeWithContentDescription("p").performTouchInput { up() }
         advance(60)
-        assertEquals("p", typed.toString())
+        assertEquals("p", field.text)
+        // Nothing underlined, nothing to learn.
+        assertEquals(-1, field.composeStart)
     }
 
     @Test

@@ -1,0 +1,634 @@
+package com.aether.launcher.ui.keyboard
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.aether.launcher.data.KeyboardSettings
+import com.aether.launcher.data.LauncherSettings
+
+enum class ShiftState { OFF, ONCE, LOCK }
+
+/**
+ * What typing needs from the text field. The keyboard service does it over the app's input
+ * connection; tests and the settings preview use a field of their own.
+ */
+interface Editor {
+    /** Puts [text] in place of the word being typed (or at the cursor, over any selection). */
+    fun commit(text: String)
+
+    /** Shows [text] as the word being typed, underlined, in place of the last one. */
+    fun compose(text: String)
+
+    /** Leaves the word being typed as it is. */
+    fun finishComposing()
+
+    /** Turns the [length] characters before the cursor (at [cursor] in the text) back into the word being typed. */
+    fun recompose(length: Int, cursor: Int)
+
+    fun deleteBefore(length: Int)
+
+    /** The backspace key itself: deletes a selection, a whole emoji, or a character. */
+    fun backspaceKey()
+
+    /** Runs the field's own action (Send, Search, Go…); false when it has none and wants a new line. */
+    fun action(): Boolean
+
+    fun moveCursor(steps: Int)
+
+    /** Shows the system keyboard picker. */
+    fun pickKeyboard()
+
+    /** Opens Chrome Keys' settings. */
+    fun openSettings()
+
+    /** Up to [length] characters before the cursor; asked only when the cursor moved on its own. */
+    fun textBefore(length: Int): CharSequence?
+}
+
+/** Which capitals a field asks for. */
+enum class Caps { NONE, SENTENCES, WORDS, ALL }
+
+/** What kind of field is being typed in. */
+data class FieldKind(
+    /** Spelling suggestions make sense here (not passwords, addresses or codes). */
+    val suggest: Boolean = true,
+    /** The field lets the keyboard fix words. */
+    val autocorrect: Boolean = true,
+    val caps: Caps = Caps.SENTENCES,
+    /** Passwords: nothing learned, shown or styled. */
+    val private: Boolean = false,
+    /** Incognito: suggestions and fixes still work, but nothing is learned or reacted to. */
+    val incognito: Boolean = false,
+)
+
+/** One word in the suggestion strip. [main] is what a space will type; [typed] is your own spelling. */
+data class Suggestion(val text: String, val main: Boolean = false, val typed: Boolean = false)
+
+/** Everything the keyboard shows about the field and what's being typed. */
+@Stable
+class KeyboardState {
+    var settings by mutableStateOf(LauncherSettings())
+    var keys by mutableStateOf(KeyboardSettings())
+    var shift by mutableStateOf(ShiftState.OFF)
+    var symbols by mutableStateOf(false)
+
+    /** "Go", "Send", "Search", "Next", "Done", or the return arrow. */
+    var enterLabel by mutableStateOf("⏎")
+
+    /** Password fields: no keyword reactions, nothing remembered, nothing that shows which key you hit. */
+    var private by mutableStateOf(false)
+
+    var field by mutableStateOf(FieldKind())
+
+    /** The suggestion strip, in the order shown; empty shows the toolbar. */
+    var suggestions by mutableStateOf(emptyList<Suggestion>())
+
+    /** The letter style picker is open. */
+    var styling by mutableStateOf(false)
+
+    /** Bumped when a word is fixed for you, so the buddy can react. */
+    var fixes by mutableStateOf(0)
+
+    /** The style letters are typed in; never in password fields. */
+    val style: LetterStyle get() = if (private) LetterStyle.NORMAL else keys.letterStyle
+}
+
+/**
+ * The typing itself: words are composed (underlined) as you type, fixed when you finish them if
+ * they're clearly misspelled (backspace right away puts your spelling back and learns it),
+ * suggested as you go, glided in whole, and spaced for you after a pick or a glide. Two spaces
+ * make a period. Capitals come at the start of sentences when the field wants them.
+ *
+ * The text before the cursor is mirrored here as it's typed, so nothing is asked of the app on
+ * each key; the app is asked again only when the cursor moves on its own (a tap in the text).
+ */
+class Typing(private val state: KeyboardState, private val editor: Editor) {
+    var speller: Speller? = null
+    var glider: GlideTyping? = null
+
+    /** Called when you teach it a word, with all your words, to be saved. */
+    var onLearned: (List<String>) -> Unit = {}
+
+    /** Called with each word you finish (never in private fields), so the buddy can react to it. */
+    var onWord: (String) -> Unit = {}
+
+    private val before = StringBuilder()
+    private val word = StringBuilder()
+
+    /** What the field shows for [word], styled; its length is what the composing text spans. */
+    private var shown = ""
+    private var glided = false
+    private var alternatives: List<String> = emptyList()
+
+    private enum class Space { NONE, OWED, AUTO }
+
+    /** OWED: the next word gets a space before it (after a glide). AUTO: a space was put after a pick. */
+    private var space = Space.NONE
+    private var lastWasSpace = false
+
+    private class Undo(val typed: String, val fixed: String, val after: String)
+
+    private var undo: Undo? = null
+
+    /** A word you just put back after a fix: left alone this time. */
+    private var keep: String? = null
+
+    /** Text is selected: typing replaces it and backspace deletes it. */
+    private var selecting = false
+
+    /** Where our own edits put the cursor, oldest first, so reports of them aren't taken for a move. */
+    private val expected = ArrayDeque<Int>()
+    private var cursor = -1
+
+    val composing: String get() = word.toString()
+
+    /** A new field: what's before the cursor (if the app says), and where the cursor is. */
+    fun start(textBefore: CharSequence?, selStart: Int, selEnd: Int, kind: FieldKind) {
+        state.field = kind
+        before.setLength(0)
+        textBefore?.let { before.append(it.takeLast(MIRROR)) }
+        word.setLength(0)
+        shown = ""
+        glided = false
+        space = Space.NONE
+        lastWasSpace = false
+        undo = null
+        keep = null
+        selecting = selStart != selEnd && selStart >= 0
+        expected.clear()
+        cursor = minOf(selStart, selEnd)
+        state.styling = false
+        speller?.blockRude = state.keys.blockRude
+        glider?.blockRude = state.keys.blockRude
+        refresh()
+        caps()
+    }
+
+    /** A key with text: letters, digits and apostrophes inside a word build it; anything else ends it. */
+    fun type(text: String) {
+        if (text.isEmpty()) return
+        val c = text[0]
+        val wordy = text.length == 1 && (c.isLetterOrDigit() || ((c == '\'' || c == '’') && word.isNotEmpty()))
+        if (wordy) letter(text) else separator(text)
+    }
+
+    private fun letter(text: String) {
+        lastWasSpace = false
+        undo = null
+        if (glided || space == Space.OWED) {
+            if (word.isNotEmpty()) commitWord(word.toString())
+            put(" ")
+        }
+        space = Space.NONE
+        selecting = false
+        val t = when (state.shift) {
+            ShiftState.OFF -> text
+            else -> text.uppercase()
+        }
+        if (suggesting()) {
+            word.append(t)
+            composeWord()
+        } else {
+            // No strip here (passwords, codes, terminals): letters go straight in, nothing underlined.
+            put(state.style.apply(t))
+        }
+        if (state.shift == ShiftState.ONCE) state.shift = ShiftState.OFF
+        refresh()
+        if (word.isEmpty()) caps()
+    }
+
+    private fun separator(text: String) {
+        val wasSpace = lastWasSpace
+        lastWasSpace = false
+        selecting = false
+        var fixed: Undo? = null
+        if (word.isNotEmpty()) {
+            val typed = word.toString()
+            val fix = if (!glided && typed != keep && canFix()) speller?.autocorrect(typed) else null
+            commitWord(fix ?: typed)
+            if (fix != null && fix != typed) {
+                fixed = Undo(typed, state.style.apply(fix), "")
+                state.fixes++
+            }
+            keep = null
+        }
+        val auto = space == Space.AUTO && before.endsWith(" ")
+        space = Space.NONE
+        val after: String
+        if (text == " ") {
+            if (state.keys.doubleSpacePeriod && (wasSpace || auto) && fixed == null && endsAfterWord(1)) {
+                del(1)
+                put(". ")
+                after = ". "
+            } else if (auto) {
+                after = ""
+            } else {
+                put(" ")
+                after = " "
+                lastWasSpace = true
+            }
+        } else if (auto && text in SWAPS) {
+            // "word " + "." is "word. ": the space moves after the punctuation.
+            del(1)
+            put("$text ")
+            space = Space.AUTO
+            after = "$text "
+        } else {
+            put(text)
+            after = text
+        }
+        undo = fixed?.let { Undo(it.typed, it.fixed, after) }
+        refresh()
+        caps()
+    }
+
+    fun space() = separator(" ")
+
+    fun enter() {
+        if (word.isNotEmpty()) {
+            val typed = word.toString()
+            val fix = if (!glided && typed != keep && canFix()) speller?.autocorrect(typed) else null
+            commitWord(fix ?: typed)
+        }
+        undo = null
+        keep = null
+        space = Space.NONE
+        lastWasSpace = false
+        if (!editor.action()) put("\n")
+        refresh()
+        caps()
+    }
+
+    fun backspace() {
+        lastWasSpace = false
+        if (selecting) {
+            // The selection goes; the cursor stays where it started, after the same text.
+            selecting = false
+            editor.backspaceKey()
+            if (cursor >= 0) expected.addLast(cursor)
+            refresh()
+            caps()
+            return
+        }
+        if (word.isNotEmpty()) {
+            if (glided) {
+                word.setLength(0)
+                glided = false
+                space = Space.NONE
+            } else {
+                val code = word.codePointBefore(word.length)
+                word.setLength(word.length - Character.charCount(code))
+            }
+            if (word.isEmpty()) {
+                editor.commit("")
+                moved(-shown.length)
+                shown = ""
+            } else {
+                composeWord()
+            }
+            refresh()
+            caps()
+            return
+        }
+        val u = undo
+        undo = null
+        if (u != null && before.endsWith(u.fixed + u.after)) {
+            // Put back what you typed, and remember it.
+            del(u.fixed.length + u.after.length)
+            if (u.after == " ") {
+                word.append(u.typed)
+                composeWord()
+                keep = u.typed
+            } else {
+                put(state.style.apply(u.typed) + u.after)
+            }
+            learn(u.typed)
+            space = Space.NONE
+            refresh()
+            caps()
+            return
+        }
+        if (space == Space.AUTO && before.endsWith(" ")) {
+            space = Space.NONE
+            del(1)
+            recompose()
+            refresh()
+            caps()
+            return
+        }
+        space = Space.NONE
+        editor.backspaceKey()
+        if (before.isNotEmpty()) {
+            val code = before.codePointBefore(before.length)
+            val n = Character.charCount(code)
+            before.setLength(before.length - n)
+            moved(-n)
+        } else {
+            cursor = -1
+        }
+        recompose()
+        refresh()
+        caps()
+    }
+
+    /** A word from the strip: it replaces the one being typed, with a space after. */
+    fun pick(s: Suggestion) {
+        if (word.isEmpty()) return
+        val typed = word.toString()
+        commitWord(s.text)
+        if (s.typed && speller?.isWord(typed) == false) learn(typed)
+        undo = null
+        keep = null
+        lastWasSpace = false
+        put(" ")
+        space = Space.AUTO
+        refresh()
+        caps()
+    }
+
+    /** A glide spelled [words] (best first): the best goes in, the rest wait in the strip. */
+    fun glide(words: List<String>) {
+        if (words.isEmpty()) return
+        undo = null
+        keep = null
+        lastWasSpace = false
+        selecting = false
+        if (word.isNotEmpty()) {
+            commitWord(word.toString())
+            put(" ")
+        } else if (space != Space.AUTO && (space == Space.OWED || needsSpaceBefore())) {
+            put(" ")
+        }
+        val cased = words.map { w ->
+            when {
+                state.shift == ShiftState.LOCK -> w.uppercase()
+                state.shift == ShiftState.ONCE -> w.replaceFirstChar { it.uppercaseChar() }
+                else -> w
+            }
+        }
+        if (state.shift == ShiftState.ONCE) state.shift = ShiftState.OFF
+        word.append(cased[0])
+        glided = true
+        alternatives = cased
+        composeWord()
+        space = Space.OWED
+        refresh()
+    }
+
+    /** The cursor is now at [selStart]..[selEnd]: one of ours, or a move in the app (then start over there). */
+    fun cursorMoved(selStart: Int, selEnd: Int) {
+        if (cursor < 0 && selStart >= 0 && selStart == selEnd) {
+            // We didn't know where it was: take the app's word for it.
+            cursor = selStart
+            expected.clear()
+            reload()
+            refresh()
+            caps()
+            return
+        }
+        if (selStart == selEnd && selStart >= 0) {
+            val i = expected.indexOf(selStart)
+            if (i >= 0) {
+                repeat(i + 1) { expected.removeFirst() }
+                return
+            }
+            if (selStart == cursor) return
+        }
+        // Moved by a tap, a selection or the app itself.
+        if (word.isNotEmpty()) editor.finishComposing()
+        word.setLength(0)
+        shown = ""
+        glided = false
+        space = Space.NONE
+        undo = null
+        keep = null
+        lastWasSpace = false
+        selecting = selStart != selEnd
+        expected.clear()
+        cursor = minOf(selStart, selEnd)
+        reload()
+        refresh()
+        caps()
+    }
+
+    /** Drag on the space bar: the word being typed stays as typed, then the cursor moves. */
+    fun moveCursor(steps: Int) {
+        if (steps == 0) return
+        if (word.isNotEmpty()) {
+            editor.finishComposing()
+            before.append(shown)
+            word.setLength(0)
+            shown = ""
+            glided = false
+        }
+        undo = null
+        space = Space.NONE
+        expected.clear()
+        cursor = -1
+        editor.moveCursor(steps)
+        refresh()
+    }
+
+    fun pickKeyboard() = editor.pickKeyboard()
+
+    /** The keyboard is going away: the word being typed stays as it is. */
+    fun finish() {
+        if (word.isNotEmpty()) {
+            editor.finishComposing()
+            before.append(shown)
+            trim()
+            word.setLength(0)
+            shown = ""
+            glided = false
+        }
+        undo = null
+        space = Space.NONE
+        state.styling = false
+        refresh()
+    }
+
+    fun openSettings() = editor.openSettings()
+
+    fun toggleShift(doubleTap: Boolean) {
+        state.shift = when {
+            state.shift == ShiftState.LOCK -> ShiftState.OFF
+            doubleTap -> ShiftState.LOCK
+            state.shift == ShiftState.ONCE -> ShiftState.OFF
+            else -> ShiftState.ONCE
+        }
+        // A glided word follows the shift you give it.
+        if (glided && word.isNotEmpty() && state.shift != ShiftState.OFF) {
+            val w = word.toString()
+            word.setLength(0)
+            word.append(if (state.shift == ShiftState.LOCK) w.uppercase() else w.replaceFirstChar { it.uppercaseChar() })
+            composeWord()
+            refresh()
+        }
+    }
+
+    /** Settings changed: the style shows on the word being typed right away. */
+    fun restyle() {
+        speller?.blockRude = state.keys.blockRude
+        glider?.blockRude = state.keys.blockRude
+        if (word.isNotEmpty()) composeWord()
+        refresh()
+    }
+
+    // Field edits, with the mirror and the expected cursor kept in step.
+
+    private fun composeWord() {
+        val s = state.style.apply(word.toString())
+        editor.compose(s)
+        moved(s.length - shown.length)
+        shown = s
+    }
+
+    private fun commitWord(text: String) {
+        if (!state.private && !state.field.private && !state.field.incognito) onWord(text)
+        val s = state.style.apply(text)
+        editor.commit(s)
+        moved(s.length - shown.length)
+        before.append(s)
+        trim()
+        word.setLength(0)
+        shown = ""
+        glided = false
+    }
+
+    private fun put(text: String) {
+        editor.commit(text)
+        moved(text.length)
+        before.append(text)
+        trim()
+    }
+
+    private fun del(n: Int) {
+        editor.deleteBefore(n)
+        moved(-n)
+        before.setLength((before.length - n).coerceAtLeast(0))
+    }
+
+    private fun moved(by: Int) {
+        if (cursor < 0) return
+        cursor = (cursor + by).coerceAtLeast(0)
+        expected.addLast(cursor)
+        while (expected.size > 24) expected.removeFirst()
+    }
+
+    private fun trim() {
+        if (before.length > MIRROR * 2) before.delete(0, before.length - MIRROR)
+    }
+
+    private fun reload() {
+        before.setLength(0)
+        editor.textBefore(MIRROR)?.let { before.append(it) }
+    }
+
+    /** Back into a plain word that ends at the cursor, so the strip can fix it. */
+    private fun recompose() {
+        if (!suggesting() || before.isEmpty() || cursor < 0) return
+        var i = before.length
+        while (i > 0 && ((before[i - 1].isLetter() && before[i - 1].code < 0x250) || before[i - 1] == '\'')) i--
+        val n = before.length - i
+        if (n == 0 || n > 24 || before[i] == '\'') return
+        val w = before.substring(i)
+        editor.recompose(n, cursor)
+        before.setLength(i)
+        word.append(w)
+        shown = w
+    }
+
+    private fun canFix() = state.keys.autocorrect && suggesting() && state.field.autocorrect
+
+    private fun suggesting() = state.keys.suggestions && state.field.suggest && !state.field.private && !state.private
+
+    private fun learn(w: String) {
+        if (state.private || state.field.private || state.field.incognito || !state.keys.learnWords) return
+        val s = speller ?: return
+        s.learn(w)
+        onLearned(s.learned)
+    }
+
+    /** The cursor follows a word or sentence end, so a glided word wants a space before it. */
+    private fun needsSpaceBefore(): Boolean {
+        val c = before.lastOrNull() ?: return false
+        return !c.isWhitespace() && c !in "([{\"'“‘/@#-"
+    }
+
+    /** What's before the cursor ends with [spaces] spaces right after a word. */
+    private fun endsAfterWord(spaces: Int): Boolean {
+        if (before.length <= spaces) return false
+        for (k in 1..spaces) if (before[before.length - k] != ' ') return false
+        val c = before[before.length - spaces - 1]
+        return c.isLetterOrDigit() || c.isSurrogate()
+    }
+
+    private fun refresh() {
+        val s = speller
+        if (word.isEmpty() || s == null || !suggesting()) {
+            state.suggestions = emptyList()
+            return
+        }
+        val typed = word.toString()
+        if (glided) {
+            val alts = alternatives.filter { it != typed }
+            state.suggestions = listOfNotNull(
+                alts.getOrNull(0)?.let { Suggestion(it) },
+                Suggestion(typed, main = true),
+                alts.getOrNull(1)?.let { Suggestion(it) },
+            )
+            return
+        }
+        val fix = if (canFix() && typed != keep) s.autocorrect(typed) else null
+        val words = s.suggest(typed, 4)
+        val center = fix ?: if (s.isWord(typed)) typed else words.firstOrNull() ?: typed
+        val others = words.filter { it != center && it != typed }
+        state.suggestions = if (center != typed) {
+            listOf(Suggestion(typed, typed = true), Suggestion(center, main = fix != null)) + others.take(1).map { Suggestion(it) }
+        } else {
+            listOfNotNull(others.getOrNull(0)?.let { Suggestion(it) }, Suggestion(typed, main = true, typed = true), others.getOrNull(1)?.let { Suggestion(it) })
+        }
+    }
+
+    /** Capitals where the field wants them: a sentence start, every word, or everything. */
+    private fun caps() {
+        if (state.shift == ShiftState.LOCK) return
+        if (word.isNotEmpty()) {
+            if (state.shift == ShiftState.ONCE) state.shift = ShiftState.OFF
+            return
+        }
+        val on = state.keys.autoCaps && when (state.field.caps) {
+            Caps.NONE -> false
+            Caps.ALL -> true
+            Caps.WORDS -> before.isEmpty() || before.last().isWhitespace()
+            Caps.SENTENCES -> sentenceStart(before)
+        }
+        state.shift = if (on) ShiftState.ONCE else ShiftState.OFF
+    }
+
+    companion object {
+        /** How much text before the cursor is mirrored. */
+        private const val MIRROR = 120
+
+        /** Punctuation that trades places with a space put after a picked word. */
+        private val SWAPS = setOf(".", ",", "!", "?", ";", ":")
+
+        /** At the start of the text, after a new line, or after a sentence's end and a space. */
+        fun sentenceStart(text: CharSequence): Boolean {
+            var i = text.length
+            if (i == 0) return true
+            if (text[i - 1] == '\n') return true
+            if (!text[i - 1].isWhitespace()) return false
+            while (i > 0 && text[i - 1].isWhitespace()) {
+                if (text[i - 1] == '\n') return true
+                i--
+            }
+            if (i == 0) return true
+            var j = i - 1
+            // Closing quotes and brackets after the period: 'He left.' Then
+            while (j > 0 && text[j] in "\"'”’)]") j--
+            return text[j] in ".!?¡¿…"
+        }
+    }
+}

@@ -166,6 +166,14 @@ class Prefs(context: Context) {
 
     fun setVips(list: List<Vip>) = writeList(KEY_VIPS, list.map { "${it.name.replace('|', ' ')}|${it.color}|${it.fx.name}" })
 
+    /** Chrome Keys' own settings. */
+    fun keyboard(): KeyboardSettings = KeyboardSettings.decode(sp.getString(KEY_KEYBOARD, null))
+    fun setKeyboard(k: KeyboardSettings) = sp.edit { putString(KEY_KEYBOARD, k.encode()) }
+
+    /** Words you taught Chrome Keys. Never learned in password or incognito fields; stays on the phone. */
+    fun keyboardWords(): List<String> = readList(KEY_KEYBOARD_WORDS).orEmpty().filter { it.isNotBlank() }
+    fun setKeyboardWords(words: List<String>) = writeList(KEY_KEYBOARD_WORDS, words.map { it.replace('\n', ' ') })
+
     /** Apps that melt into the focus puddle while focus is on (app keys). */
     fun focusApps(): Set<String> = readList(KEY_FOCUS_APPS).orEmpty().toSet()
     fun setFocusApps(keys: Set<String>) = writeList(KEY_FOCUS_APPS, keys.sorted())
@@ -326,6 +334,8 @@ class Prefs(context: Context) {
         /** The one settings file, also watched by the accessibility service for live changes. */
         fun shared(context: Context): android.content.SharedPreferences = context.getSharedPreferences("aether", Context.MODE_PRIVATE)
         private const val KEY_VIPS = "vips"
+        private const val KEY_KEYBOARD = "keyboard"
+        private const val KEY_KEYBOARD_WORDS = "keyboard_words"
         private const val KEY_FOCUS_APPS = "focus_apps"
         private const val KEY_FOCUS_UNTIL = "focus_until"
         private const val KEY_APP_MATERIALS = "app_materials"
