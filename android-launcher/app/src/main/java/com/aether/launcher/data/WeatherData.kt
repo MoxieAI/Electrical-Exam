@@ -25,6 +25,34 @@ data class WeatherNow(
     val fetchedAt: Long = 0L,
 )
 
+/**
+ * The weather you picked yourself, as if it were real: a cold one for snow so the frost and
+ * beanies come out, a mild one otherwise. Day from 7 am to 7 pm.
+ */
+fun pickedWeather(sky: Sky, hour: Int): WeatherNow = WeatherNow(
+    sky = sky,
+    tempC = when (sky) {
+        Sky.SNOW -> -2f
+        Sky.CLEAR -> 22f
+        else -> 14f
+    },
+    isDay = hour in 7..18,
+)
+
+/** The real weather is only asked for when it's the one on screen. */
+fun wantsRealWeather(s: LauncherSettings): Boolean = s.weatherFx && s.weatherSource == WeatherSource.REAL
+
+/**
+ * The weather to show on the screen and dress the buddies for: the real one, the one you
+ * picked, or none. Notification weather draws itself; it isn't a sky the buddies dress for.
+ */
+fun shownWeather(s: LauncherSettings, real: WeatherNow?, hour: Int): WeatherNow? = when {
+    !s.weatherFx -> null
+    s.weatherSource == WeatherSource.REAL -> real
+    s.weatherSource == WeatherSource.PICK -> pickedWeather(s.pickedSky, hour)
+    else -> null
+}
+
 /** Turns Open-Meteo's answers into a [WeatherNow]. Plain Kotlin, so it's tested on its own. */
 object WeatherCodes {
     /** WMO weather codes, as Open-Meteo reports them. */

@@ -60,6 +60,8 @@ fun DrawScope.drawBuddyAt(
     battery: Int = 100,
     stage: Int = 1,
     fit: Fit? = null,
+    /** Above zero, the happy face. */
+    happy: Float = 0f,
 ) {
     val d = density
     val bw = 56f * d
@@ -67,6 +69,7 @@ fun DrawScope.drawBuddyAt(
     val state = BuddyState().apply {
         this.x = 0f
         this.facing = facing
+        this.happy = happy
         mode = if (walking) Mode.HOP else Mode.IDLE
         blink = if ((t % 4.3f) < 0.15f) 0.1f else 0f
     }

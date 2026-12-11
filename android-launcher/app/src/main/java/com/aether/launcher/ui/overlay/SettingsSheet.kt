@@ -87,6 +87,12 @@ import com.aether.launcher.data.IconMaterial
 import com.aether.launcher.data.IconMotion
 import com.aether.launcher.data.IconShape
 import com.aether.launcher.data.LauncherSettings
+import com.aether.launcher.data.Motes
+import com.aether.launcher.data.Sky
+import com.aether.launcher.data.WeatherSource
+import com.aether.launcher.data.clearOverWallpaper
+import com.aether.launcher.data.nothingOverWallpaper
+import com.aether.launcher.data.toggleOverlay
 import com.aether.launcher.data.Preset
 import com.aether.launcher.data.ScreenFx
 import com.aether.launcher.data.TrailFx
@@ -308,6 +314,22 @@ fun SettingsSheet(
                     }
                 }
             }
+            if (settings.theme == ThemeMode.WALLPAPER) {
+                Spacer(Modifier.height(12.dp))
+                BasicText("On your wallpaper", style = BodyStyle.themed)
+                Spacer(Modifier.height(4.dp))
+                BasicText("Pick what floats over your photo, up to two at once, or nothing at all. Tap one again to take it off.", style = HintStyle.themed)
+                Spacer(Modifier.height(8.dp))
+                Chips {
+                    Chip("Nothing, just my wallpaper", settings.nothingOverWallpaper, accent) { onChange(settings.clearOverWallpaper()) }
+                    Chip("Floating dots", settings.motes == Motes.ON, accent) {
+                        onChange(settings.copy(motes = if (settings.motes == Motes.ON) Motes.OFF else Motes.ON))
+                    }
+                    ScreenFx.entries.filter { it != ScreenFx.NONE }.forEach { fx ->
+                        Chip(fx.label, settings.screenFx == fx || settings.screenFx2 == fx, accent) { onChange(settings.toggleOverlay(fx)) }
+                    }
+                }
+            }
 
             Section("CLOCK FONT")
             Row(
@@ -421,6 +443,12 @@ fun SettingsSheet(
                 settings.overlayFront,
                 accent,
             ) { onChange(settings.copy(overlayFront = it)) }
+            Spacer(Modifier.height(12.dp))
+            BasicText("Floating dots", style = BodyStyle.themed)
+            Spacer(Modifier.height(8.dp))
+            Chips {
+                Motes.entries.forEach { m -> Chip(m.label, settings.motes == m, accent) { onChange(settings.copy(motes = m)) } }
+            }
 
             Section("FINGER TRAIL")
             BasicText("What follows your finger when you drag or swipe. Match uses your tap effect.", style = HintStyle.themed)
@@ -559,8 +587,8 @@ fun SettingsSheet(
                 }
             }
             Toggle(
-                "Notification weather",
-                "Clouds, rain and storms as unread notifications pile up, drips on app icons, a rainbow when you clear them",
+                "Notification drips",
+                "Drips on app icons and a pool of liquid metal that rises as unread notifications pile up. For rain and thunder from your unread pile, pick My notifications under Weather",
                 settings.notificationFx,
                 accent,
             ) { onChange(settings.copy(notificationFx = it)) }
@@ -646,12 +674,35 @@ fun SettingsSheet(
 
             Section("WEATHER")
             Toggle(
-                "Real weather",
-                "Rain runs down the glass, frost creeps in, heat shimmers, and the buddies grab umbrellas and beanies. Forecast from Open-Meteo (free, no account)",
+                "Weather on screen",
+                "Rain down the glass, thunder, snow, fog, sunshine and frost, and the buddies grab umbrellas and beanies. Off, it never rains on your screen",
                 settings.weatherFx,
                 accent,
             ) { onChange(settings.copy(weatherFx = it)) }
             if (settings.weatherFx) {
+                Spacer(Modifier.height(4.dp))
+                BasicText("Comes from", style = BodyStyle.themed)
+                Spacer(Modifier.height(8.dp))
+                Chips {
+                    WeatherSource.entries.forEach { src ->
+                        Chip(src.label, settings.weatherSource == src, accent) { onChange(settings.copy(weatherSource = src)) }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                BasicText(settings.weatherSource.hint, style = HintStyle.themed)
+                Spacer(Modifier.height(8.dp))
+            }
+            if (settings.weatherFx && settings.weatherSource == WeatherSource.PICK) {
+                Chips {
+                    Sky.entries.forEach { sky ->
+                        Chip(pickLabel(sky), settings.pickedSky == sky, accent) { onChange(settings.copy(pickedSky = sky)) }
+                    }
+                }
+            }
+            if (settings.weatherFx && settings.weatherSource == WeatherSource.NOTIFICATIONS && !notificationAccess) {
+                SmallButton("Allow notification access", accent) { NotificationCounts.openAccessSettings(context) }
+            }
+            if (settings.weatherFx && settings.weatherSource == WeatherSource.REAL) {
                 var cityDraft by remember(weatherCity) { mutableStateOf(weatherCity) }
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -680,7 +731,10 @@ fun SettingsSheet(
                     )
                 }
                 Spacer(Modifier.height(4.dp))
-                BasicText("Your location is rounded to about a kilometer and only sent to Open-Meteo, every 30 minutes at most.", style = HintStyle.themed)
+                BasicText(
+                    "Forecast from Open-Meteo (free, no account). Your location is rounded to about a kilometer and only sent to Open-Meteo, every 30 minutes at most.",
+                    style = HintStyle.themed,
+                )
             }
 
             Section("SOUND AND BEAT")
@@ -798,6 +852,13 @@ fun SettingsSheet(
             FontLibrary(target, settings, accent, onChange) { library = null }
         }
     }
+}
+
+/** The weather picker's words: "Clear" reads as sunny by day and starry by night. */
+private fun pickLabel(sky: Sky): String = when (sky) {
+    Sky.CLEAR -> "Clear skies"
+    Sky.STORM -> "Thunderstorm"
+    else -> sky.label
 }
 
 @Composable

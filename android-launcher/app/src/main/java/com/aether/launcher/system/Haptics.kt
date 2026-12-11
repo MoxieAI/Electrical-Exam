@@ -109,6 +109,19 @@ class Haptics(context: Context) {
                 // Doom-ka-tak.
                 TouchFx.DRUM -> listOf(Triple(thud, 0.9f, 0), Triple(click, 0.5f, 120), Triple(click, 0.6f, 80))
                 TouchFx.FIRECRACKER -> listOf(Triple(click, 0.7f, 0), Triple(click, 0.6f, 30), Triple(click, 0.8f, 25), Triple(click, 0.5f, 35), Triple(click, 0.7f, 25))
+                // The world tour.
+                TouchFx.SNACKS -> listOf(Triple(click, 0.5f, 0), Triple(tick, 0.35f, 50))
+                TouchFx.PAPER_PLANES -> listOf(Triple(rise, 0.35f, 0), Triple(tick, 0.2f, 70))
+                TouchFx.NITRO -> listOf(Triple(rise, 0.6f, 0), Triple(click, 0.9f, 40))
+                TouchFx.PAWS -> listOf(Triple(low, 0.4f, 0), Triple(low, 0.4f, 90), Triple(low, 0.4f, 90))
+                TouchFx.PLANETS -> listOf(Triple(low, 0.5f, 0), Triple(rise, 0.3f, 60))
+                TouchFx.CONSTELLATION -> listOf(Triple(tick, 0.3f, 0), Triple(tick, 0.3f, 60), Triple(tick, 0.3f, 60), Triple(tick, 0.4f, 60))
+                TouchFx.SAND -> listOf(Triple(tick, 0.25f, 0), Triple(tick, 0.2f, 20), Triple(tick, 0.15f, 20))
+                TouchFx.PIN_DROP -> listOf(Triple(thud, 0.6f, 0), Triple(low, 0.3f, 90))
+                TouchFx.CIRCUIT -> listOf(Triple(tick, 0.5f, 0), Triple(tick, 0.5f, 25), Triple(click, 0.4f, 40))
+                TouchFx.LEAVES -> listOf(Triple(tick, 0.2f, 0), Triple(tick, 0.15f, 70))
+                TouchFx.FISH -> listOf(Triple(rise, 0.3f, 0), Triple(tick, 0.25f, 40))
+                TouchFx.STOMP -> listOf(Triple(thud, 1f, 0), Triple(low, 0.4f, 80))
                 TouchFx.NONE -> return null
             }
         }

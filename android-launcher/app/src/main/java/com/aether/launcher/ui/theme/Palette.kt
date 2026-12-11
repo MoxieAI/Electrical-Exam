@@ -81,6 +81,30 @@ data class Palette(
     val kwanzaa: Float = 0f,
     /** 0..1 red lanterns and a dragon. */
     val lunar: Float = 0f,
+    /** 0..1 a snack-bar counter of floating treats. */
+    val diner: Float = 0f,
+    /** 0..1 a bright sky with clouds and a little plane. */
+    val skies: Float = 0f,
+    /** 0..1 a highway at night with city lights. */
+    val highway: Float = 0f,
+    /** 0..1 a savanna sunset with acacias and a herd. */
+    val safari: Float = 0f,
+    /** 0..1 planets turning around the sun. */
+    val orrery: Float = 0f,
+    /** 0..1 constellations over a hill and a telescope. */
+    val stargaze: Float = 0f,
+    /** 0..1 pyramids on desert dunes. */
+    val dunes: Float = 0f,
+    /** 0..1 an explorer's map and a turning globe. */
+    val atlas: Float = 0f,
+    /** 0..1 a circuit board with running pulses. */
+    val circuit: Float = 0f,
+    /** 0..1 a forest glade with sunbeams. */
+    val forest: Float = 0f,
+    /** 0..1 a coral reef with light rays and kelp. */
+    val reef: Float = 0f,
+    /** 0..1 a valley of dinosaurs and a smoking volcano. */
+    val dino: Float = 0f,
 )
 
 fun lerp(a: Palette, b: Palette, t: Float) = Palette(
@@ -117,6 +141,18 @@ fun lerp(a: Palette, b: Palette, t: Float) = Palette(
     hanukkah = mix(a.hanukkah, b.hanukkah, t),
     kwanzaa = mix(a.kwanzaa, b.kwanzaa, t),
     lunar = mix(a.lunar, b.lunar, t),
+    diner = mix(a.diner, b.diner, t),
+    skies = mix(a.skies, b.skies, t),
+    highway = mix(a.highway, b.highway, t),
+    safari = mix(a.safari, b.safari, t),
+    orrery = mix(a.orrery, b.orrery, t),
+    stargaze = mix(a.stargaze, b.stargaze, t),
+    dunes = mix(a.dunes, b.dunes, t),
+    atlas = mix(a.atlas, b.atlas, t),
+    circuit = mix(a.circuit, b.circuit, t),
+    forest = mix(a.forest, b.forest, t),
+    reef = mix(a.reef, b.reef, t),
+    dino = mix(a.dino, b.dino, t),
 )
 
 object Palettes {
@@ -289,6 +325,66 @@ object Palettes {
         Color(0xFFFF3B2F), Color(0xFFFFC23D), Color(0xFFFF8A3D),
         accent = Color(0xFFFFC23D), stars = 0.3f, aurora = 0f, lunar = 1f,
     )
+    val Diner = Palette(
+        Color(0xFFFF9EC8), Color(0xFFFFE3B0),
+        Color(0xFFFF5FA2), Color(0xFF5FD3FF), Color(0xFFFFD84F),
+        accent = Color(0xFFFF4F8E), stars = 0f, aurora = 0f, diner = 1f,
+    )
+    val Skies = Palette(
+        Color(0xFF2E8BFF), Color(0xFFBFE6FF),
+        Color(0xFFFFFFFF), Color(0xFFFFD66B), Color(0xFF7FD0FF),
+        accent = Color(0xFFFF5A4E), stars = 0f, aurora = 0f, skies = 1f,
+    )
+    val Highway = Palette(
+        Color(0xFF05040F), Color(0xFF2A1240),
+        Color(0xFFFF2E63), Color(0xFF2EE6FF), Color(0xFFFFB020),
+        accent = Color(0xFFFF2E63), stars = 0.35f, aurora = 0f, highway = 1f,
+    )
+    val Safari = Palette(
+        Color(0xFF3A1A4A), Color(0xFFFF9A3C),
+        Color(0xFFFFB347), Color(0xFFFF6A3D), Color(0xFFFFE08A),
+        accent = Color(0xFFFFB347), stars = 0.15f, aurora = 0f, safari = 1f,
+    )
+    val Orrery = Palette(
+        Color(0xFF02030C), Color(0xFF0E1638),
+        Color(0xFFFFB347), Color(0xFF4FA8FF), Color(0xFFB57BFF),
+        accent = Color(0xFFFFC870), stars = 1f, aurora = 0f, orrery = 1f,
+    )
+    val Stargaze = Palette(
+        Color(0xFF01030E), Color(0xFF0B1E4A),
+        Color(0xFF6F8CFF), Color(0xFFB0C8FF), Color(0xFF7A4BFF),
+        accent = Color(0xFFCFE0FF), stars = 1f, aurora = 0.2f, stargaze = 1f,
+    )
+    val Dunes = Palette(
+        Color(0xFFFF8A3D), Color(0xFFFFE0A3),
+        Color(0xFFFFD36B), Color(0xFFFF9A3C), Color(0xFFE0B04A),
+        accent = Color(0xFFFFC24A), stars = 0f, aurora = 0f, dunes = 1f,
+    )
+    val Atlas = Palette(
+        Color(0xFF0B3A5C), Color(0xFF2A7FA8),
+        Color(0xFFF2DCA8), Color(0xFF6FD39A), Color(0xFFFF7A5A),
+        accent = Color(0xFFF2DCA8), stars = 0.1f, aurora = 0f, atlas = 1f,
+    )
+    val Circuit = Palette(
+        Color(0xFF021410), Color(0xFF062E26),
+        Color(0xFF2EFFB0), Color(0xFF00C2FF), Color(0xFFFFC23D),
+        accent = Color(0xFF2EFFB0), stars = 0f, aurora = 0f, circuit = 1f,
+    )
+    val Forest = Palette(
+        Color(0xFF0E2A1C), Color(0xFF3F6B2E),
+        Color(0xFFB8FF7A), Color(0xFFFFE08A), Color(0xFF4FD18B),
+        accent = Color(0xFFB8FF7A), stars = 0f, aurora = 0f, forest = 1f,
+    )
+    val Reef = Palette(
+        Color(0xFF00A6C8), Color(0xFF032A5C),
+        Color(0xFF5FFFE0), Color(0xFFFF7A9A), Color(0xFFFFD84F),
+        accent = Color(0xFF5FFFE0), stars = 0f, aurora = 0f, reef = 1f,
+    )
+    val Dino = Palette(
+        Color(0xFFFF7A3D), Color(0xFF6B8F3A),
+        Color(0xFFFFB347), Color(0xFF8FD14F), Color(0xFFFF4F2E),
+        accent = Color(0xFFFFB347), stars = 0f, aurora = 0f, dino = 1f,
+    )
     val Wallpaper = Night.copy(stars = 0.3f, aurora = 0.15f, wallpaper = 1f, accent = Color(0xFFE6F0FF))
 }
 
@@ -347,6 +443,18 @@ fun paletteFor(mode: ThemeMode, hour: Float): Palette = when (mode) {
     ThemeMode.HANUKKAH -> Palettes.Hanukkah
     ThemeMode.KWANZAA -> Palettes.Kwanzaa
     ThemeMode.LUNAR -> Palettes.Lunar
+    ThemeMode.DINER -> Palettes.Diner
+    ThemeMode.SKIES -> Palettes.Skies
+    ThemeMode.HIGHWAY -> Palettes.Highway
+    ThemeMode.SAFARI -> Palettes.Safari
+    ThemeMode.ORRERY -> Palettes.Orrery
+    ThemeMode.STARGAZE -> Palettes.Stargaze
+    ThemeMode.DUNES -> Palettes.Dunes
+    ThemeMode.ATLAS -> Palettes.Atlas
+    ThemeMode.CIRCUIT -> Palettes.Circuit
+    ThemeMode.FOREST -> Palettes.Forest
+    ThemeMode.REEF -> Palettes.Reef
+    ThemeMode.DINO -> Palettes.Dino
 }
 
 /** Pins the time of day for the picture tests, so a buddy isn't asleep because they ran at night. */

@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import com.aether.launcher.ui.motion.LocalAnimTime
+import com.aether.launcher.data.Motes
 import com.aether.launcher.ui.theme.Palette
 import com.aether.launcher.ui.theme.radialBrush
 import kotlin.math.PI
@@ -36,10 +37,20 @@ internal class Mote(val x: Float, val y: Float, val size: Float, val speed: Floa
  * Every value is read inside the draw block, so animating costs a redraw, not a recomposition.
  */
 @Composable
-fun DynamicBackground(palette: State<Palette>, tilt: State<Offset>, modifier: Modifier = Modifier) {
+fun DynamicBackground(palette: State<Palette>, tilt: State<Offset>, modifier: Modifier = Modifier, motes: Motes = Motes.AUTO) {
     val time = LocalAnimTime.current
     val sky = remember { SkyAssets() }
-    Canvas(modifier.fillMaxSize()) { drawSky(sky, time.value, palette.value, tilt.value) }
+    Canvas(modifier.fillMaxSize()) {
+        val p = palette.value
+        drawSky(sky, time.value, p, tilt.value, moteAmount(motes, p))
+    }
+}
+
+/** How much of the drifting motes to draw: [Motes.AUTO] fades them out over your own wallpaper. */
+fun moteAmount(motes: Motes, p: Palette): Float = when (motes) {
+    Motes.ON -> 1f
+    Motes.OFF -> 0f
+    Motes.AUTO -> (1f - p.wallpaper).coerceIn(0f, 1f)
 }
 
 /** The stars, motes and scratch path the sky reuses every frame. */
@@ -54,7 +65,7 @@ class SkyAssets {
 }
 
 /** Draws the whole sky; shared by the home screen and the live wallpaper. */
-fun DrawScope.drawSky(sky: SkyAssets, t: Float, p: Palette, tl: Offset) {
+fun DrawScope.drawSky(sky: SkyAssets, t: Float, p: Palette, tl: Offset, motes: Float = 1f) {
     val w = size.width
     val h = size.height
 
@@ -103,6 +114,8 @@ fun DrawScope.drawSky(sky: SkyAssets, t: Float, p: Palette, tl: Offset) {
     if (p.hanukkah > 0.01f) drawHanukkahSky(t, p, far)
     if (p.kwanzaa > 0.01f) drawKwanzaaSky(t, p, far)
     if (p.lunar > 0.01f) drawLunarSky(t, p, far)
+    // The world tour.
+    drawTourSky(t, p, far)
 
     // Mid layer
     val mid = Offset(tl.x * 22.dp.toPx(), tl.y * 22.dp.toPx())
@@ -135,10 +148,11 @@ fun DrawScope.drawSky(sky: SkyAssets, t: Float, p: Palette, tl: Offset) {
     if (p.hanukkah > 0.01f) drawHanukkahGround(t, p)
     if (p.kwanzaa > 0.01f) drawKwanzaaGround(t, p)
     if (p.lunar > 0.01f) drawLunarGround(t, p)
+    drawTourGround(t, p)
 
     // Near layer
     val near = Offset(tl.x * 36.dp.toPx(), tl.y * 36.dp.toPx())
-    for (m in sky.motes) {
+    if (motes > 0.01f) for (m in sky.motes) {
         val y = (((m.y - t * m.speed) % 1f) + 1f) % 1f
         val x = m.x + 0.02f * sin(t * 0.8f + m.sway)
         val fade = sin(y * PI).toFloat()
@@ -146,7 +160,7 @@ fun DrawScope.drawSky(sky: SkyAssets, t: Float, p: Palette, tl: Offset) {
             p.accent,
             radius = m.size * density,
             center = Offset(x * w, y * h) + near,
-            alpha = 0.32f * fade,
+            alpha = 0.32f * fade * motes,
         )
     }
 

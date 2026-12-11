@@ -140,13 +140,15 @@ object LookGuide {
         toggle("label", "labels", "names", apply = { s.copy(showLabels = it) }, name = "labels")
         toggle("sound", "sounds", "noise", apply = { s.copy(sounds = it) }, name = "sounds")
         toggle("trail", "trails", apply = { s.copy(trails = it) }, name = "finger trails")
-        toggle("weather", "rain", apply = { s.copy(weatherFx = it) }, name = "real weather")
+        toggle("weather", "rain", "thunder", apply = { s.copy(weatherFx = it, weatherSource = if (it) WeatherSource.REAL else s.weatherSource) }, name = "real weather")
         toggle("parallax", "tilt", apply = { s.copy(parallax = it) }, name = "tilt parallax")
         if (has(t, "buddy", "pet", "buddies") && (has(t, "no", "hide", "off", "remove", "without", "bye") && !has(t, "style"))) {
             s = s.copy(buddy = false); changes += "buddy hidden"
         }
         if (has(t, "mute", "silent", "shh")) { s = s.copy(sounds = false); changes += "sounds off" }
-        if (has(t, "overlay", "effects", "particles") && off) { s = s.copy(screenFx = ScreenFx.NONE); changes += "screen effects off" }
+        if (has(t, "overlay", "effects", "particles", "bubbles", "dots", "floaties") && off) {
+            s = s.copy(screenFx = ScreenFx.NONE, screenFx2 = ScreenFx.NONE, motes = Motes.OFF); changes += "screen effects off"
+        }
 
         // The mood dial.
         when {
@@ -255,6 +257,23 @@ object LookGuide {
         has(t, "hanukkah", "chanukah", "hanukah", "chanukkah", "menorah", "dreidel", "gelt") -> Vibe(Preset.HANUKKAH, { it }, "Hanukkah: menorah lights and gelt")
         has(t, "kwanzaa", "kinara", "kente", "umoja", "harambee") -> Vibe(Preset.KWANZAA, { it }, "Kwanzaa: kinara candles and kente")
         has(t, "lunar new year", "chinese new year", "spring festival", "tet", "seollal", "red envelope", "red envelopes", "year of the dragon", "lantern festival") -> Vibe(Preset.LUNAR_NEW_YEAR, { it }, "Lunar New Year: red lanterns, firecrackers and a dragon")
+        // The world tour.
+        has(t, "food", "foodie", "snack", "snacks", "donut", "doughnut", "pizza", "diner", "dessert", "candy", "burger", "fries", "yummy", "hungry") ->
+            Vibe(Preset.SNACK_BAR, { it }, "snack bar: donuts, sprinkles and treats")
+        has(t, "plane", "airplane", "aviation", "pilot", "jet", "airport", "flight", "paper plane") -> Vibe(Preset.JET_SET, { it }, "jet set: blue skies and paper planes")
+        has(t, "car", "racing", "race car", "racecar", "street racing", "drift", "drifting", "night drive", "road trip", "highway", "motorsport") ->
+            Vibe(Preset.NIGHT_DRIVE, { it }, "night drive: city lights and nitro taps")
+        has(t, "animal", "safari", "wildlife", "zoo", "lion", "elephant", "giraffe", "savanna", "savannah") -> Vibe(Preset.SAFARI, { it }, "safari: savanna sunset and paw prints")
+        has(t, "planet", "solar system", "orbit", "saturn", "jupiter", "mars", "astronomy") -> Vibe(Preset.PLANETARY, { it }, "planetary: the solar system turning")
+        has(t, "stargazing", "stargazer", "constellation", "zodiac", "astrology", "night sky", "telescope", "starry") -> Vibe(Preset.STARGAZER, { it }, "stargazer: constellations over a camp hill")
+        has(t, "pyramid", "egypt", "egyptian", "pharaoh", "sphinx", "desert", "dunes", "ancient") -> Vibe(Preset.PYRAMIDS, { it }, "pyramids: desert dunes and sand bursts")
+        has(t, "geography", "map", "explorer", "exploring", "globe", "world map", "travel", "traveler", "traveller", "wanderlust") ->
+            Vibe(Preset.EXPLORER, { it }, "explorer: a map, a compass and pins")
+        has(t, "tech", "technology", "circuit", "circuit board", "computer", "motherboard", "engineer", "engineering", "electronics") ->
+            Vibe(Preset.TECH, { it }, "tech: a circuit board with data racing through")
+        has(t, "nature", "forest", "woods", "trees", "plant", "leaves", "earthy", "outdoors", "hiking", "cottagecore") -> Vibe(Preset.NATURE, { it }, "nature: a forest glade and falling leaves")
+        has(t, "reef", "coral", "coral reef", "underwater", "aquarium", "scuba", "snorkel") -> Vibe(Preset.REEF, { it }, "reef: coral, kelp and schools of fish")
+        has(t, "dino", "dinosaur", "jurassic", "prehistoric", "t rex", "trex", "raptor") -> Vibe(Preset.DINO, { it }, "dino valley: volcanoes and stomps")
         has(t, "cozy", "cosy", "warm", "hygge", "comfy") -> Vibe(Preset.LAVA_LAMP, { it.copy(mood = 0.35f, screenFx = ScreenFx.FIREFLIES) }, "cozy: lava lamp and fireflies")
         has(t, "cute", "kawaii", "adorable", "sweet") -> Vibe(Preset.BUBBLEGUM, { it.copy(buddyArt = BuddyArt.CHIBI) }, "cute: bubblegum and chibi buddy")
         has(t, "spooky", "creepy", "witchy") -> Vibe(Preset.TOXIC_DRIP, { it.copy(clockFont = ClockFont.CREEPSTER, buddySpecies = BuddySpecies.NIGHT_BUNNY, screenFx = ScreenFx.FIREFLIES) }, "spooky: toxic drip and Night Bunny")

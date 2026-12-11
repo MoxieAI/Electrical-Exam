@@ -95,6 +95,10 @@ internal fun DrawScope.drawScreenFx(fx: ScreenFx, seeds: List<FloatArray>, t: Fl
         ScreenFx.GELT -> geltRain(seeds, t)
         ScreenFx.KENTE -> kenteStreamers(seeds, t)
         ScreenFx.SKY_LANTERNS -> skyLanterns(seeds, t)
+        ScreenFx.SPRINKLES, ScreenFx.CLOUDS, ScreenFx.LIGHT_TRAILS, ScreenFx.BUTTERFLIES, ScreenFx.ASTEROIDS,
+        ScreenFx.CONSTELLATIONS, ScreenFx.SANDSTORM, ScreenFx.ROUTES, ScreenFx.DATA_PULSES, ScreenFx.FALLING_LEAVES,
+        ScreenFx.FISH_SCHOOL, ScreenFx.PTEROS,
+        -> drawTourOverlay(fx, seeds, t)
         ScreenFx.NONE -> Unit
     }
 }

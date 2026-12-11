@@ -51,21 +51,28 @@ fun weatherLevel(total: Int): Float = when {
 }
 
 /**
- * The sky reflects your notifications: clear when you're caught up, clouds rolling in with
- * a few, rain with more, a thunderstorm past twenty. Clearing them all brings out a rainbow.
- * A pool of liquid metal at the bottom rises with the count.
+ * With [sky], the sky reflects your notifications: clear when you're caught up, clouds rolling
+ * in with a few, rain with more, a thunderstorm past twenty, and a rainbow when you clear them
+ * all. With [pool], a pool of liquid metal at the bottom rises with the count.
  */
 @Composable
-fun NotificationWeather(total: Int, palette: State<Palette>, material: ChromeMaterial, modifier: Modifier = Modifier) {
+fun NotificationWeather(
+    total: Int,
+    palette: State<Palette>,
+    material: ChromeMaterial,
+    modifier: Modifier = Modifier,
+    sky: Boolean = true,
+    pool: Boolean = true,
+) {
     val time = LocalAnimTime.current
-    val level by animateFloatAsState(weatherLevel(total), tween(2500, easing = LinearEasing), label = "weather")
-    val pool by animateFloatAsState((total.coerceAtMost(30)) / 30f, tween(1800), label = "pool")
+    val level by animateFloatAsState(if (sky) weatherLevel(total) else 0f, tween(2500, easing = LinearEasing), label = "weather")
+    val poolLevel by animateFloatAsState(if (pool) total.coerceAtMost(30) / 30f else 0f, tween(1800), label = "pool")
     val rainbow = remember { Animatable(0f) }
     val last = remember { IntArray(1) { -1 } }
     LaunchedEffect(total) {
         val before = last[0]
         last[0] = total
-        if (before > 0 && total == 0) {
+        if (sky && before > 0 && total == 0) {
             rainbow.snapTo(1f)
             rainbow.animateTo(0f, tween(7000, delayMillis = 1500))
         }
@@ -83,7 +90,7 @@ fun NotificationWeather(total: Int, palette: State<Palette>, material: ChromeMat
             if (storm > 0f) drawLightning(t, storm, palette.value.accent)
             drawClouds(t, clouds, storm, material)
         }
-        if (pool > 0.005f) drawPool(t, pool, material, palette.value.accent)
+        if (poolLevel > 0.005f) drawPool(t, poolLevel, material, palette.value.accent)
     }
 }
 

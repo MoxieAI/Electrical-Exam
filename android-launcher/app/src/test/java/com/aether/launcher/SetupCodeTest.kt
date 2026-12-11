@@ -29,9 +29,16 @@ import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 class SetupCodeTest {
+    /** Codes carry library fonts by their place in the font index, so every test reads it first, whatever order they run in. */
+    @Before
+    fun loadFontIndex() {
+        if (!GoogleFonts.loaded) GoogleFonts.load(java.io.File("src/main/assets/fonts/google_families.txt").readText())
+    }
+
     @Test
     fun roundTripsEveryCombinationOfChoices() {
         for (m in IconMaterial.entries) for (t in ThemeMode.entries) for (fx in TouchFx.entries) {
@@ -62,7 +69,7 @@ class SetupCodeTest {
     fun everyPresetHasItsOwnCode() {
         val codes = Preset.entries.map { SetupCode.encode(it.applyTo(LauncherSettings())) }
         assertEquals(codes.size, codes.toSet().size)
-        Preset.entries.forEachIndexed { i, p -> assertTrue(p.matches(SetupCode.decode(codes[i])!!)) }
+        Preset.entries.forEachIndexed { i, p -> assertTrue(p.label, p.matches(SetupCode.decode(codes[i])!!)) }
     }
 
     @Test
@@ -176,7 +183,7 @@ class SetupCodeTest {
     @Test
     fun worldsMoveInTheirBuddyAndSwipeEffects() {
         val worlds = Preset.entries.filter { it.isWorld }
-        assertEquals(17, worlds.size)
+        assertEquals(29, worlds.size)
         for (w in worlds) {
             val s = w.applyTo(LauncherSettings())
             assertEquals(w.buddy, s.buddySpecies)
@@ -189,8 +196,14 @@ class SetupCodeTest {
             assertEquals(s, SetupCode.decode(SetupCode.encode(s)))
         }
         // The nine original worlds each turn pages their own way.
-        val firstNine = worlds.filter { it.season == null }
+        val tour = worlds.filter { it.buddy?.series == com.aether.launcher.data.BuddySeries.WORLD_TOUR || it.buddy == BuddySpecies.SPRINKLES || it.buddy == BuddySpecies.RINGO }
+        val firstNine = worlds.filter { it.season == null } - tour.toSet()
         assertEquals(9, firstNine.size)
+        // The world tour: twelve more, each with its own sky, taps, overlay, trail and buddy.
+        assertEquals(12, tour.size)
+        for (field in listOf<(Preset) -> Any?>({ it.theme }, { it.touchFx }, { it.screenFx }, { it.trail }, { it.buddy })) {
+            assertEquals(tour.size, tour.map(field).toSet().size)
+        }
         assertEquals(9, firstNine.map { it.page }.toSet().size)
         // Each seasonal world brings its own sky, taps, trail and clock face.
         val seasonal = worlds.filter { it.season != null }

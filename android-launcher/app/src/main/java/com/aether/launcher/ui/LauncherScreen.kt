@@ -130,6 +130,9 @@ import com.aether.launcher.ui.fx.DynamicBackground
 import com.aether.launcher.ui.fx.LocalBadges
 import com.aether.launcher.ui.fx.LocalTouchFx
 import com.aether.launcher.ui.fx.NotificationWeather
+import com.aether.launcher.data.WeatherSource
+import com.aether.launcher.data.shownWeather
+import com.aether.launcher.data.wantsRealWeather
 import com.aether.launcher.ui.fx.Rain
 import com.aether.launcher.ui.fx.ScreenOverlay
 import com.aether.launcher.ui.fx.TouchFxLayer
@@ -216,8 +219,9 @@ fun LauncherScreen(vm: LauncherModel) {
     val weatherRepo = remember { WeatherRepo(context) }
     var weatherCity by remember { mutableStateOf(weatherRepo.city) }
     var locationGranted by remember { mutableStateOf(weatherRepo.hasLocationPermission()) }
-    val weather by produceState(if (settings.weatherFx) weatherRepo.cached() else null, settings.weatherFx, weatherCity, locationGranted) {
-        if (!settings.weatherFx) {
+    val realWeather = wantsRealWeather(settings)
+    val weather by produceState(if (realWeather) weatherRepo.cached() else null, realWeather, weatherCity, locationGranted) {
+        if (!realWeather) {
             value = null
             return@produceState
         }
@@ -255,6 +259,8 @@ fun LauncherScreen(vm: LauncherModel) {
     // The song feeds the theme color (vibe from song), the control center and the status bar pill.
     val nowPlaying by rememberNowPlaying((settings.vibeFromSong || settings.controlCenter || settings.statusBar) && notificationAccess)
     val songColor = nowPlaying?.takeIf { it.playing && settings.vibeFromSong }?.color
+    // What's on the glass and what the buddies dress for: the real sky, the one you picked, or none.
+    val skyNow = shownWeather(settings, weather, hour.toInt())
     val palette = rememberAnimatedPalette(paletteFor(settings.theme, hour).let { if (songColor != null) it.tintedBy(songColor) else it })
     val battery = rememberBattery()
     val life = rememberBuddyLife()
@@ -722,7 +728,7 @@ fun LauncherScreen(vm: LauncherModel) {
         val b = battery.value
         life.quiet = settings.quietHours && (hour >= 23 || hour < 7 || SystemActions.doNotDisturb(context))
         sounds.quiet = life.quiet
-        val w = weather
+        val w = skyNow
         life.signals = LifeSignals(
             raining = w?.sky?.wet == true,
             sunny = w?.sky == com.aether.launcher.data.Sky.CLEAR && w.isDay,
@@ -868,13 +874,16 @@ fun LauncherScreen(vm: LauncherModel) {
                     },
                 ),
         ) {
-            DynamicBackground(palette, tilt)
+            DynamicBackground(palette, tilt, motes = settings.motes)
             val overlays = remember(settings.screenFx, settings.screenFx2) {
                 listOf(settings.screenFx, settings.screenFx2).filter { it != ScreenFx.NONE }.distinct()
             }
             if (!settings.overlayFront) overlays.forEach { ScreenOverlay(it, palette, material, front = false) }
-            if (settings.notificationFx) NotificationWeather(notifications.values.sum(), palette, material)
-            if (settings.weatherFx) WeatherSkin(weather)
+            val notificationSky = settings.weatherFx && settings.weatherSource == WeatherSource.NOTIFICATIONS
+            if (settings.notificationFx || notificationSky) {
+                NotificationWeather(notifications.values.sum(), palette, material, sky = notificationSky, pool = settings.notificationFx)
+            }
+            WeatherSkin(skyNow)
 
             // Home and Drip share one layer, so both recede and blur together behind the drawer
             // and drift together against the tilt.
@@ -950,8 +959,8 @@ fun LauncherScreen(vm: LauncherModel) {
                                         night = hour < 6 || hour >= 20,
                                         playing = nowPlaying?.playing == true,
                                         hour = hour.toInt(),
-                                        sky = weather?.sky,
-                                        tempC = weather?.tempC,
+                                        sky = skyNow?.sky,
+                                        tempC = skyNow?.tempC,
                                         streak = j.streak,
                                         idleMin = life.awayMinutes,
                                         stage = if (i == 0 && settings.buddyLife) j.stage else 1,

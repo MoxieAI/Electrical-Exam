@@ -122,6 +122,11 @@ fun cardSkinFor(skin: CardSkin, theme: ThemeMode): CardSkin = if (skin != CardSk
     ThemeMode.HANUKKAH -> CardSkin.STARLIT
     ThemeMode.KWANZAA -> CardSkin.KENTE
     ThemeMode.LUNAR -> CardSkin.RED_ENVELOPE
+    ThemeMode.ORRERY, ThemeMode.STARGAZE -> CardSkin.STARLIT
+    ThemeMode.ATLAS -> CardSkin.DOSSIER
+    ThemeMode.CIRCUIT -> CardSkin.GRAPH
+    ThemeMode.DUNES -> CardSkin.SCROLL
+    ThemeMode.DINER -> CardSkin.SPARKLE
     else -> CardSkin.GLASS
 }
 

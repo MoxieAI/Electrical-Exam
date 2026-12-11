@@ -10,11 +10,14 @@ import androidx.compose.ui.geometry.Offset
 import com.aether.launcher.data.JournalStore
 import com.aether.launcher.data.LauncherSettings
 import com.aether.launcher.data.Prefs
+import com.aether.launcher.data.shownWeather
+import com.aether.launcher.data.wantsRealWeather
 import com.aether.launcher.ui.buddy.OffScreen
 import com.aether.launcher.ui.buddy.drawBuddyAt
 import com.aether.launcher.ui.fx.SkyAssets
 import com.aether.launcher.ui.fx.drawSky
 import com.aether.launcher.ui.fx.drawWeather
+import com.aether.launcher.ui.fx.moteAmount
 import com.aether.launcher.ui.theme.IconLook
 import com.aether.launcher.ui.theme.Materials
 import com.aether.launcher.ui.theme.currentHour
@@ -85,7 +88,8 @@ class AetherWallpaper : WallpaperService() {
         private fun load() {
             settings = Prefs(this@AetherWallpaper).loadSettings()
             stage = JournalStore.load(this@AetherWallpaper).stage
-            weather = if (settings.weatherFx) WeatherRepo(this@AetherWallpaper).cached() else null
+            val real = if (wantsRealWeather(settings)) WeatherRepo(this@AetherWallpaper).cached() else null
+            weather = shownWeather(settings, real, currentHour().toInt())
             loadedAt = SystemClock.uptimeMillis()
         }
 
@@ -112,7 +116,7 @@ class AetherWallpaper : WallpaperService() {
                 val palette = paletteFor(s.theme, currentHour())
                 val material = IconLook.from(s).material ?: Materials.LiquidChrome
                 OffScreen.draw(canvas, width, height, d) {
-                    drawSky(sky, t, palette, Offset(pan, 0f))
+                    drawSky(sky, t, palette, Offset(pan, 0f), moteAmount(s.motes, palette))
                     weather?.let { drawWeather(it, t, seeds) }
                     if (s.buddy) {
                         val x = buddyX(t)

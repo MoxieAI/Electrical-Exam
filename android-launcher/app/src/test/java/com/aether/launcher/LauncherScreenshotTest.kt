@@ -654,6 +654,79 @@ class LauncherScreenshotTest {
     }
 
     @Test
+    fun chromeKeysWearTheWorldWithTheBuddyOnTheKeys() {
+        val typed = StringBuilder()
+        val state = KeyboardState().apply { settings = Preset.REEF.applyTo(LauncherSettings()); enterLabel = "Send" }
+        val actions = object : KeyActions {
+            override fun commit(text: String) { typed.append(text) }
+            override fun backspace() { if (typed.isNotEmpty()) typed.setLength(typed.length - 1) }
+            override fun enter() { typed.append('\n') }
+            override fun moveCursor(steps: Int) = Unit
+            override fun pickKeyboard() = Unit
+        }
+        compose.setContent {
+            AetherLook(state.settings) {
+                Box(Modifier.fillMaxSize().background(Color(0xFF30344A)), contentAlignment = Alignment.BottomCenter) {
+                    ChromeKeyboard(state, actions)
+                }
+            }
+        }
+        advance(600)
+        // Type fast: the buddy hops key to key.
+        listOf("h", "e", "y").forEach {
+            compose.onNodeWithContentDescription(it).performTouchInput { click() }
+            advance(90)
+        }
+        // Shift stretches it, delete makes it chomp, enter flips it.
+        compose.onNodeWithContentDescription("Shift").performTouchInput { click() }
+        advance(120)
+        compose.onNodeWithContentDescription("Delete").performTouchInput { click() }
+        advance(120)
+        compose.onNodeWithContentDescription("Enter").performTouchInput { click() }
+        advance(300)
+        assertEquals("he\n", typed.toString())
+        // Hold a key: the bubble shows its letter while the buddy sits on it.
+        // (Shift is still on, so it's a capital.)
+        compose.onNodeWithContentDescription("G").performTouchInput { down(center) }
+        advance(400)
+        snap("43b-chrome-keys-reef")
+        compose.onNodeWithContentDescription("G").performTouchInput { up() }
+        advance(60)
+        assertEquals("he\nG", typed.toString())
+        // Quiet for a while: it wanders home and naps on the space bar.
+        advance(22_000)
+        snap("43c-chrome-keys-nap")
+    }
+
+    @Test
+    fun chromeKeysShowNothingInPasswordFields() {
+        val typed = StringBuilder()
+        val state = KeyboardState().apply { settings = Preset.DINO.applyTo(LauncherSettings()); private = true }
+        val actions = object : KeyActions {
+            override fun commit(text: String) { typed.append(text) }
+            override fun backspace() = Unit
+            override fun enter() = Unit
+            override fun moveCursor(steps: Int) = Unit
+            override fun pickKeyboard() = Unit
+        }
+        compose.setContent {
+            AetherLook(state.settings) {
+                Box(Modifier.fillMaxSize().background(Color(0xFF30344A)), contentAlignment = Alignment.BottomCenter) {
+                    ChromeKeyboard(state, actions)
+                }
+            }
+        }
+        advance(600)
+        compose.onNodeWithContentDescription("p").performTouchInput { down(center) }
+        advance(300)
+        // No bubble, no hop: the buddy keeps its eyes shut on the space bar.
+        snap("43d-chrome-keys-password")
+        compose.onNodeWithContentDescription("p").performTouchInput { up() }
+        advance(60)
+        assertEquals("p", typed.toString())
+    }
+
+    @Test
     fun nightstand() {
         val settings = LauncherSettings(clockFont = ClockFont.CLASSIC, clockStyle = ClockStyle.CHROME)
         compose.setContent { AetherLook(settings) { NightstandScreen(settings) } }

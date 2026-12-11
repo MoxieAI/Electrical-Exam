@@ -78,6 +78,9 @@ class Prefs(context: Context) {
             appSwitcher = sp.getBoolean(KEY_APP_SWITCHER, d.appSwitcher),
             bootIntro = sp.getBoolean(KEY_BOOT_INTRO, d.bootIntro),
             doubleTapLock = sp.getBoolean(KEY_DOUBLE_TAP_LOCK, d.doubleTapLock),
+            weatherSource = enumOr(sp.getString(KEY_WEATHER_SOURCE, null), d.weatherSource),
+            pickedSky = enumOr(sp.getString(KEY_PICKED_SKY, null), d.pickedSky),
+            motes = enumOr(sp.getString(KEY_MOTES, null), d.motes),
         )
     }
 
@@ -142,6 +145,9 @@ class Prefs(context: Context) {
         putBoolean(KEY_APP_SWITCHER, s.appSwitcher)
         putBoolean(KEY_BOOT_INTRO, s.bootIntro)
         putBoolean(KEY_DOUBLE_TAP_LOCK, s.doubleTapLock)
+        putString(KEY_WEATHER_SOURCE, s.weatherSource.name)
+        putString(KEY_PICKED_SKY, s.pickedSky.name)
+        putString(KEY_MOTES, s.motes.name)
     }
 
     /**
@@ -310,6 +316,9 @@ class Prefs(context: Context) {
         const val KEY_APP_SWITCHER = "app_switcher"
         const val KEY_BOOT_INTRO = "boot_intro"
         const val KEY_DOUBLE_TAP_LOCK = "double_tap_lock"
+        const val KEY_WEATHER_SOURCE = "weather_source"
+        const val KEY_PICKED_SKY = "picked_sky"
+        const val KEY_MOTES = "motes"
         const val KEY_VIPS = "vips"
         const val KEY_FOCUS_APPS = "focus_apps"
         const val KEY_FOCUS_UNTIL = "focus_until"

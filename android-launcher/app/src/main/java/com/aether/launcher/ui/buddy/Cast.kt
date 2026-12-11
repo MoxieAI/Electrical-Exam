@@ -1377,4 +1377,190 @@ private fun buildSpec(species: BuddySpecies): Spec = when (species) {
             dot(0.6f, -0.75f, 0.035f, Black)
         },
     )
+    // ---------------- World Tour
+    JETT -> Spec(
+        Skeleton.FLYER, Color(0xFFF2F4F7), { union(oval(-1.2f, -0.58f, 1.05f, 0.62f), polyPath(-0.95f, -0.25f, -1.45f, -1.1f, -1.12f, -1.1f, -0.6f, -0.4f)) },
+        hover = 0.6f, mirror = true, face = Offset(0.35f, -0.08f), faceScale = 0.7f, hat = Offset(0.3f, -0.62f),
+        behind = { slab(-1.5f, -0.05f, -0.85f, 0.08f, Red, 0.05f, 0.85f) },
+        front = {
+            clip { slab(-1.3f, 0.18f, 1.1f, 0.3f, Red) }
+            slab(-0.55f, 0.02f, 0.4f, 0.2f, Red, 0.08f)
+            // The propeller never stops, and spins harder on the charger.
+            val spin = t * if (charging) 40f else 22f
+            egg(1.17f, 0f, 0.14f, 1.3f, Silver, 0.25f)
+            val blade = cos(spin) * 0.62f
+            line(1.17f, -blade, 1.17f, blade, Black, 2.2f, 0.85f)
+            dot(1.1f, 0f, 0.11f, Red)
+        },
+    )
+    REVS -> Spec(
+        Skeleton.BLOB, Color(0xFFE5312B), {
+            path {
+                m(-1.3f, 0.6f); l(-1.3f, 0.05f); q(-1.25f, -0.2f, -0.9f, -0.25f); l(-0.45f, -0.3f)
+                q(-0.2f, -0.95f, 0.35f, -0.9f); q(0.75f, -0.85f, 0.85f, -0.3f); l(1.25f, -0.18f); q(1.4f, -0.1f, 1.4f, 0.2f); l(1.4f, 0.6f); z()
+            }
+        },
+        mirror = true, speed = 1.5f, face = Offset(0.2f, -0.5f), faceScale = 0.6f, hat = Offset(0.2f, -0.95f),
+        behind = {
+            // The engine revs on the charger: puffs out the back.
+            if (charging || walking) for (i in 0 until 3) {
+                val k = cycle(t + i * 0.33f, 1f)
+                dot(-1.4f - k * 0.8f, 0.4f - k * 0.25f, 0.1f + k * 0.16f, Silver, 1f - k)
+            }
+        },
+        front = {
+            clip { slab(-1.4f, -0.02f, 1.5f, 0.1f, White) }
+            text("8", -0.75f, 0.3f, 0.42f, White)
+            val a = t * when { charging -> 20f; walking -> 12f; else -> 0.5f }
+            for (x in listOf(-0.8f, 0.85f)) {
+                dot(x, 0.65f, 0.36f, Black)
+                dot(x, 0.65f, 0.17f, Silver, metal = true)
+                line(x + cos(a) * 0.3f, 0.65f + sin(a) * 0.3f, x - cos(a) * 0.3f, 0.65f - sin(a) * 0.3f, Silver, 1.2f, 0.8f)
+            }
+        },
+    )
+    ROAR -> Spec(
+        Skeleton.CRITTER, Color(0xFFE8A64A), { union(oval(-1.15f, -0.5f, 1.0f, 0.9f), circlePath(0.45f, -0.35f, 0.62f)) }, mirror = true,
+        face = Offset(0.5f, -0.32f), faceScale = 0.8f, hat = Offset(0.45f, -1.05f),
+        behind = {
+            // The mane fluffs up when the battery is full.
+            val fluff = if (battery >= 95 || charging) 1.18f + 0.05f * sin(t * 6f) else 1f
+            for (i in 0 until 12) {
+                val a = i / 12f * 2f * PI.toFloat() + sin(t * 1.5f) * 0.05f
+                dot(0.45f + cos(a) * 0.62f * fluff, -0.35f + sin(a) * 0.62f * fluff, 0.26f * fluff, Color(0xFFB8562A))
+            }
+            val wag = sin(t * 3f)
+            curve(-1.05f, 0.3f, -1.55f, 0.3f + wag * 0.1f, -1.6f, -0.3f + wag * 0.2f, Color(0xFFE8A64A), 2.4f)
+            dot(-1.6f, -0.35f + wag * 0.2f, 0.14f, Color(0xFFB8562A))
+        },
+        front = { for (side in listOf(-1f, 1f)) dot(0.45f + side * 0.42f, -0.84f, 0.15f, Color(0xFFE8A64A)) },
+    )
+    SCARAB -> Spec(
+        Skeleton.CRITTER, Color(0xFFE8B96A), { union(oval(-1.05f, -0.8f, 0.85f, 0.75f), circlePath(0.85f, -0.05f, 0.38f)) }, metal = Materials.DripGold, mirror = true,
+        face = Offset(0.85f, -0.08f), faceScale = 0.55f, hat = Offset(0.8f, -0.45f),
+        behind = {
+            // It rolls a little sun along in front of it.
+            light(1.75f, 0.5f, 0.75f, Color(0xFFFFD54A), 0.45f)
+            rot(t * if (walking) 220f else 40f, 1.75f, 0.5f) {
+                for (i in 0 until 8) {
+                    val a = i * PI.toFloat() / 4f
+                    line(1.75f + cos(a) * 0.5f, 0.5f + sin(a) * 0.5f, 1.75f + cos(a) * 0.68f, 0.5f + sin(a) * 0.68f, Color(0xFFFFB300), 1.6f)
+                }
+                dot(1.75f, 0.5f, 0.42f, Color(0xFFFFC93C))
+                dot(1.6f, 0.35f, 0.1f, White, 0.6f)
+            }
+        },
+        front = {
+            line(-0.1f, -0.78f, -0.1f, 0.72f, Color(0xFF6B4E00), 1.2f, 0.7f)
+            for (side in listOf(-1f, 1f)) curve(0.95f + side * 0.05f, -0.4f, 1.1f, -0.9f, 1.25f + side * 0.1f, -0.85f, Color(0xFF6B4E00), 1.2f)
+        },
+    )
+    ATLAS -> Spec(
+        Skeleton.OBJECT, Color(0xFF3A8EE6), { circlePath(0f, -0.3f, 0.95f) }, face = Offset(0f, -0.3f), faceScale = 0.8f, hat = Offset(0f, -1.25f),
+        behind = { pen.stroke(path { m(-0.25f, -1.4f); q(1.45f, -1.1f, 0.25f, 0.8f) }, Copper, 2.2f * d) },
+        front = {
+            // Land drifts across the globe: it never stops spinning.
+            clip {
+                for (i in 0 until 5) {
+                    val x = ((i * 0.55f + t * 0.3f) % 2.75f) - 1.35f
+                    val squash = (1f - x * x * 0.55f).coerceAtLeast(0.15f)
+                    egg(x, -0.3f + (hash(i) - 0.5f) * 1.1f, (0.35f + hash(i + 7) * 0.3f) * squash, 0.3f + hash(i + 3) * 0.3f, Color(0xFF5CC85A))
+                }
+                egg(0f, -1.18f, 1.2f, 0.35f, White, 0.85f)
+                light(-0.35f, -0.75f, 0.35f, White, 0.3f)
+            }
+        },
+    )
+    CHIP -> Spec(
+        Skeleton.OBJECT, Color(0xFF23272E), { rbox(-0.9f, -1.25f, 0.9f, 0.6f, 0.12f) }, ink = Color(0xFF7DFFB0), rim = Color(0xFF2EFFB0),
+        face = Offset(0f, -0.45f), faceScale = 0.8f, hat = Offset(0f, -1.25f),
+        behind = {
+            for (side in listOf(-1f, 1f)) for (i in 0 until 5) {
+                slab(if (side < 0) -1.15f else 0.9f, -1.05f + i * 0.33f, if (side < 0) -0.9f else 1.15f, -0.93f + i * 0.33f, Silver, 0.02f, metal = true)
+            }
+        },
+        front = {
+            dot(-0.68f, -1.03f, 0.06f, Color(0xFF8A929E))
+            // Its lights blink while it thinks: faster when it's busy.
+            val rate = when { charging -> 10f; happy || walking -> 7f; else -> 3f }
+            for (i in 0 until 4) {
+                val on = hash((t * rate).toInt() * 4 + i) > 0.5f
+                light(-0.54f + i * 0.36f, 0.3f, 0.06f, Color(0xFF2EFFB0), if (on) 1f else 0.15f)
+            }
+        },
+    )
+    SPROUT -> Spec(
+        Skeleton.BLOB, Color(0xFFD9774A), { union(polyPath(-0.85f, -0.55f, 0.85f, -0.55f, 0.65f, 1f, -0.65f, 1f), rbox(-1f, -0.85f, 1f, -0.45f, 0.08f)) },
+        speed = 0.7f, face = Offset(0f, 0.2f), faceScale = 0.75f, hat = Offset(0f, -1.75f),
+        behind = {
+            // A seedling that sways in the breeze, harder in the rain.
+            val sway = sin(t * 1.6f) * (if (raining) 18f else 10f)
+            rot(sway, 0f, -0.8f) {
+                curve(0f, -0.8f, 0.12f, -1.3f, 0f, -1.7f, Color(0xFF3F8A3A), 2.6f)
+                rot(-30f, 0f, -1.68f) { egg(-0.38f, -1.7f, 0.72f, 0.32f, Color(0xFF6FCF4A)) }
+                rot(30f, 0f, -1.68f) { egg(0.38f, -1.7f, 0.72f, 0.32f, Color(0xFF6FCF4A)) }
+            }
+        },
+        front = { line(-1f, -0.45f, 1f, -0.45f, Color(0xFFA9532E), 1.4f) },
+    )
+    FINN -> Spec(
+        Skeleton.FLYER, Color(0xFFFF8A3D), { oval(-1f, -0.7f, 0.95f, 0.7f) }, hover = 0.5f, mirror = true,
+        face = Offset(0.4f, -0.1f), faceScale = 0.7f, hat = Offset(0.2f, -0.7f),
+        behind = {
+            rot(sin(t * 6f) * 15f, -0.85f, 0f) { poly(Color(0xFFFF8A3D), -0.85f, 0f, -1.6f, -0.65f, -1.6f, 0.65f) }
+            poly(Color(0xFFFF8A3D), -0.3f, -0.6f, 0.1f, -1.05f, 0.35f, -0.62f)
+        },
+        front = {
+            clip {
+                slab(-0.3f, -1f, -0.08f, 1f, White)
+                slab(0.62f, -1f, 0.78f, 1f, White)
+            }
+            // A fish who blows bubbles.
+            for (i in 0 until 3) {
+                val k = cycle(t + i * 0.7f, 2.1f)
+                pen.stroke(circlePath(1.1f + sin(k * 6f) * 0.1f, -0.3f - k * 1.6f, 0.08f + k * 0.1f), White, 1f * d, 1f - k)
+            }
+        },
+    )
+    REX -> Spec(
+        Skeleton.BIPED, Color(0xFF5CB85A), { union(oval(-0.9f, -0.55f, 0.9f, 1f), circlePath(0.45f, -0.8f, 0.55f)) }, mirror = true,
+        face = Offset(0.55f, -0.85f), faceScale = 0.7f, hat = Offset(0.5f, -1.35f),
+        behind = {
+            val swish = sin(t * 3f) * 0.12f
+            fill(path { m(-0.7f, 0.15f); q(-1.5f, 0.3f + swish, -1.85f, 0.75f + swish); q(-1.3f, 0.78f, -0.6f, 0.65f); z() }, Color(0xFF5CB85A))
+            for (i in 0 until 4) poly(Color(0xFFFFB020), -0.75f + i * 0.32f, -0.3f - i * 0.12f, -0.6f + i * 0.32f, -0.68f - i * 0.12f, -0.45f + i * 0.32f, -0.35f - i * 0.12f)
+        },
+        front = {
+            egg(0.2f, 0.4f, 0.9f, 1f, Color(0xFFCDE6A0))
+            // Tiny arms.
+            line(0.6f, 0.05f, 0.88f, 0.22f + sin(t * 4f) * 0.05f, Color(0xFF4A9A48), 2.2f)
+        },
+    )
+    STELLA -> Spec(
+        Skeleton.FLYER, Color(0xFFFFD84F), { polyPath(*StarPoints) }, hover = 0.7f, face = Offset(0f, 0.08f), faceScale = 0.65f, hat = Offset(0f, -1.1f),
+        behind = {
+            // Shines brighter at night.
+            val glow = if (night) 0.75f else 0.3f
+            light(0f, 0f, if (night) 2f else 1.2f, Color(0xFFFFE89A), glow * (0.85f + 0.15f * sin(t * 2f)))
+            for (i in 0 until 4) {
+                val k = cycle(t + i * 0.6f, 2.4f)
+                val a = i * 1.7f
+                val x = cos(a) * 1.6f
+                val y = sin(a) * 1.2f
+                val s = 0.15f * sin(k * PI.toFloat())
+                line(x - s, y, x + s, y, White, 1f, glow + 0.2f)
+                line(x, y - s, x, y + s, White, 1f, glow + 0.2f)
+            }
+        },
+    )
+}
+
+/** A five-pointed star in body units, for Stella. */
+private val StarPoints = FloatArray(20).also {
+    for (i in 0 until 10) {
+        val a = -PI.toFloat() / 2f + i * PI.toFloat() / 5f
+        val rr = if (i % 2 == 0) 1.2f else 0.58f
+        it[i * 2] = cos(a) * rr
+        it[i * 2 + 1] = sin(a) * rr + 0.1f
+    }
 }

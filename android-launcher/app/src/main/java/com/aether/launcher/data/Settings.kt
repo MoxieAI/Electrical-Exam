@@ -148,6 +148,19 @@ enum class ThemeMode(val label: String) {
     HANUKKAH("Hanukkah lights"),
     KWANZAA("Kwanzaa kinara"),
     LUNAR("Lunar lanterns"),
+    // The world tour: places and things, painted from scratch.
+    DINER("Snack bar"),
+    SKIES("Blue skies"),
+    HIGHWAY("Night drive"),
+    SAFARI("Safari sunset"),
+    ORRERY("Solar system"),
+    STARGAZE("Constellations"),
+    DUNES("Desert pyramids"),
+    ATLAS("Explorer's map"),
+    CIRCUIT("Circuit board"),
+    FOREST("Forest glade"),
+    REEF("Coral reef"),
+    DINO("Dino valley"),
 }
 
 /** Idle animation every app icon plays. */
@@ -207,6 +220,18 @@ enum class TouchFx(val label: String) {
     DREIDEL("Dreidel spin"),
     DRUM("Drum beat"),
     FIRECRACKER("Firecrackers"),
+    SNACKS("Snack pop"),
+    PAPER_PLANES("Paper planes"),
+    NITRO("Nitro burst"),
+    PAWS("Paw prints"),
+    PLANETS("Mini planets"),
+    CONSTELLATION("Constellation"),
+    SAND("Sand burst"),
+    PIN_DROP("Map pin"),
+    CIRCUIT("Circuit pulse"),
+    LEAVES("Leaf swirl"),
+    FISH("Fish dart"),
+    STOMP("Dino stomp"),
 }
 
 /**
@@ -321,6 +346,18 @@ enum class ScreenFx(val label: String) {
     GELT("Dreidels and gelt"),
     KENTE("Kente ribbons"),
     SKY_LANTERNS("Sky lanterns"),
+    SPRINKLES("Falling sprinkles"),
+    CLOUDS("Drifting clouds"),
+    LIGHT_TRAILS("Light trails"),
+    BUTTERFLIES("Butterflies"),
+    ASTEROIDS("Asteroid belt"),
+    CONSTELLATIONS("Constellations"),
+    SANDSTORM("Blowing sand"),
+    ROUTES("Map routes"),
+    DATA_PULSES("Data pulses"),
+    FALLING_LEAVES("Falling leaves"),
+    FISH_SCHOOL("Fish school"),
+    PTEROS("Gliding pteros"),
 }
 
 /**
@@ -341,6 +378,7 @@ enum class BuddySeries(val label: String) {
     SPOOKY_SEASON("Spooky Season"),
     MEME_LORDS("Meme Lords"),
     ORIGINALS("Originals"),
+    WORLD_TOUR("World Tour"),
 }
 
 /** Every buddy. Order is part of the share-code format: only ever add at the end. */
@@ -433,6 +471,16 @@ enum class BuddySpecies(val label: String, val quirk: String, val series: BuddyS
     LEFTY("Lefty", "a sock looking for its pair", BuddySeries.MEME_LORDS),
     QUACK("Quack", "a rubber duck who nods while you type", BuddySeries.MEME_LORDS),
     SHROOM("Shroom", "grows taller the longer you leave your phone alone", BuddySeries.MEME_LORDS),
+    JETT("Jett", "a little prop plane whose propeller never stops", BuddySeries.WORLD_TOUR),
+    REVS("Revs", "a race car whose engine revs while you charge", BuddySeries.WORLD_TOUR),
+    ROAR("Roar", "a lion cub whose mane fluffs up when the battery is full", BuddySeries.WORLD_TOUR),
+    SCARAB("Scarab", "a golden beetle that rolls a little sun", BuddySeries.WORLD_TOUR),
+    ATLAS("Atlas", "a little globe that never stops spinning", BuddySeries.WORLD_TOUR),
+    CHIP("Chip", "a microchip whose lights blink while it thinks", BuddySeries.WORLD_TOUR),
+    SPROUT("Sprout", "a seedling that sways in the breeze", BuddySeries.WORLD_TOUR),
+    FINN("Finn", "a fish who blows bubbles", BuddySeries.WORLD_TOUR),
+    REX("Rex", "a tiny dinosaur with a big stomp", BuddySeries.WORLD_TOUR),
+    STELLA("Stella", "a star who shines brighter at night", BuddySeries.WORLD_TOUR),
 }
 
 /** How the buddy is drawn: the same rig under 21 render styles. Only ever add at the end. */
@@ -525,6 +573,18 @@ enum class TrailFx(val label: String) {
     STARLIGHT("Starlight"),
     KENTE("Kente weave"),
     DRAGON("Dragon"),
+    SPRINKLE("Sprinkles"),
+    CONTRAIL("Contrail"),
+    SKID("Tire tracks"),
+    PAWS("Paw prints"),
+    MOONS("Little moons"),
+    STAR_LINE("Star line"),
+    SAND("Sand trail"),
+    ROUTE("Dotted route"),
+    TRACE("Circuit trace"),
+    VINE("Vine"),
+    BUBBLE_STREAM("Bubble stream"),
+    TRACKS("Dino tracks"),
 }
 
 /** How home pages turn when you swipe between them. */
@@ -628,7 +688,7 @@ data class LauncherSettings(
     val buddyLife: Boolean = true,
     /** Tiny synth sounds for taps, launches and the buddies. Off by default; muted when the phone is on silent. */
     val sounds: Boolean = false,
-    /** The real weather outside changes the screen: rain on the glass, frost, heat shimmer. */
+    /** Weather on the screen: rain on the glass, thunder, snow, frost, heat shimmer. Where it comes from is [weatherSource]. */
     val weatherFx: Boolean = false,
     /** With the audio permission, the buddy dances and the home screen pulses to the real beat. */
     val beatSync: Boolean = false,
@@ -664,7 +724,47 @@ data class LauncherSettings(
     val bootIntro: Boolean = true,
     /** Double-tap empty space on home to lock the phone. Needs Aether's accessibility service. */
     val doubleTapLock: Boolean = false,
+    /** Where the weather on the screen comes from: the real sky, one you pick, or your unread pile. */
+    val weatherSource: WeatherSource = WeatherSource.REAL,
+    /** The weather you picked, when [weatherSource] is [WeatherSource.PICK]. */
+    val pickedSky: Sky = Sky.RAIN,
+    /** The little lights that drift up the screen. */
+    val motes: Motes = Motes.AUTO,
 )
+
+/** Nothing drifts over the wallpaper: no overlays and no floating dots. */
+val LauncherSettings.nothingOverWallpaper: Boolean
+    get() = screenFx == ScreenFx.NONE && screenFx2 == ScreenFx.NONE && motes != Motes.ON
+
+/** Takes every overlay and the floating dots off, leaving just the wallpaper. */
+fun LauncherSettings.clearOverWallpaper(): LauncherSettings = copy(screenFx = ScreenFx.NONE, screenFx2 = ScreenFx.NONE, motes = Motes.OFF)
+
+/**
+ * Turns one overlay on or off across the two overlay slots: off if it's showing, else into
+ * the first free slot, else in place of the second one.
+ */
+fun LauncherSettings.toggleOverlay(fx: ScreenFx): LauncherSettings = when {
+    fx == ScreenFx.NONE -> this
+    screenFx == fx -> copy(screenFx = screenFx2, screenFx2 = ScreenFx.NONE)
+    screenFx2 == fx -> copy(screenFx2 = ScreenFx.NONE)
+    screenFx == ScreenFx.NONE -> copy(screenFx = fx)
+    else -> copy(screenFx2 = fx)
+}
+
+/** Where the rain, thunder, snow and sun on the screen come from. */
+enum class WeatherSource(val label: String, val hint: String) {
+    REAL("Real weather", "What it's doing outside right now. It only rains on the screen when it's raining where you are"),
+    PICK("I'll pick", "The same weather all the time, whatever it's doing outside"),
+    NOTIFICATIONS("My notifications", "Clouds with a few unread, rain past 5, thunder past 20 and a rainbow when you clear them all"),
+}
+
+/** The near layer of the sky: little lights drifting up the screen. */
+enum class Motes(val label: String) {
+    /** On over Aether's skies, off over your own wallpaper. */
+    AUTO("Match the background"),
+    OFF("None"),
+    ON("Always"),
+}
 
 /**
  * The ten looks from the idea book plus six more. A preset sets the material, shape,
@@ -892,6 +992,92 @@ enum class Preset(
         shape = IconShape.LANTERN, fx = setOf(IconFx.SHINE, IconFx.EMBERS), dock = DockStyle.CHROME_PILL,
         buddy = BuddySpecies.HOARD, art = BuddyArt.FLAT, screenFx2 = ScreenFx.FIREWORKS, trail = TrailFx.DRAGON, page = PageFx.CURTAIN,
         face = "Ma Shan Zheng", textFace = "Grandiflora One", season = Season.LUNAR_NEW_YEAR,
+    ),
+
+    // ---- The world tour: food, flight, cars, animals, planets, stars, pyramids, maps, tech, nature, the reef and dinosaurs ----
+    SNACK_BAR(
+        "Snack Bar", IconMaterial.BUBBLEGUM, ThemeMode.DINER, IconMotion.JELLY, TouchFx.SNACKS,
+        ClockFont.RUBIK_BUBBLES, TextFont.FREDOKA, ClockStyle.BOUNCE, ScreenFx.SPRINKLES, drips = false,
+        shape = IconShape.BLOB, fx = setOf(IconFx.SHINE), dock = DockStyle.CHROME_PILL,
+        buddy = BuddySpecies.SPRINKLES, art = BuddyArt.INFLATED, screenFx2 = ScreenFx.CONFETTI, trail = TrailFx.SPRINKLE, page = PageFx.STACK,
+        face = "Bagel Fat One", textFace = "DynaPuff",
+    ),
+    JET_SET(
+        "Jet Set", IconMaterial.PEARL, ThemeMode.SKIES, IconMotion.FLOAT, TouchFx.PAPER_PLANES,
+        ClockFont.SYNCOPATE, TextFont.OUTFIT, ClockStyle.ROLL, ScreenFx.CLOUDS, drips = false,
+        shape = IconShape.CIRCLE, fx = setOf(IconFx.SHINE), dock = DockStyle.FLOATING,
+        buddy = BuddySpecies.JETT, art = BuddyArt.ORIGAMI, trail = TrailFx.CONTRAIL, page = PageFx.ZOOM,
+        face = "Tilt Warp", textFace = "Varela Round",
+    ),
+    NIGHT_DRIVE(
+        "Night Drive", IconMaterial.CARBON, ThemeMode.HIGHWAY, IconMotion.TILT, TouchFx.NITRO,
+        ClockFont.BLACK_OPS, TextFont.BEBAS_NEUE, ClockStyle.SPLIT_FLAP, ScreenFx.LIGHT_TRAILS, drips = false, sparkles = false,
+        shape = IconShape.SHARP, fx = setOf(IconFx.SHINE, IconFx.LASER_SCAN), dock = DockStyle.GLASS,
+        buddy = BuddySpecies.REVS, art = BuddyArt.FLAT, screenFx2 = ScreenFx.RGB_GLOW, trail = TrailFx.SKID, page = PageFx.SLIDE,
+        face = "Road Rage", textFace = "",
+    ),
+    SAFARI(
+        "Safari", IconMaterial.DRIP_GOLD, ThemeMode.SAFARI, IconMotion.SWING, TouchFx.PAWS,
+        ClockFont.LUCKIEST_GUY, TextFont.FREDOKA, ClockStyle.BOUNCE, ScreenFx.BUTTERFLIES, drips = false,
+        shape = IconShape.SOFT, fx = setOf(IconFx.SHINE), dock = DockStyle.GLASS,
+        buddy = BuddySpecies.ROAR, art = BuddyArt.FELT, screenFx2 = ScreenFx.FIREFLIES, trail = TrailFx.PAWS, page = PageFx.ACCORDION,
+        face = "Zen Tokyo Zoo", textFace = "",
+    ),
+    PLANETARY(
+        "Planetary", IconMaterial.GALAXY, ThemeMode.ORRERY, IconMotion.ORBIT, TouchFx.PLANETS,
+        ClockFont.ORBITRON, TextFont.SORA, ClockStyle.CHROME, ScreenFx.ASTEROIDS, drips = false,
+        shape = IconShape.CIRCLE, fx = setOf(IconFx.SATURN, IconFx.GALAXY), dock = DockStyle.FLOATING,
+        buddy = BuddySpecies.RINGO, art = BuddyArt.HOLO, screenFx2 = ScreenFx.STARDUST, trail = TrailFx.MOONS, page = PageFx.ROTATE,
+        face = "Rubik Moonrocks", textFace = "",
+    ),
+    STARGAZER(
+        "Stargazer", IconMaterial.ICE, ThemeMode.STARGAZE, IconMotion.BREATHE, TouchFx.CONSTELLATION,
+        ClockFont.SYNCOPATE, TextFont.QUICKSAND, ClockStyle.CHROME, ScreenFx.CONSTELLATIONS, drips = false,
+        shape = IconShape.STAR, fx = setOf(IconFx.STARDUST, IconFx.HALO), dock = DockStyle.INVISIBLE,
+        buddy = BuddySpecies.STELLA, art = BuddyArt.NEON, screenFx2 = ScreenFx.METEORS, trail = TrailFx.STAR_LINE, page = PageFx.FLIP,
+        face = "Codystar", textFace = "",
+    ),
+    PYRAMIDS(
+        "Pyramids", IconMaterial.DRIP_GOLD, ThemeMode.DUNES, IconMotion.FLOAT, TouchFx.SAND,
+        ClockFont.CINZEL_DECORATIVE, TextFont.MANROPE, ClockStyle.CHROME, ScreenFx.SANDSTORM, drips = false,
+        shape = IconShape.DIAMOND, fx = setOf(IconFx.SHINE, IconFx.HALO), dock = DockStyle.GLASS,
+        buddy = BuddySpecies.SCARAB, art = BuddyArt.FLAT, trail = TrailFx.SAND, page = PageFx.DOOR,
+        face = "Diplomata SC", textFace = "Almendra",
+    ),
+    EXPLORER(
+        "Explorer", IconMaterial.PEARL, ThemeMode.ATLAS, IconMotion.WAVE, TouchFx.PIN_DROP,
+        ClockFont.PIRATA_ONE, TextFont.OUTFIT, ClockStyle.TYPEWRITER, ScreenFx.ROUTES, drips = false,
+        shape = IconShape.SQUIRCLE, fx = setOf(IconFx.PULSE), dock = DockStyle.GLASS,
+        buddy = BuddySpecies.ATLAS, art = BuddyArt.SKETCH, trail = TrailFx.ROUTE, page = PageFx.FLIP,
+        face = "Trade Winds", textFace = "Merienda",
+    ),
+    TECH(
+        "Circuit", IconMaterial.VOLT, ThemeMode.CIRCUIT, IconMotion.GLITCH, TouchFx.CIRCUIT,
+        ClockFont.WORKBENCH, TextFont.SHARE_TECH_MONO, ClockStyle.GLITCH, ScreenFx.DATA_PULSES, drips = false, sparkles = false,
+        shape = IconShape.HEXAGON, fx = setOf(IconFx.SCANLINES, IconFx.LASER_TRACE), dock = DockStyle.GLASS,
+        buddy = BuddySpecies.CHIP, art = BuddyArt.LOW_POLY, screenFx2 = ScreenFx.HUD, trail = TrailFx.TRACE, page = PageFx.GLITCH,
+        face = "Asimovian", textFace = "",
+    ),
+    NATURE(
+        "Nature", IconMaterial.TOXIC, ThemeMode.FOREST, IconMotion.SWING, TouchFx.LEAVES,
+        ClockFont.HONK, TextFont.LEXEND, ClockStyle.ROLL, ScreenFx.FALLING_LEAVES, drips = false,
+        shape = IconShape.DROP, fx = setOf(IconFx.SHINE), dock = DockStyle.GLASS,
+        buddy = BuddySpecies.SPROUT, art = BuddyArt.CLAY, screenFx2 = ScreenFx.FIREFLIES, trail = TrailFx.VINE, page = PageFx.CURTAIN,
+        face = "Caveat Brush", textFace = "",
+    ),
+    REEF(
+        "Reef", IconMaterial.ICE, ThemeMode.REEF, IconMotion.FLOAT, TouchFx.FISH,
+        ClockFont.RUBIK_BUBBLES, TextFont.QUICKSAND, ClockStyle.JELLY, ScreenFx.FISH_SCHOOL, drips = false,
+        shape = IconShape.BLOB, fx = setOf(IconFx.BUBBLES), dock = DockStyle.FLOATING,
+        buddy = BuddySpecies.FINN, art = BuddyArt.GUMMY, screenFx2 = ScreenFx.BUBBLES, trail = TrailFx.BUBBLE_STREAM, page = PageFx.MELT,
+        face = "Rubik Puddles", textFace = "Varela Round",
+    ),
+    DINO(
+        "Dino Valley", IconMaterial.MOLTEN, ThemeMode.DINO, IconMotion.BOUNCE, TouchFx.STOMP,
+        ClockFont.BANGERS, TextFont.CHEWY, ClockStyle.BOUNCE, ScreenFx.PTEROS, drips = false,
+        shape = IconShape.BLOB, fx = setOf(IconFx.SMOKE), dock = DockStyle.CHROME_PILL,
+        buddy = BuddySpecies.REX, art = BuddyArt.CLAY, screenFx2 = ScreenFx.EMBERS, trail = TrailFx.TRACKS, page = PageFx.STACK,
+        face = "Rubik Beastly", textFace = "Freckle Face",
     ),
     ;
 
