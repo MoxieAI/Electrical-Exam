@@ -85,6 +85,17 @@
             </intent-filter>
         </activity>
 
+        <!-- Aether's lock screen. It shows over the phone's own lock, never instead of it:
+             swiping up asks the phone's lock (PIN, pattern, fingerprint) to let you in.
+             Brought up by the accessibility service when the screen goes off. -->
+        <activity
+            android:name=".LockActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout|uiMode|density"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity="com.aether.launcher.lock" />
+
         <!-- Counts waiting notifications per app for badges and the notification weather.
              Off until the user grants notification access in Settings. -->
         <service

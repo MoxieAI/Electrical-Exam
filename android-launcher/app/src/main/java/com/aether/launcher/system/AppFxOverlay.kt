@@ -120,6 +120,7 @@ internal class AppFxOverlay(private val service: AetherAccessService) {
             AccessibilityEvent.TYPE_VIEW_CLICKED -> state.burst(c, color, 0.8f, poke = false)
             AccessibilityEvent.TYPE_VIEW_LONG_CLICKED -> state.burst(c, color, 1.4f, poke = false)
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> streak(state, c, e, color)
+            else -> Unit
         }
     }
 

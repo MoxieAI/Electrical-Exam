@@ -732,6 +732,8 @@ data class LauncherSettings(
     val motes: Motes = Motes.AUTO,
     /** Your tap effect bursts over other apps too. Needs Aether's accessibility switch. */
     val fxOverApps: Boolean = false,
+    /** Aether's lock screen over the phone's own lock (needs the accessibility service). */
+    val lockScreen: Boolean = false,
 )
 
 /** Nothing drifts over the wallpaper: no overlays and no floating dots. */

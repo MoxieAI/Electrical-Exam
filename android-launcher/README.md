@@ -52,7 +52,7 @@ liquid-chrome board.
 |---|
 | ![](docs/settings-buddy.jpg) |
 
-**New in 0.8: the world tour, a keyboard that wears it, more controls**
+**New in 0.8: the world tour, a lock screen, a keyboard that wears it, more controls**
 
 | Twelve new worlds: food, planes, cars, animals, planets, stars, pyramids, geography, tech, nature, reef, dinosaurs |
 |---|
@@ -62,9 +62,13 @@ liquid-chrome board.
 |---|
 | ![](docs/world-tour-swipes.jpg) |
 
-| Chrome Keys in Reef: the buddy on G | Napping on the space bar | A password field: no preview, buddy asleep | Control center: 20 tiles, three volumes |
+| Aether lock screen (Stargazer) | Swiping up: the padlock opens | Chrome Keys in Reef: the buddy on G | Napping on the space bar |
 |---|---|---|---|
-| ![](docs/chrome-keys-reef.jpg) | ![](docs/chrome-keys-nap.jpg) | ![](docs/chrome-keys-password.jpg) | ![](docs/os-control-center.jpg) |
+| ![](docs/lock-screen.jpg) | ![](docs/lock-screen-swipe.jpg) | ![](docs/chrome-keys-reef.jpg) | ![](docs/chrome-keys-nap.jpg) |
+
+| A password field: no preview, buddy asleep | Control center: 20 tiles, three volumes |
+|---|---|
+| ![](docs/chrome-keys-password.jpg) | ![](docs/os-control-center.jpg) |
 
 **New in 0.7: buddy commands, and the pull-down from before**
 
@@ -149,7 +153,7 @@ full color.
 
 ## What's in it
 
-### New in 0.8: a world tour, a keyboard that wears your world, effects over every app
+### New in 0.8: a world tour, a lock screen, a keyboard that wears your world, effects over every app
 
 **Twelve new worlds**, each with its own sky and ground, screen overlay, tap effect,
 finger trail, page turn, font, haptics, notification cards and buddy:
@@ -190,6 +194,26 @@ drawn on a see-through layer that never catches a touch. Aether only learns wher
 landed, never what's on screen or what you type, and it draws nothing on the lock screen,
 in password fields or on the keyboard. On Android 13 and later, allow restricted settings
 first (see [Build and install](#build-and-install)).
+
+**Aether lock screen.** Switch on settings → Aether OS → **Aether lock screen** (it comes
+up through the same accessibility switch as the effects). Each time the screen goes off,
+Aether's lock screen goes up over the phone's own lock. It shows:
+- your world's sky, overlays and weather, and the clock in your font and style;
+- the next alarm and the battery, with your buddy on a little ledge (asleep late at night,
+  awake and hopping when you tap it);
+- which apps have something new, as icons with counts, never what the notifications say;
+- the song playing, with play, pause, next and previous.
+
+Hold the torch or the camera in the bottom corners to use them; a tap only tells you to
+hold, so a pocket can't set them off. Over the lock the camera is the phone's locked camera,
+which can't see your photos. Swipe up to unlock: the padlock opens and your trail follows
+your finger. Aether never skips the phone's lock. The swipe asks Android for the PIN,
+pattern or fingerprint, and backing out of that slides Aether's lock screen back down. Back
+does nothing on it. Tap an app's bubble to unlock straight into that app. Unlocking any
+other way (the fingerprint sensor, your face) closes it too, and it stays out of the way
+during calls. The phone's own lock screen can show Aether's sky as well: the **Live
+wallpaper on the lock screen** button sets the live wallpaper, and Android asks whether
+it's for home, the lock screen or both.
 
 **Weather you choose.** Rain, snow and storms only show when **Weather on screen** is on
 (settings → Weather), and you pick where they come from:
@@ -885,6 +909,7 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | `ui/fx/SeasonSkies.kt`, `ui/fx/SeasonOverlays.kt`, `ui/fx/SeasonArt.kt` | The eight seasonal worlds' skies, grounds, overlays and shapes |
 | `ui/fx/TourSkies.kt`, `ui/fx/TourOverlays.kt`, `ui/fx/TourArt.kt` | The twelve world-tour worlds' skies, grounds, overlays and shapes |
 | `system/AppFxOverlay.kt` | Touch effects drawn over other apps |
+| `ui/lock/LockScreen.kt`, `LockActivity.kt` | Aether's lock screen and the screen that shows it over the phone's lock |
 | `ui/theme/FontCatalog.kt`, `data/GoogleFonts.kt`, `system/FontFiles.kt` | Bundled fonts, the Google Fonts index, downloads and imported fonts |
 | `ui/overlay/FontLibrary.kt` | The font library |
 | `ui/os/StatusBar.kt` | Aether's status bar, its icons and the pill in the middle |
@@ -892,7 +917,7 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | `ui/os/AppSwitcher.kt` | The recent apps carousel |
 | `ui/os/SystemHub.kt` | Aether OS, the system actions disclosure and the boot animation |
 | `system/OsControls.kt` | Reading and changing phone state: network, sound, torch, brightness, panels, app usage |
-| `system/AetherAccess.kt` | The accessibility service behind lock, screenshot, the power menu, recents and effects over apps |
+| `system/AetherAccess.kt` | The accessibility service behind lock, screenshot, the power menu, recents, effects over apps and bringing up the lock screen |
 | `ui/buddy/Alive.kt` | Faces, signs, fidgets and poses that make buddies feel alive |
 | `ui/buddy/Orders.kt` | Buddy commands, tricks and the command ring |
 | `system/CrashLog.kt`, `ui/os/CrashNotice.kt` | Keeping the last crash and the card that shows it |
@@ -928,8 +953,11 @@ lambdas, so animating never recomposes the UI.
   option's name, colors, vibes, a few commands), not any sentence. A real language model
   would need a server or a large on-device model.
 - Weather needs the internet (Open-Meteo); everything else works offline.
-- **Aether OS is a home screen, not a new Android.** It can't replace the lock screen,
-  the phone's own shade outside home, or what other apps look like. Its status bar shows
+- **Aether OS is a home screen, not a new Android.** Aether's lock screen sits over the
+  phone's lock rather than replacing it, so the phone's PIN or fingerprint prompt still
+  looks like the phone's, and for a moment after the screen comes on you may see the
+  phone's lock before Aether's. It can't replace the phone's own shade outside home, or
+  what other apps look like. Its status bar shows
   on home only; inside other apps you see the phone's own. Effects over other apps react
   to taps, long presses and scrolls that apps report to accessibility; a game drawing its
   own screen may report none, so taps there get no effect.

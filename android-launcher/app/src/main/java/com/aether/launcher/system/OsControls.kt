@@ -191,7 +191,7 @@ object OsControls {
     }
 
     /** The next alarm in the phone's own time format, with the weekday when it isn't today. */
-    private fun nextAlarm(context: Context): String? = runCatching {
+    fun nextAlarm(context: Context): String? = runCatching {
         val at = context.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.triggerTime ?: return null
         val time = DateFormat.getTimeFormat(context).format(Date(at))
         val today = Calendar.getInstance()
@@ -213,6 +213,18 @@ object OsControls {
     }
 
     // ---- Actions. Each returns true when it changed the switch in place. ----
+
+    /** True when the phone has a torch Aether can reach. */
+    fun hasTorch(context: Context): Boolean {
+        watchTorch(context)
+        return torchId != null
+    }
+
+    /** The torch right now, wherever it was switched. */
+    fun torchIsOn(context: Context): Boolean {
+        watchTorch(context)
+        return torchOn
+    }
 
     fun setTorch(context: Context, on: Boolean): Boolean {
         watchTorch(context)

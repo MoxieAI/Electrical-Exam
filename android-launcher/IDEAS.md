@@ -14,6 +14,9 @@ New in 0.8, a world tour that reaches past home:
   - Chrome Keys shows the world behind see-through keys. The buddy hops from key to key,
     chomps deleted letters, spins on Enter and naps on the space bar. Password fields
     stay plain.
+  - Aether's lock screen over the phone's own lock: world, clock, alarm, battery, the
+    buddy, app bubbles with counts (never their text), the song, and the torch and camera
+    on a hold. Swiping up goes through the phone's PIN or fingerprint, never around it.
   - Touch effects over other apps through the accessibility service: a see-through layer
     that never takes a touch, reads no text, and stays off the lock screen, password
     fields and the keyboard.
@@ -27,6 +30,8 @@ New in 0.8, a world tour that reaches past home:
   - Long-press a tile for the phone's full page.
   - A buddy that wanders onto other apps (it would need "display over other apps").
   - The keyboard's buddy reacting to emoji.
+  - Lock screen widgets (weather card, a step count) and a buddy that greets you by time
+    of day.
   - A "focus" world that dims everything but one app.
 
 0.7.1: Android Lint at 0 errors (API-level guards, window-based sizes), a touch the system

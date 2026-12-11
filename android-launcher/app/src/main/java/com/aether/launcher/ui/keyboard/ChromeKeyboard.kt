@@ -54,8 +54,8 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -191,7 +191,7 @@ fun ChromeKeyboard(state: KeyboardState, actions: KeyActions, modifier: Modifier
     }
     val typed = remember { StringBuilder() }
     var lastShiftTap by remember { mutableLongStateOf(0L) }
-    val screenHeight = with(density) { LocalContext.current.resources.displayMetrics.heightPixels.toDp() }
+    val screenHeight = with(density) { LocalResources.current.displayMetrics.heightPixels.toDp() }
 
     fun accent() = palette.value.accent
 

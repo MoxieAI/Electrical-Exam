@@ -84,6 +84,11 @@ object NotificationCounts {
         _counts.value = emptyMap()
     }
 
+    /** Sets the counts directly, for previews and tests. */
+    internal fun show(counts: Map<String, Int>) {
+        _counts.value = counts
+    }
+
     fun hasAccess(context: Context): Boolean =
         context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)
 

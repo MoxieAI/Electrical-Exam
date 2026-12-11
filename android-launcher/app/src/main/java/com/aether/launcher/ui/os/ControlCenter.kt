@@ -356,7 +356,7 @@ private fun Header(clock: String, battery: BatteryState, accent: Color, onSettin
 @Composable
 private fun TileGrid(status: DeviceStatus, systemActions: Boolean, accent: Color, onTile: (OsTile, Offset) -> Unit) {
     val rows = OsTile.entries.chunked(4)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         rows.forEachIndexed { r, row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEachIndexed { c, tile ->
@@ -392,7 +392,8 @@ private fun Tile(tile: OsTile, state: TileState, accent: Color, index: Int, modi
         Box(
             Modifier
                 .fillMaxWidth()
-                .aspectRatio(1f)
+                // A little wider than tall, so twenty tiles still leave room for the sliders.
+                .aspectRatio(1.22f)
                 .onGloballyPositioned { bounds = it.boundsInRoot() }
                 .clip(RoundedCornerShape(22.dp))
                 .drawBehind {
