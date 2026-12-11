@@ -14,9 +14,10 @@ New in 0.8, a world tour that reaches past home:
   - Chrome Keys shows the world behind see-through keys. The buddy hops from key to key,
     chomps deleted letters, spins on Enter and naps on the space bar. Password fields
     stay plain.
-  - Aether's lock screen over the phone's own lock: world, clock, alarm, battery, the
-    buddy, app bubbles with counts (never their text), the song, and the torch and camera
-    on a hold. Swiping up goes through the phone's PIN or fingerprint, never around it.
+  - Your world behind the phone's real lock screen, as the live wallpaper: sky, weather
+    and overlays, and a buddy that naps at night, sits by its charger, hops for a new
+    notification and cheers when you unlock. The world's colours go to the phone too. No
+    pretend lock on top: the lock stays the phone's.
   - Touch effects over other apps through the accessibility service: a see-through layer
     that never takes a touch, reads no text, and stays off the lock screen, password
     fields and the keyboard.
@@ -30,8 +31,7 @@ New in 0.8, a world tour that reaches past home:
   - Long-press a tile for the phone's full page.
   - A buddy that wanders onto other apps (it would need "display over other apps").
   - The keyboard's buddy reacting to emoji.
-  - Lock screen widgets (weather card, a step count) and a buddy that greets you by time
-    of day.
+  - A wallpaper buddy that greets you by time of day as the lock screen comes on.
   - A "focus" world that dims everything but one app.
 
 0.7.1: Android Lint at 0 errors (API-level guards, window-based sizes), a touch the system
@@ -68,8 +68,9 @@ New in 0.6, Aether OS, seasons and living buddies:
     notice new notifications and wave when you come back.
   - Fixed: gentle rubs on a buddy used to read as a hold and lift it toward its house.
 - **Not built, and why:**
-  - A real lock screen, the phone's shade outside home, and other apps' status bars:
-    Android keeps those for the system.
+  - Replacing the lock screen itself (its clock, PIN pad and notifications), the phone's
+    shade outside home, and other apps' status bars: Android keeps those for the system.
+    Aether paints behind the lock instead.
   - App previews in the switcher: Android only gives app screenshots to the system.
   - Switching Wi-Fi, Bluetooth, mobile data or airplane mode directly: not allowed for
     apps since Android 10, so the tiles open the phone's panels.

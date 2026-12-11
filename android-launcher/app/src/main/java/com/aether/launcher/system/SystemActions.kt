@@ -163,6 +163,17 @@ object SystemActions {
         f != android.app.NotificationManager.INTERRUPTION_FILTER_ALL && f != android.app.NotificationManager.INTERRUPTION_FILTER_UNKNOWN
     }.getOrDefault(false)
 
+    /**
+     * True when Aether sky is what the phone's lock screen shows: set for the lock screen itself,
+     * or set for the home screen while the lock screen has no picture of its own.
+     */
+    fun wallpaperOnLock(context: Context): Boolean = runCatching {
+        val wm = android.app.WallpaperManager.getInstance(context)
+        val mine = android.content.ComponentName(context, AetherWallpaper::class.java)
+        val lock = if (Build.VERSION.SDK_INT >= 34) wm.getWallpaperInfo(android.app.WallpaperManager.FLAG_LOCK)?.component else null
+        lock == mine || (wm.getWallpaperId(android.app.WallpaperManager.FLAG_LOCK) < 0 && wm.wallpaperInfo?.component == mine)
+    }.getOrDefault(false)
+
     /** Opens the live wallpaper preview for Aether sky, or the picker if that isn't offered. */
     fun setLiveWallpaper(context: Context): Boolean {
         val direct = Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)

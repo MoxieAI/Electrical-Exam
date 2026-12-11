@@ -2,11 +2,8 @@ package com.aether.launcher.system
 
 import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
-import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.os.Build
 import android.os.Handler
@@ -18,9 +15,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
-import androidx.core.content.ContextCompat
 import androidx.savedstate.SavedStateRegistryOwner
-import com.aether.launcher.LockActivity
 import com.aether.launcher.data.Prefs
 import java.lang.ref.WeakReference
 
@@ -32,8 +27,6 @@ import java.lang.ref.WeakReference
  * - with Effects over other apps on, draws your tap effect over other apps (see [AppFxOverlay]).
  *   Only then does it listen for clicks and scrolls, and from those it only takes where on the
  *   screen the thing you touched is. It never reads text or what you type, and keeps nothing.
- * - with Aether's lock screen on, puts it up over the phone's own lock each time the screen
- *   goes off (see [LockActivity]); Android lets an accessibility service open a screen then.
  * With the effects off it watches no events at all.
  */
 class AetherAccessService : AccessibilityService(), LifecycleOwner, SavedStateRegistryOwner {
@@ -43,7 +36,6 @@ class AetherAccessService : AccessibilityService(), LifecycleOwner, SavedStateRe
     override val savedStateRegistry: SavedStateRegistry get() = savedState.savedStateRegistry
 
     private var overlay: AppFxOverlay? = null
-    private var screenOff: BroadcastReceiver? = null
     private val main = Handler(Looper.getMainLooper())
     private val sync = Runnable { syncOverlay() }
 
@@ -71,7 +63,6 @@ class AetherAccessService : AccessibilityService(), LifecycleOwner, SavedStateRe
     /** Puts the effects layer up or takes it down to match the setting, and listens only while it's up. */
     private fun syncOverlay() {
         val settings = runCatching { Prefs(this).loadSettings() }.getOrNull() ?: return
-        watchScreen(settings.lockScreen)
         if (settings.fxOverApps) {
             val o = overlay ?: AppFxOverlay(this).also { overlay = it }
             o.show(settings)
@@ -82,28 +73,6 @@ class AetherAccessService : AccessibilityService(), LifecycleOwner, SavedStateRe
             listen(false)
         }
     }
-
-    /** While the lock screen is on, the screen going off brings it up, ready for when it comes back on. */
-    private fun watchScreen(on: Boolean) {
-        if (on == (screenOff != null)) return
-        if (on) {
-            val r = object : BroadcastReceiver() {
-                override fun onReceive(context: Context?, intent: Intent?) {
-                    if (intent?.action == Intent.ACTION_SCREEN_OFF) LockActivity.show(this@AetherAccessService)
-                }
-            }
-            // Screen off is a protected broadcast: only the system can send it.
-            if (runCatching { ContextCompat.registerReceiver(this, r, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_EXPORTED) }.isSuccess) {
-                screenOff = r
-            }
-        } else {
-            runCatching { unregisterReceiver(screenOff) }
-            screenOff = null
-        }
-    }
-
-    /** True while the lock screen is waiting for the screen to go off. */
-    internal val lockWatching: Boolean get() = screenOff != null
 
     private fun listen(on: Boolean) {
         val info = serviceInfo ?: return
@@ -134,7 +103,6 @@ class AetherAccessService : AccessibilityService(), LifecycleOwner, SavedStateRe
         Prefs.shared(this).unregisterOnSharedPreferenceChangeListener(prefsListener)
         overlay?.destroy()
         overlay = null
-        watchScreen(false)
         if (instance?.get() === this) instance = null
         registry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
         super.onDestroy()

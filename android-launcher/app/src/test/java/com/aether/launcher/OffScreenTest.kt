@@ -9,20 +9,30 @@ import com.aether.launcher.data.BuddySpecies
 import com.aether.launcher.data.Fit
 import com.aether.launcher.data.Sky
 import com.aether.launcher.data.ThemeMode
+import com.aether.launcher.data.LauncherSettings
+import com.aether.launcher.data.Preset
 import com.aether.launcher.data.WeatherNow
+import com.aether.launcher.system.WallpaperBuddy
+import com.aether.launcher.system.lockOverlays
+import com.aether.launcher.system.wallpaperSky
 import com.aether.launcher.ui.buddy.OffScreen
 import com.aether.launcher.ui.buddy.drawBuddyAt
 import com.aether.launcher.ui.buddy.drawLavaLamp
 import com.aether.launcher.ui.buddy.label
 import com.aether.launcher.ui.buddy.widgetCard
 import com.aether.launcher.ui.fx.SkyAssets
+import com.aether.launcher.ui.fx.drawScreenFx
 import com.aether.launcher.ui.fx.drawSky
 import com.aether.launcher.ui.fx.drawWeather
+import com.aether.launcher.ui.fx.moteAmount
+import com.aether.launcher.ui.fx.overlaySeeds
+import com.aether.launcher.ui.theme.IconLook
 import com.aether.launcher.ui.theme.Materials
 import com.aether.launcher.ui.theme.paletteFor
 import java.io.File
 import kotlin.random.Random
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -44,6 +54,24 @@ class OffScreenTest {
             drawSky(SkyAssets(), t, p, Offset.Zero)
             weather?.let { drawWeather(it, t, seeds) }
             drawBuddyAt(species, art, Materials.LiquidChrome, size.width * 0.4f, size.height - 64f * d, t, p.accent, scale = 1.3f, walking = true, stage = 2)
+        }
+        return bmp
+    }
+
+    /** What Aether sky paints behind the phone's own lock screen, drawn the way the wallpaper draws it. */
+    private fun lockWallpaper(s: LauncherSettings, hour: Float, t: Float, buddy: WallpaperBuddy, pose: WallpaperBuddy.Pose, battery: Int): Bitmap {
+        val bmp = Bitmap.createBitmap((300 * d).toInt(), (620 * d).toInt(), Bitmap.Config.ARGB_8888)
+        val p = wallpaperSky(s.theme, hour)
+        val material = IconLook.from(s).material ?: Materials.LiquidChrome
+        val fx = overlaySeeds()
+        OffScreen.draw(bmp, d) {
+            drawSky(SkyAssets(), t, p, Offset.Zero, moteAmount(s.motes, p))
+            if (buddy.locked) lockOverlays(s).forEach { drawScreenFx(it, fx, t, p, material) }
+            drawBuddyAt(
+                s.buddySpecies, s.buddyArt, material, size.width * pose.x, size.height - 64f * d - pose.hop * 60f * d, t, p.accent,
+                scale = 1.3f, walking = pose.walking, facing = pose.facing, napping = pose.napping, charging = pose.charging,
+                battery = battery, stage = 2, happy = pose.happy,
+            )
         }
         return bmp
     }
@@ -123,5 +151,38 @@ class OffScreenTest {
         }
         val dir = File(System.getProperty("user.dir"), "build/screenshots").apply { mkdirs() }
         File(dir, "60-wallpaper-widgets.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun lockScreenWallpaper() {
+        // Stargazer at 2 a.m., locked: overlays falling, the buddy asleep.
+        val night = WallpaperBuddy().apply { observe(0f, locked = true, notifications = 0) }
+        val stars = Preset.STARGAZER.applyTo(LauncherSettings())
+        val a = lockWallpaper(stars, 2f, 6f, night, night.frame(6f, 2f, false), 80)
+        // Snack Bar on the charger in the afternoon, locked.
+        val plugged = WallpaperBuddy().apply { observe(0f, locked = true, notifications = 0) }
+        val snack = Preset.SNACK_BAR.applyTo(LauncherSettings())
+        val b = lockWallpaper(snack, 15f, 9f, plugged, plugged.frame(9f, 15f, true), 64)
+        // "Your wallpaper" theme, the moment you unlock: a real sky, and a cheer.
+        val open = WallpaperBuddy().apply {
+            observe(0f, locked = true, notifications = 0)
+            observe(5f, locked = false, notifications = 0)
+        }
+        val mine = Preset.REEF.applyTo(LauncherSettings()).copy(theme = ThemeMode.WALLPAPER)
+        val cheer = open.frame(5.15f, 19f, false)
+        assertTrue(cheer.hop > 0f && cheer.happy > 0f)
+        val c = lockWallpaper(mine, 19f, 5.15f, open, cheer, 90)
+        // The "your wallpaper" theme still paints a sky rather than black.
+        val sky = c.getPixel(c.width / 2, c.height / 3)
+        assertTrue("sky pixel ${Integer.toHexString(sky)}", (sky and 0xFFFFFF) != 0 && (sky ushr 24) == 0xFF)
+
+        val gap = (12 * d).toInt()
+        val sheet = Bitmap.createBitmap(a.width * 3 + gap * 4, a.height + gap * 2, Bitmap.Config.ARGB_8888)
+        Canvas(sheet).apply {
+            drawColor(0xFF0B0B12.toInt())
+            listOf(a, b, c).forEachIndexed { i, bmp -> drawBitmap(bmp, (gap + i * (a.width + gap)).toFloat(), gap.toFloat(), null) }
+        }
+        val dir = File(System.getProperty("user.dir"), "build/screenshots").apply { mkdirs() }
+        File(dir, "61-lock-wallpaper.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

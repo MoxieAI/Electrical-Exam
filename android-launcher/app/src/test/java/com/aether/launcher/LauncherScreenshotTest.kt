@@ -41,9 +41,6 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
-import com.aether.launcher.ui.lock.LockScreen
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performImeAction
@@ -736,54 +733,6 @@ class LauncherScreenshotTest {
         compose.setContent { AetherLook(settings) { NightstandScreen(settings) } }
         advance(1500)
         snap("44-nightstand")
-    }
-
-    @Test
-    fun lockScreenWearsTheWorldAndUnlocksOnlyWithASwipe() = atHour(21f) {
-        val settings = Preset.STARGAZER.applyTo(LauncherSettings())
-        NotificationCounts.show(mapOf("com.example.messages" to 3, "com.example.mail" to 1, "com.example.photos" to 2))
-        try {
-            var unlocked: String? = "still locked"
-            var cameras = 0
-            var resets by mutableIntStateOf(0)
-            compose.setContent {
-                AetherLook(settings) {
-                    LockScreen(settings, onUnlock = { unlocked = it }, onCamera = { cameras++ }, resets = resets)
-                }
-            }
-            advance(1500)
-            snap("45-lock-screen")
-            // The camera needs a hold, so a pocket can't open it.
-            compose.onNodeWithContentDescription("Camera").performClick()
-            advance(200)
-            compose.onNodeWithText("Hold the camera to open it").assertExists()
-            assertEquals(0, cameras)
-            compose.onNodeWithContentDescription("Camera").performTouchInput { longClick() }
-            advance(200)
-            assertEquals(1, cameras)
-            // A short swipe springs back down.
-            compose.onRoot().performTouchInput { swipeUp(startY = height * 0.62f, endY = height * 0.57f, durationMillis = 500) }
-            advance(800)
-            assertEquals("still locked", unlocked)
-            // Mid-swipe: the screen lifts, the padlock opens and the world's trail follows.
-            compose.onRoot().performTouchInput {
-                down(Offset(width * 0.5f, height * 0.62f))
-                repeat(8) { moveBy(Offset(0f, -height * 0.018f)) }
-            }
-            advance(120)
-            snap("45b-lock-screen-swipe")
-            compose.onRoot().performTouchInput { up() }
-            advance(800)
-            assertEquals("a long swipe unlocks", null, unlocked)
-            // Backing out of the phone's PIN slides it back; an app's bubble unlocks to open that app.
-            resets++
-            advance(900)
-            compose.onNodeWithContentDescription("Messages, 3 new").performClick()
-            advance(600)
-            assertEquals("com.example.messages", unlocked)
-        } finally {
-            NotificationCounts.clear()
-        }
     }
 
     @Test

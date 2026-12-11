@@ -52,7 +52,7 @@ liquid-chrome board.
 |---|
 | ![](docs/settings-buddy.jpg) |
 
-**New in 0.8: the world tour, a lock screen, a keyboard that wears it, more controls**
+**New in 0.8: the world tour, your world behind the real lock screen, a keyboard that wears it, more controls**
 
 | Twelve new worlds: food, planes, cars, animals, planets, stars, pyramids, geography, tech, nature, reef, dinosaurs |
 |---|
@@ -62,9 +62,13 @@ liquid-chrome board.
 |---|
 | ![](docs/world-tour-swipes.jpg) |
 
-| Aether lock screen (Stargazer) | Swiping up: the padlock opens | Chrome Keys in Reef: the buddy on G | Napping on the space bar |
-|---|---|---|---|
-| ![](docs/lock-screen.jpg) | ![](docs/lock-screen-swipe.jpg) | ![](docs/chrome-keys-reef.jpg) | ![](docs/chrome-keys-nap.jpg) |
+| Behind the phone's real lock: Stargazer at 2 a.m., Snack Bar on the charger, the cheer as you unlock |
+|---|
+| ![](docs/lock-wallpaper.jpg) |
+
+| Chrome Keys in Reef: the buddy on G | Napping on the space bar |
+|---|---|
+| ![](docs/chrome-keys-reef.jpg) | ![](docs/chrome-keys-nap.jpg) |
 
 | A password field: no preview, buddy asleep | Control center: 20 tiles, three volumes |
 |---|---|
@@ -153,7 +157,7 @@ full color.
 
 ## What's in it
 
-### New in 0.8: a world tour, a lock screen, a keyboard that wears your world, effects over every app
+### New in 0.8: a world tour, your world behind the lock screen, a keyboard that wears it, effects over every app
 
 **Twelve new worlds**, each with its own sky and ground, screen overlay, tap effect,
 finger trail, page turn, font, haptics, notification cards and buddy:
@@ -195,25 +199,24 @@ landed, never what's on screen or what you type, and it draws nothing on the loc
 in password fields or on the keyboard. On Android 13 and later, allow restricted settings
 first (see [Build and install](#build-and-install)).
 
-**Aether lock screen.** Switch on settings → Aether OS → **Aether lock screen** (it comes
-up through the same accessibility switch as the effects). Each time the screen goes off,
-Aether's lock screen goes up over the phone's own lock. It shows:
-- your world's sky, overlays and weather, and the clock in your font and style;
-- the next alarm and the battery, with your buddy on a little ledge (asleep late at night,
-  awake and hopping when you tap it);
-- which apps have something new, as icons with counts, never what the notifications say;
-- the song playing, with play, pause, next and previous.
+**Your world behind the real lock screen.** Aether doesn't put a pretend lock over your
+phone's. It paints behind the real one. Settings → Aether OS → **Lock screen** → **Put it on
+the lock screen** opens Aether sky, the live wallpaper: tap Set wallpaper and pick Lock
+screen (or Home and lock screen). Behind the phone's own clock, PIN, fingerprint and
+notifications you then get:
+- your world's sky and ground, the weather you chose, and your overlays falling (glitter,
+  snow, meteors and the rest). Over the home screen the overlays stay Aether's own, so they
+  never double up or land on another launcher;
+- your buddy, keeping to the middle clear of the corner shortcuts and minding the phone:
+  napping from midnight to six, sitting by its charger while the phone charges, hopping
+  when a new notification lands, and cheering with two jumps the moment you unlock;
+- with the "your wallpaper" theme, the sky for the time of day, since here Aether is the
+  wallpaper.
 
-Hold the torch or the camera in the bottom corners to use them; a tap only tells you to
-hold, so a pocket can't set them off. Over the lock the camera is the phone's locked camera,
-which can't see your photos. Swipe up to unlock: the padlock opens and your trail follows
-your finger. Aether never skips the phone's lock. The swipe asks Android for the PIN,
-pattern or fingerprint, and backing out of that slides Aether's lock screen back down. Back
-does nothing on it. Tap an app's bubble to unlock straight into that app. Unlocking any
-other way (the fingerprint sensor, your face) closes it too, and it stays out of the way
-during calls. The phone's own lock screen can show Aether's sky as well: the **Live
-wallpaper on the lock screen** button sets the live wallpaper, and Android asks whether
-it's for home, the lock screen or both.
+Aether also hands your world's colours to the phone, so a lock-screen clock and system
+colours that follow the wallpaper pick them up. They change only while the lock screen is
+up, so a new theme never restyles the phone in the middle of an app. Settings shows a ✓ once
+Aether sky is on your lock screen.
 
 **Weather you choose.** Rain, snow and storms only show when **Weather on screen** is on
 (settings → Weather), and you pick where they come from:
@@ -516,8 +519,9 @@ minutes at most. Type a city instead if you don't want to share location.
 
 **Live wallpaper and widgets.**
 - **Aether sky** is a live wallpaper: your theme's animated sky, the weather and your buddy
-  strolling along the bottom (tap it and it jumps), so it carries on behind apps and on
-  the lock screen. Settings → Widgets and wallpaper → Set Aether sky as wallpaper.
+  strolling along the bottom (tap it and it jumps), so it carries on behind apps and
+  behind the phone's own lock screen (see above). Settings → Widgets and wallpaper → Set
+  Aether sky as wallpaper.
 - **Other apps' widgets** on your first page, between the clock and the apps. Add a widget
   shows every widget on the phone grouped by app, with Android's own permission and
   setup steps. Reorder or remove them in Settings.
@@ -894,6 +898,7 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | `system/Synth.kt`, `system/Sounds.kt`, `system/Beat.kt` | Sounds, voices, beat detection |
 | `system/Weather.kt`, `data/WeatherData.kt`, `ui/fx/WeatherSkin.kt` | Real weather |
 | `system/AetherWallpaper.kt`, `system/AetherWidgets.kt` | Live wallpaper and Aether's widgets |
+| `system/WallpaperBuddy.kt` | What the wallpaper's buddy does behind the lock screen: naps, charges, hops, cheers |
 | `system/WidgetHost.kt`, `ui/home/Widgets.kt` | Hosting other apps' widgets |
 | `data/LookGuide.kt` | The look guide |
 | `data/Social.kt`, `system/Share.kt`, `ui/overlay/SocialUi.kt` | Codes, QR cards, imports, visits and gifts |
@@ -909,7 +914,6 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | `ui/fx/SeasonSkies.kt`, `ui/fx/SeasonOverlays.kt`, `ui/fx/SeasonArt.kt` | The eight seasonal worlds' skies, grounds, overlays and shapes |
 | `ui/fx/TourSkies.kt`, `ui/fx/TourOverlays.kt`, `ui/fx/TourArt.kt` | The twelve world-tour worlds' skies, grounds, overlays and shapes |
 | `system/AppFxOverlay.kt` | Touch effects drawn over other apps |
-| `ui/lock/LockScreen.kt`, `LockActivity.kt` | Aether's lock screen and the screen that shows it over the phone's lock |
 | `ui/theme/FontCatalog.kt`, `data/GoogleFonts.kt`, `system/FontFiles.kt` | Bundled fonts, the Google Fonts index, downloads and imported fonts |
 | `ui/overlay/FontLibrary.kt` | The font library |
 | `ui/os/StatusBar.kt` | Aether's status bar, its icons and the pill in the middle |
@@ -917,7 +921,7 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | `ui/os/AppSwitcher.kt` | The recent apps carousel |
 | `ui/os/SystemHub.kt` | Aether OS, the system actions disclosure and the boot animation |
 | `system/OsControls.kt` | Reading and changing phone state: network, sound, torch, brightness, panels, app usage |
-| `system/AetherAccess.kt` | The accessibility service behind lock, screenshot, the power menu, recents, effects over apps and bringing up the lock screen |
+| `system/AetherAccess.kt` | The accessibility service behind lock, screenshot, the power menu, recents, and effects over apps |
 | `ui/buddy/Alive.kt` | Faces, signs, fidgets and poses that make buddies feel alive |
 | `ui/buddy/Orders.kt` | Buddy commands, tricks and the command ring |
 | `system/CrashLog.kt`, `ui/os/CrashNotice.kt` | Keeping the last crash and the card that shows it |
@@ -953,11 +957,10 @@ lambdas, so animating never recomposes the UI.
   option's name, colors, vibes, a few commands), not any sentence. A real language model
   would need a server or a large on-device model.
 - Weather needs the internet (Open-Meteo); everything else works offline.
-- **Aether OS is a home screen, not a new Android.** Aether's lock screen sits over the
-  phone's lock rather than replacing it, so the phone's PIN or fingerprint prompt still
-  looks like the phone's, and for a moment after the screen comes on you may see the
-  phone's lock before Aether's. It can't replace the phone's own shade outside home, or
-  what other apps look like. Its status bar shows
+- **Aether OS is a home screen, not a new Android.** The lock screen stays the phone's
+  own: Aether paints your world behind it as the live wallpaper, but the clock, the PIN or
+  fingerprint prompt and the notifications there are the phone's. It can't replace the
+  phone's own shade outside home, or what other apps look like. Its status bar shows
   on home only; inside other apps you see the phone's own. Effects over other apps react
   to taps, long presses and scrolls that apps report to accessibility; a game drawing its
   own screen may report none, so taps there get no effect.

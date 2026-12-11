@@ -107,6 +107,7 @@ import com.aether.launcher.data.surprise
 import com.aether.launcher.ui.buddy.BuddyPortrait
 import com.aether.launcher.system.AetherAccessService
 import com.aether.launcher.system.NotificationCounts
+import com.aether.launcher.system.SystemActions
 import com.aether.launcher.ui.components.Glyph
 import com.aether.launcher.ui.components.GlyphType
 import com.aether.launcher.ui.components.Pressable
@@ -816,30 +817,22 @@ fun SettingsSheet(
                 }
                 Spacer(Modifier.height(14.dp))
             }
-            Toggle(
-                "Aether lock screen",
-                "Your world, clock, buddy, song and which apps have something new, over the phone's own lock. Swipe up to reach your PIN or fingerprint: Aether never skips it. Hold the torch or camera in the corners to use them",
-                settings.lockScreen,
-                accent,
-            ) { onChange(settings.copy(lockScreen = it)) }
-            if (settings.lockScreen) {
-                Spacer(Modifier.height(4.dp))
-                if (AetherAccessService.enabled(context)) {
-                    BasicText("Aether's accessibility switch is on ✓. It shows the next time the screen goes off", style = HintStyle.themed.copy(color = accent))
-                } else {
-                    SmallButton("Turn on Aether in Accessibility", accent) { openSystem(context, android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS) }
-                    Spacer(Modifier.height(6.dp))
-                    BasicText(
-                        "The lock screen comes up through Aether system actions and effects, under Downloaded apps. If its switch is greyed out, open Aether's App info, tap ⋮ and choose Allow restricted settings first.",
-                        style = HintStyle.themed,
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                BasicText("The phone's own lock screen can show Aether's sky too: set the live wallpaper for the lock screen (or both) when Android asks.", style = HintStyle.themed)
+            BasicText("Lock screen", style = BodyStyle.themed)
+            Spacer(Modifier.height(2.dp))
+            BasicText(
+                "Your phone's own lock, with your world behind it: the sky, the weather, your overlays, and your buddy napping at night, charging with the phone, hopping for a new notification and cheering when you unlock. The clock, PIN, fingerprint and notifications stay the phone's own.",
+                style = HintStyle.themed,
+            )
+            Spacer(Modifier.height(8.dp))
+            val onLock = remember { SystemActions.wallpaperOnLock(context) }
+            if (onLock) {
+                BasicText("Aether sky is on your lock screen ✓", style = HintStyle.themed.copy(color = accent))
                 Spacer(Modifier.height(6.dp))
-                SmallButton("Live wallpaper on the lock screen", accent) { com.aether.launcher.system.SystemActions.setLiveWallpaper(context) }
-                Spacer(Modifier.height(14.dp))
             }
+            SmallButton(if (onLock) "Set it again" else "Put it on the lock screen", accent, onLiveWallpaper)
+            Spacer(Modifier.height(6.dp))
+            BasicText("In the preview, tap Set wallpaper and pick Lock screen, or Home and lock screen.", style = HintStyle.themed)
+            Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     BasicText("Chrome Keys keyboard", style = BodyStyle.themed)
