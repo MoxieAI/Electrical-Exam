@@ -103,6 +103,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.hypot
 import kotlin.math.sin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -500,6 +501,12 @@ private class Press(val id: PointerId, var cell: Cell, val downAt: Offset) {
     }
 }
 
+/**
+ * How far (in key widths) a finger must slide from where it landed before it's a glide and not
+ * a tap: far enough that a hurried tap that drags a little still types its key.
+ */
+private const val GLIDE_START = 0.9f
+
 /** Turns touches on the keys into typing, effects and buddy hops. */
 @Stable
 private class KeyHandler(val visuals: KeyVisuals, val stage: KeyStage, val fx: TouchFxState) {
@@ -633,7 +640,7 @@ private class KeyHandler(val visuals: KeyVisuals, val stage: KeyStage, val fx: T
                     follow(p)
                     return
                 }
-                if (canGlide(press) && (p - press.downAt).getDistance() > b.keyWidth * 0.55f) {
+                if (canGlide(press) && (p - press.downAt).getDistance() > b.keyWidth * GLIDE_START) {
                     press.gliding = true
                     press.job?.cancel()
                     visuals.release(press.cell.index, t())
@@ -705,10 +712,26 @@ private class KeyHandler(val visuals: KeyVisuals, val stage: KeyStage, val fx: T
         val g = typing.glider ?: return
         val b = board ?: return
         g.mine = typing.speller?.learned ?: emptyList()
-        val words = g.decode(press.xs.copyOf(press.n), press.ys.copyOf(press.n), b.centers)
-        if (words.isEmpty()) return
+        val xs = press.xs.copyOf(press.n)
+        val ys = press.ys.copyOf(press.n)
+        val words = g.decode(xs, ys, b.centers)
+        if (words.isEmpty()) {
+            // A tap that slid a little is still a tap: the key it lifted on, so no key is lost.
+            if (pathLength(xs, ys) < b.keyWidth * 1.6f) {
+                val lifted = b.at(Offset(xs.last(), ys.last()))
+                typing.type((if (lifted.def.kind == Kind.CHAR) lifted else press.cell).def.label)
+            }
+            return
+        }
         typing.glide(words)
         if (buddyOn()) stage.happyUntil = t() + 0.8f
+    }
+
+    /** How far a finger went along its path. */
+    private fun pathLength(xs: FloatArray, ys: FloatArray): Float {
+        var total = 0f
+        for (i in 1 until xs.size) total += hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1])
+        return total
     }
 
     /** The buddy bounds after a gliding finger. */

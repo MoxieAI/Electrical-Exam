@@ -52,6 +52,16 @@ liquid-chrome board.
 |---|
 | ![](docs/settings-buddy.jpg) |
 
+**New in 0.9: Chrome Keys grows up: spell check, glide typing, a page to make it yours, trails over apps**
+
+| Typing "teh": the fix waits in the middle | Gliding "hello" with your trail | The Chrome Keys page: Pill keys, Candy colors, Script letters |
+|---|---|---|
+| ![](docs/chrome-keys-strip.jpg) | ![](docs/chrome-keys-glide.jpg) | ![](docs/chrome-keys-studio.jpg) |
+
+| Scrolling in another app: your trail follows the swipe |
+|---|
+| ![](docs/trail-over-apps.jpg) |
+
 **New in 0.8: the world tour, your world behind the real lock screen, a keyboard that wears it, more controls**
 
 | Twelve new worlds: food, planes, cars, animals, planets, stars, pyramids, geography, tech, nature, reef, dinosaurs |
@@ -156,6 +166,73 @@ Honk (the Molten clock) without their color layers; phones on Android 13+ show t
 full color.
 
 ## What's in it
+
+### New in 0.9: a real keyboard, made yours, and trails that follow you into apps
+
+**Spell check and fixes.** Chrome Keys now knows 60,000 English words and how often each is
+used. The word you're typing is underlined, and the strip above the keys offers three
+words: your spelling on one side, the best guess in the middle, another option on the
+other. A space types the middle word only when it's a clear fix: "teh", "recieve",
+"definately", "thnks", "dont" and "im" get fixed (to "the", "receive", "definitely",
+"thanks", "don't" and "I'm"), and "alot" becomes "a lot". Typos are judged by where the
+keys are, so a slip to the next key costs little and a missing double letter almost
+nothing. Real words, names you've used, slang and texting (lol, idk, omw, ur, gonna,
+y'all) are left alone, and so is anything in capitals or with digits.
+
+Change your mind right after a fix and backspace: your spelling comes back and Chrome
+Keys remembers it. Pick your own spelling from the strip and it's learned too. Learned
+words stay on the phone, and you can see and forget them on the Chrome Keys page.
+Swear words are never suggested or swapped in (you can turn that off), and if you type
+one yourself it's left alone. In password fields and incognito tabs nothing is learned.
+
+Also: a capital at the start of each sentence (only where the app asks for it), two
+spaces make a period, a picked word gets its space and punctuation slides in before
+it ("word ." becomes "word."), and backspacing into a word brings its suggestions back.
+
+**Glide typing.** Slide from letter to letter without lifting. The trail you draw is
+your swipe trail (or one you pick just for the keyboard), and it stays for the whole
+word so you see the shape you drew. Double letters and apostrophes come back on their
+own ("dont" glides to "don't"), your own words glide too, the next word gets its space,
+and the strip offers the other words it could have been. Backspace right after takes the
+whole glided word.
+
+**Quicker keys.** Each key press used to ask the app a question (where's the cursor,
+does it want a capital) and wait for the answer, which is slow when the app is busy.
+Chrome Keys now keeps its own copy of the text before the cursor and asks nothing per key.
+A key types on release, a second finger types the first key at once (rollover), and
+the keys are drawn in one pass instead of one view per key.
+
+**Make it yours.** Settings → Aether OS → Chrome Keys → **Make it yours**, or the gear on
+the keyboard's strip, opens the Chrome Keys page: the keyboard itself sits at the bottom
+with a field to try it in, so every change shows and types right away. You can change:
+- **Look**: key shape (like your icons, round, soft, square, pill, bubble, outline, or no
+  caps), key colors (match your world, clear glass, midnight, paper, neon, candy, ocean,
+  forest, sunset, gold, black and white), what's behind the keys (your world moving or
+  still, an accent glow, dark, black), key height, and the font on the keys.
+- **Typing**: suggestions, fixes, capitals, two-space period, clean suggestions, learning.
+- **Glide**: on or off, and its trail.
+- **Feel**: number row, key bubble, key effects, vibration, sound, and the buddy.
+
+**Fonts in other apps: letter styles.** No app can change the font other apps draw
+their text in. Android only allows that through the phone's own font setting. So Chrome Keys does
+what works everywhere: it types special Unicode letters that look styled wherever they
+go, in texts, posts, bios and names. Tap **Aa** on the keyboard (or pick on the Chrome
+Keys page): 𝐁𝐨𝐥𝐝, 𝐼𝑡𝑎𝑙𝑖𝑐, 𝑩𝒐𝒍𝒅 𝒊𝒕𝒂𝒍𝒊𝒄, 𝗦𝗮𝗻𝘀 𝗯𝗼𝗹𝗱, 𝓢𝓬𝓻𝓲𝓹𝓽, 𝕲𝖔𝖙𝖍𝖎𝖈, 𝕆𝕦𝕥𝕝𝕚𝕟𝕖, 𝚃𝚢𝚙𝚎𝚠𝚛𝚒𝚝𝚎𝚛, Ⓑⓤⓑⓑⓛⓔⓢ,
+🆂🆀🆄🅰🆁🅴🆂, Sᴍᴀʟʟ ᴄᴀᴘꜱ, Ｗｉｄｅ, S̶t̶r̶i̶k̶e̶t̶h̶r̶o̶u̶g̶h̶ and U̲n̲d̲e̲r̲l̲i̲n̲e̲. Fixes still work: you type plain, the fixed
+word goes in styled. These are real characters, so search may not find them, a few old
+phones show boxes, and screen readers read them letter by letter. Password fields
+always get plain letters.
+
+**Trails over other apps that look like a swipe.** Before, a scroll in another app
+dropped a short, thin sprinkle of your tap effect through the middle of the list (the
+green "0" streak). Now your swipe trail is drawn as one continuous stroke where your thumb
+would be, running the way you swiped, as far as the page moved and for as long as it keeps
+moving, with a slight thumb arc and a soft shadow so it shows on white pages. If your
+trail is set to "match taps", it uses the line that goes with your tap effect (Circuit
+taps get a circuit trace, Embers get fire, Hearts a heart string, and so on). **Swipe
+trail when you scroll** turns it off on its own, and turning your swipe trail off turns
+it off everywhere. Android never tells one app where a finger is in another, so the
+trail follows the scroll, not your exact fingertip.
 
 ### New in 0.8: a world tour, your world behind the lock screen, a keyboard that wears it, effects over every app
 
@@ -837,6 +914,19 @@ share codes (every icon effect, pack, dock and buddy round-trips; old-format cod
 typo detection), keyword matching, the keyboard (typing and delete) and the focus
 puddle (a melted app won't open with a tap).
 
+New in 0.9: the speller fixes a list of common typos and leaves real words, slang,
+texting, names, capitals and codes alone; typo costs follow the keyboard; suggestions offer
+fixes and endings; learned words win; swear words are never offered but never changed;
+and every word answers in well under a key press. Glide tests draw clean and wobbly,
+corner-cutting swipes for 63 words and check the word comes back, plus doubles,
+apostrophes, your own words and speed. Typing tests run a practice field: underlining,
+fix and undo, apostrophes and "I", sentence capitals, two-space periods, picks and
+punctuation, glided words and their spacing, backspacing into words, the app's own cursor
+reports, taps elsewhere, letter styles with fixes, private fields, Enter and emoji. UI
+tests type on Chrome Keys and take a fix from the strip, glide "hello" with the keys'
+own trail, set Pill keys, Candy colors and Script letters on the Chrome Keys page, and
+draw the over-app trail along a scroll.
+
 New in 0.7: a soak test draws every sky, overlay, card skin, icon effect, weather and
 buddy at sizes a phone can hand over for one frame (nothing at all, a sliver, one pixel, a
 full screen) and at times from the first frame to a day in, with native graphics so
@@ -913,7 +1003,7 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | `ui/overlay/WorldCards.kt` | The world picker cards in settings |
 | `ui/fx/SeasonSkies.kt`, `ui/fx/SeasonOverlays.kt`, `ui/fx/SeasonArt.kt` | The eight seasonal worlds' skies, grounds, overlays and shapes |
 | `ui/fx/TourSkies.kt`, `ui/fx/TourOverlays.kt`, `ui/fx/TourArt.kt` | The twelve world-tour worlds' skies, grounds, overlays and shapes |
-| `system/AppFxOverlay.kt` | Touch effects drawn over other apps |
+| `system/AppFxOverlay.kt`, `system/ScrollStroke.kt` | Touch effects and scroll trails drawn over other apps |
 | `ui/theme/FontCatalog.kt`, `data/GoogleFonts.kt`, `system/FontFiles.kt` | Bundled fonts, the Google Fonts index, downloads and imported fonts |
 | `ui/overlay/FontLibrary.kt` | The font library |
 | `ui/os/StatusBar.kt` | Aether's status bar, its icons and the pill in the middle |
@@ -929,7 +1019,11 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | `ui/theme/Window.kt` | The window's size in dp, for sheets that fit any screen |
 | `system/PhoneEvents.kt` | Charger, battery, unlock, airplane, headphones, shake |
 | `system/NowPlaying.kt` | The song playing and its album color |
-| `ui/keyboard/ChromeKeyboard.kt`, `system/ChromeKeysService.kt` | Chrome Keys: the world behind the keys and the buddy on them |
+| `ui/keyboard/ChromeKeyboard.kt`, `ui/keyboard/KeyBoard.kt`, `ui/keyboard/KeyStrip.kt` | Chrome Keys: the keys, touch handling, the strip, the world behind and the buddy on them |
+| `ui/keyboard/Typing.kt`, `system/ChromeKeysService.kt` | Composing words, fixes and undo, spacing, capitals, and the bridge to the app's field |
+| `ui/keyboard/Lexicon.kt`, `ui/keyboard/Speller.kt`, `system/Dictionary.kt`, `assets/words/` | The word list, suggestions, fixes and learned words |
+| `ui/keyboard/Glide.kt` | Glide typing: turning a swipe path into words |
+| `ui/keyboard/LetterStyle.kt`, `data/KeyboardSettings.kt`, `ui/overlay/KeyboardStudioPage.kt` | Letter styles, keyboard settings and the Chrome Keys page |
 | `ui/nightstand/Nightstand.kt`, `system/NightstandDream.kt` | Nightstand |
 | `ui/fx/TouchFx.kt` | Particle system: tap styles, click packs, finger-trail ribbons, whole-screen moments |
 | `ui/fx/DynamicBackground.kt` | Animated sky |
@@ -967,6 +1061,14 @@ lambdas, so animating never recomposes the UI.
 - **Chrome Keys is the keyboard; other keyboards stay themselves.** Aether can't restyle
   another app's keyboard. Pick Chrome Keys as your keyboard (Settings → System →
   Keyboard) to type with the world and the buddy.
+- **Chrome Keys is English only for now**, with no voice typing, clipboard history or
+  emoji panel yet (the phone's emoji keyboard is a tap on the globe away). Its word list
+  is built from wordfreq and SCOWL (see `app/src/main/assets/words/NOTICE.md`).
+- **No app can change other apps' fonts.** Only the phone's own font setting can. Letter
+  styles (above) are the way around it.
+- **Over other apps, trails follow scrolls, not fingers.** Android keeps finger positions
+  in an app to that app. An accessibility service could take every touch for itself, but
+  then apps would stop getting them, so Aether doesn't.
 - **Battery saver, NFC, hotspot and cast** open the phone's pages: Android doesn't let an
   app flip them. The hotspot page has no official name, so a few phones open the
   network settings instead.

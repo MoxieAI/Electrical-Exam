@@ -3,7 +3,26 @@
 These ideas build on your *Chrome Launcher* idea book; I left out what it already covers.
 Each one is rated by how hard it is to build on top of this code.
 
-## Status: what's built (version 0.8)
+## Status: what's built (version 0.9)
+
+New in 0.9, a keyboard you'd actually type on:
+- **Done:**
+  - Spell check from a 60,000-word list with word frequencies: an underlined word, a
+    three-word strip, fixes only for clear typos (scored by where the keys are), undo on
+    backspace, learned words, clean suggestions, sentence capitals and two-space periods.
+  - Glide typing with the user's own trail drawn over the keys for the whole word.
+  - No question to the app per key: Chrome Keys mirrors the text before the cursor.
+  - The Chrome Keys page: shape, colors, backdrop, height, font, letter styles, typing,
+    glide trail and feel, with a live keyboard and a field to try it in.
+  - Letter styles (bold, script, gothic, bubbles and more) as the honest answer to "fonts
+    in other apps".
+  - Over-app trails drawn as one swipe-like stroke that follows the scroll, in the user's
+    trail, with a shadow for white pages and a switch of its own.
+- **Next, if wanted:**
+  - An emoji panel and a clipboard strip on the keyboard.
+  - More languages (each needs its own word list).
+  - Next-word suggestions from word pairs.
+  - Voice typing through the phone's speech service.
 
 New in 0.8, a world tour that reaches past home:
 - **Done:**
