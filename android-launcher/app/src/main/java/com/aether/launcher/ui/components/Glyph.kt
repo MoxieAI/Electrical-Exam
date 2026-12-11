@@ -19,7 +19,7 @@ import kotlin.math.sin
 enum class GlyphType {
     OPEN, STAR, STAR_OUTLINE, DOCK, UNDOCK, INFO, TRASH, SEARCH, GEAR, CLOSE, CHEVRON_UP, BOLT, SPARKLE, PAGES, SWIPE, SWIPE_OFF, BELL, LAYOUT, DROP,
     BACK, PLUS, WIFI, BLUETOOTH, TORCH, MOON, PLANE, VOLUME, MUTE, VIBRATE, SUN, LOCK, POWER, SCREENSHOT, RECENTS, HOME, LOCATION,
-    ROTATE, PLAY, PAUSE, NEXT, PREV, SIGNAL, DATA, FONT, SHIELD, GRID,
+    ROTATE, PLAY, PAUSE, NEXT, PREV, SIGNAL, DATA, FONT, SHIELD, GRID, TIMER, BATTERY, NFC, HOTSPOT, CAST, ALARM, CAMERA, STORAGE,
 }
 
 /** Small line icons drawn in code, so the app needs no icon library. */
@@ -301,6 +301,72 @@ fun DrawScope.drawGlyph(type: GlyphType, color: Color) {
             color,
             style = stroke,
         )
+        GlyphType.TIMER -> {
+            // A phone with a clock on its face: how long the screen stays on.
+            drawRoundRect(color, topLeft = p(0.26f, 0.10f), size = Size(0.48f * s, 0.80f * s), cornerRadius = CornerRadius(0.08f * s), style = stroke)
+            drawCircle(color, radius = 0.15f * s, center = p(0.5f, 0.48f), style = Stroke(sw * 0.8f))
+            line(0.5f, 0.48f, 0.5f, 0.39f, sw * 0.8f)
+            line(0.5f, 0.48f, 0.57f, 0.52f, sw * 0.8f)
+        }
+        GlyphType.BATTERY -> {
+            drawRoundRect(color, topLeft = p(0.30f, 0.18f), size = Size(0.40f * s, 0.70f * s), cornerRadius = CornerRadius(0.07f * s), style = stroke)
+            line(0.42f, 0.10f, 0.58f, 0.10f, sw * 1.3f)
+            // A leaf inside, for saving.
+            drawPath(
+                Path().apply {
+                    moveTo(0.40f * s, 0.74f * s)
+                    cubicTo(0.38f * s, 0.46f * s, 0.52f * s, 0.36f * s, 0.62f * s, 0.34f * s)
+                    cubicTo(0.64f * s, 0.56f * s, 0.54f * s, 0.70f * s, 0.40f * s, 0.74f * s)
+                    close()
+                },
+                color,
+            )
+        }
+        GlyphType.NFC -> {
+            // A card tapping, with the touch waves.
+            drawRoundRect(color, topLeft = p(0.10f, 0.30f), size = Size(0.40f * s, 0.52f * s), cornerRadius = CornerRadius(0.06f * s), style = stroke)
+            for (i in 0..2) {
+                val r = (0.12f + i * 0.11f) * s
+                drawArc(color, -55f, 110f, false, topLeft = Offset(0.52f * s - r, 0.42f * s - r), size = Size(r * 2, r * 2), style = stroke)
+            }
+        }
+        GlyphType.HOTSPOT -> {
+            drawCircle(color, radius = 0.07f * s, center = p(0.5f, 0.5f))
+            for (side in listOf(-1f, 1f)) for (i in 0..1) {
+                val r = (0.18f + i * 0.15f) * s
+                drawArc(color, if (side > 0) -45f else 135f, 90f, false, topLeft = Offset(0.5f * s - r, 0.5f * s - r), size = Size(r * 2, r * 2), style = stroke)
+            }
+            line(0.5f, 0.58f, 0.5f, 0.88f)
+        }
+        GlyphType.CAST -> {
+            drawPath(poly(0.12f, 0.36f, 0.12f, 0.18f, 0.88f, 0.18f, 0.88f, 0.80f, 0.56f, 0.80f), color, style = stroke)
+            drawCircle(color, radius = 0.05f * s, center = p(0.16f, 0.80f))
+            for (i in 0..1) {
+                val r = (0.18f + i * 0.16f) * s
+                drawArc(color, 270f, 90f, false, topLeft = Offset(0.12f * s - r, 0.84f * s - r), size = Size(r * 2, r * 2), style = stroke)
+            }
+        }
+        GlyphType.ALARM -> {
+            drawCircle(color, radius = 0.30f * s, center = p(0.5f, 0.55f), style = stroke)
+            line(0.5f, 0.55f, 0.5f, 0.38f)
+            line(0.5f, 0.55f, 0.62f, 0.62f)
+            drawArc(color, 200f, 60f, false, topLeft = p(0.06f, 0.08f), size = Size(0.36f * s, 0.36f * s), style = stroke)
+            drawArc(color, 280f, 60f, false, topLeft = p(0.58f, 0.08f), size = Size(0.36f * s, 0.36f * s), style = stroke)
+            line(0.30f, 0.80f, 0.22f, 0.90f)
+            line(0.70f, 0.80f, 0.78f, 0.90f)
+        }
+        GlyphType.CAMERA -> {
+            drawRoundRect(color, topLeft = p(0.10f, 0.30f), size = Size(0.80f * s, 0.54f * s), cornerRadius = CornerRadius(0.08f * s), style = stroke)
+            drawPath(poly(0.34f, 0.30f, 0.40f, 0.18f, 0.60f, 0.18f, 0.66f, 0.30f), color, style = stroke)
+            drawCircle(color, radius = 0.14f * s, center = p(0.5f, 0.57f), style = stroke)
+            drawCircle(color, radius = 0.035f * s, center = p(0.78f, 0.40f))
+        }
+        GlyphType.STORAGE -> for (i in 0..2) {
+            // A stack of drives, the top one with a light.
+            val y = 0.16f + i * 0.24f
+            drawRoundRect(color, topLeft = p(0.14f, y), size = Size(0.72f * s, 0.18f * s), cornerRadius = CornerRadius(0.05f * s), style = stroke)
+            drawCircle(color, radius = 0.03f * s, center = p(0.74f, y + 0.09f))
+        }
         GlyphType.GRID -> for (i in 0..1) for (j in 0..1) {
             drawRoundRect(color, topLeft = p(0.16f + i * 0.38f, 0.16f + j * 0.38f), size = Size(0.30f * s, 0.30f * s), cornerRadius = CornerRadius(0.06f * s), style = stroke)
         }

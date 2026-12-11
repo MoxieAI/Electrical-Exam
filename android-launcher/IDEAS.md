@@ -3,7 +3,31 @@
 These ideas build on your *Chrome Launcher* idea book; I left out what it already covers.
 Each one is rated by how hard it is to build on top of this code.
 
-## Status: what's built (version 0.7)
+## Status: what's built (version 0.8)
+
+New in 0.8, a world tour that reaches past home:
+- **Done:**
+  - Twelve new worlds (Snack Bar, Jet Set, Night Drive, Safari, Planetary, Stargazer,
+    Pyramids, Explorer, Circuit, Nature, Reef, Dino Valley), each with its own sky and
+    ground, overlay, tap effect, trail, page turn, fonts, haptics, card skin and one of
+    the ten World Tour buddies.
+  - Chrome Keys shows the world behind see-through keys. The buddy hops from key to key,
+    chomps deleted letters, spins on Enter and naps on the space bar. Password fields
+    stay plain.
+  - Touch effects over other apps through the accessibility service: a see-through layer
+    that never takes a touch, reads no text, and stays off the lock screen, password
+    fields and the keyboard.
+  - Weather is a choice: real, picked by you, or from notifications. Notification drips
+    no longer bring rain on their own.
+  - Over your own wallpaper you choose the particles, or none. The floating dots have
+    their own switch.
+  - Control center: screen timeout, battery saver, NFC, hotspot, cast, next alarm, camera
+    and free storage tiles; the volume slider switches between media, ring and alarm.
+- **Next, if wanted:**
+  - Long-press a tile for the phone's full page.
+  - A buddy that wanders onto other apps (it would need "display over other apps").
+  - The keyboard's buddy reacting to emoji.
+  - A "focus" world that dims everything but one app.
 
 0.7.1: Android Lint at 0 errors (API-level guards, window-based sizes), a touch the system
 cancels no longer acts on the buddy, and a release check that the APK is signed with the key

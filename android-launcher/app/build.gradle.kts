@@ -16,8 +16,8 @@ android {
         applicationId = "com.aether.launcher"
         minSdk = 26
         targetSdk = 37
-        versionCode = 8
-        versionName = "0.7.1"
+        versionCode = 9
+        versionName = "0.8.0"
     }
 
     buildTypes {

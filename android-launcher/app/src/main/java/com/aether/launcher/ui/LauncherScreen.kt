@@ -42,6 +42,7 @@ import com.aether.launcher.ui.os.OsButton
 import com.aether.launcher.ui.os.OsTile
 import com.aether.launcher.ui.os.SystemHub
 import com.aether.launcher.ui.os.osStatusBarPadding
+import com.aether.launcher.ui.os.timeoutText
 import com.aether.launcher.ui.os.systemStatusBarHeight
 import kotlinx.coroutines.withContext
 import com.aether.launcher.ui.home.HostedWidgets
@@ -417,6 +418,22 @@ fun LauncherScreen(vm: LauncherModel) {
             OsTile.SCREENSHOT -> systemAction(SystemAction.SCREENSHOT)
             OsTile.LOCK -> systemAction(SystemAction.LOCK)
             OsTile.POWER -> systemAction(SystemAction.POWER)
+            OsTile.TIMEOUT -> {
+                val next = OsControls.nextTimeout(s.screenTimeout)
+                if (OsControls.setScreenTimeout(context, next)) {
+                    toast("Screen stays on for ${timeoutText(next)}")
+                } else {
+                    toast("Allow \"Modify system settings\" for Aether, then tap again")
+                    OsControls.openWriteSettings(context)
+                }
+            }
+            OsTile.SAVER -> OsControls.openPanel(context, OsControls.Panel.SAVER)
+            OsTile.NFC -> if (s.nfc == null) toast("This phone has no NFC") else OsControls.openPanel(context, OsControls.Panel.NFC)
+            OsTile.HOTSPOT -> OsControls.openPanel(context, OsControls.Panel.HOTSPOT)
+            OsTile.CAST -> OsControls.openPanel(context, OsControls.Panel.CAST)
+            OsTile.ALARM -> if (!OsControls.openAlarms(context)) toast("No clock app answered")
+            OsTile.CAMERA -> if (OsControls.openCamera(context)) controlOpen = false else toast("No camera app answered")
+            OsTile.STORAGE -> OsControls.openPanel(context, OsControls.Panel.STORAGE)
         }
         deviceStatus.refresh()
     }
@@ -1223,8 +1240,8 @@ fun LauncherScreen(vm: LauncherModel) {
                     OsControls.setAutoBrightness(context, !deviceStatus.value.autoBrightness)
                     deviceStatus.refresh()
                 },
-                onVolume = {
-                    OsControls.setMediaVolume(context, it)
+                onVolume = { stream, level ->
+                    OsControls.setVolume(context, stream, level)
                     deviceStatus.refresh()
                 },
                 onMedia = {

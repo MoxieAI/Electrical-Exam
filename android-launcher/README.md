@@ -52,6 +52,20 @@ liquid-chrome board.
 |---|
 | ![](docs/settings-buddy.jpg) |
 
+**New in 0.8: the world tour, a keyboard that wears it, more controls**
+
+| Twelve new worlds: food, planes, cars, animals, planets, stars, pyramids, geography, tech, nature, reef, dinosaurs |
+|---|
+| ![](docs/world-tour.jpg) |
+
+| Their trails and page turns, mid-swipe |
+|---|
+| ![](docs/world-tour-swipes.jpg) |
+
+| Chrome Keys in Reef: the buddy on G | Napping on the space bar | A password field: no preview, buddy asleep | Control center: 20 tiles, three volumes |
+|---|---|---|---|
+| ![](docs/chrome-keys-reef.jpg) | ![](docs/chrome-keys-nap.jpg) | ![](docs/chrome-keys-password.jpg) | ![](docs/os-control-center.jpg) |
+
 **New in 0.7: buddy commands, and the pull-down from before**
 
 | Hold your buddy: commands fan out | Told to dance | Sit, speak, roll, a trick, a nap | Pull down anywhere: notifications, with Controls |
@@ -134,6 +148,78 @@ Honk (the Molten clock) without their color layers; phones on Android 13+ show t
 full color.
 
 ## What's in it
+
+### New in 0.8: a world tour, a keyboard that wears your world, effects over every app
+
+**Twelve new worlds**, each with its own sky and ground, screen overlay, tap effect,
+finger trail, page turn, font, haptics, notification cards and buddy:
+
+| World | Theme | Taps | Buddy |
+|---|---|---|---|
+| Snack Bar | Food: a diner | Donuts, pizza, cherries, cupcakes and ice cream, with sprinkles | Sprinkles |
+| Jet Set | Planes: clouds and contrails | Paper planes | Jett |
+| Night Drive | Cars: a highway at night | Nitro sparks | Revs |
+| Safari | Animals: savanna at sunset | Paw prints | Roar |
+| Planetary | Planets: an orrery | Tiny planets with rings | Ringo |
+| Stargazer | Stars: a hill under the Milky Way | Constellations | Stella |
+| Pyramids | Pyramids: dunes and a desert sun | Sand bursts | Scarab |
+| Explorer | Geography: a map with grid lines | Pin drops | Atlas |
+| Circuit | Technology: a circuit board | Circuit traces | Chip |
+| Nature | Nature: a forest at golden hour | Falling leaves | Sprout |
+| Reef | Under the sea | Little fish | Finn |
+| Dino Valley | Dinosaurs and volcanoes | Stomps | Rex |
+
+Pick one in settings → **Worlds**, or say it in the look guide ("food", "planes", "cars",
+"animals", "planets", "stargazing", "pyramids", "map", "tech", "nature", "coral reef",
+"dinosaurs"...). The ten new buddies are the
+**World Tour** series.
+
+**Chrome Keys wears the world.** The keyboard now shows the world's sky and overlay behind
+see-through keys with the world's accent on their rims. A key sinks with a spring when
+pressed, a preview bubble pops up over it, and a ripple runs out across the keys. Your
+buddy lives on the keyboard: it hops to each key you press, hops home on space, does a
+big hop and a spin on Enter, stretches tall for Shift (and stays tall for caps lock),
+chomps the letter you delete with crumbs flying, gets glints when you type fast, smiles
+at words it knows, and naps on the space bar when you stop. In password fields there's
+no preview, no ripple and no hopping, and the buddy stays asleep.
+
+**Effects over other apps.** Switch on settings → Aether OS → **Effects over other apps**,
+then turn on **Aether system actions and effects** in the phone's Accessibility settings.
+Taps, long presses and scrolls in any app then get your world's tap effect and trail,
+drawn on a see-through layer that never catches a touch. Aether only learns where a tap
+landed, never what's on screen or what you type, and it draws nothing on the lock screen,
+in password fields or on the keyboard. On Android 13 and later, allow restricted settings
+first (see [Build and install](#build-and-install)).
+
+**Weather you choose.** Rain, snow and storms only show when **Weather on screen** is on
+(settings → Weather), and you pick where they come from:
+- **Real weather**: the sky outside, from your location or a city you type.
+- **I'll pick**: clear skies, clouds, rain, a thunderstorm, snow or fog, always.
+- **My notifications**: the old way, where lots of unread notifications bring a storm.
+
+Notification drips (the puddles under icons) are their own switch now and no longer bring
+rain unless you ask for it.
+
+**Your wallpaper, your choice of particles.** With **My wallpaper** as the background,
+settings → Background → **On your wallpaper** has **Nothing, just my wallpaper**,
+**Floating dots**, or any of the screen overlays. The floating dots have their own switch
+(settings → Screen overlay → **Floating dots**: match the background, none, or always) and
+are off over your wallpaper unless you turn them on. The live wallpaper follows the same
+choices.
+
+**More control of the phone.** The control center has eight more tiles:
+- **Screen timeout**: tap to step through 15 seconds, 30 seconds, 1, 2, 5, 10 and 30
+  minutes (needs "Modify system settings").
+- **Battery saver**: shows if it's on; tap for the phone's battery saver page.
+- **NFC**, **Hotspot** and **Cast**: open the phone's own page for each.
+- **Alarm**: your next alarm; tap for the clock app's alarms.
+- **Camera**: opens the camera.
+- **Storage**: how much space is free, lit as a warning when the phone is over 90% full;
+  tap for the phone's storage page to free some up.
+
+The volume slider has a chip that switches it between **Media**, **Ring** and **Alarm**. The
+alarm volume never goes all the way to silent from here, so a slip can't make you
+oversleep, and ring stops at the lowest step unless Aether has Do Not Disturb access.
 
 ### 0.7.1: a clean bill of health
 
@@ -776,7 +862,7 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | `ui/components/ChromeTile.kt` | Chrome material rendering, drips, sparkles |
 | `ui/components/AppIcon.kt` | Icon motion, press feel, shockwave hop |
 | `ui/buddy/DripBuddy.kt` | A buddy on screen: gestures, physics, platforms, activities |
-| `ui/buddy/Cast.kt`, `ui/buddy/Pen.kt` | The 88 buddies and the art-style pen that draws them |
+| `ui/buddy/Cast.kt`, `ui/buddy/Pen.kt` | The 98 buddies and the art-style pen that draws them |
 | `ui/buddy/Activities.kt` | Poses and props for the 69 activities |
 | `data/BuddyLife.kt`, `data/BuddyJournal.kt` | Needs, personality, the brain, growth, adventures, memory |
 | `ui/buddy/Life.kt`, `ui/buddy/BuddyHouse.kt` | Buddy life at runtime and the Buddy House |
@@ -797,6 +883,8 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | `ui/overlay/NotificationPanel.kt` | The notification center and its card skins |
 | `ui/overlay/WorldCards.kt` | The world picker cards in settings |
 | `ui/fx/SeasonSkies.kt`, `ui/fx/SeasonOverlays.kt`, `ui/fx/SeasonArt.kt` | The eight seasonal worlds' skies, grounds, overlays and shapes |
+| `ui/fx/TourSkies.kt`, `ui/fx/TourOverlays.kt`, `ui/fx/TourArt.kt` | The twelve world-tour worlds' skies, grounds, overlays and shapes |
+| `system/AppFxOverlay.kt` | Touch effects drawn over other apps |
 | `ui/theme/FontCatalog.kt`, `data/GoogleFonts.kt`, `system/FontFiles.kt` | Bundled fonts, the Google Fonts index, downloads and imported fonts |
 | `ui/overlay/FontLibrary.kt` | The font library |
 | `ui/os/StatusBar.kt` | Aether's status bar, its icons and the pill in the middle |
@@ -804,7 +892,7 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | `ui/os/AppSwitcher.kt` | The recent apps carousel |
 | `ui/os/SystemHub.kt` | Aether OS, the system actions disclosure and the boot animation |
 | `system/OsControls.kt` | Reading and changing phone state: network, sound, torch, brightness, panels, app usage |
-| `system/AetherAccess.kt` | The accessibility service behind lock, screenshot, the power menu and recents |
+| `system/AetherAccess.kt` | The accessibility service behind lock, screenshot, the power menu, recents and effects over apps |
 | `ui/buddy/Alive.kt` | Faces, signs, fidgets and poses that make buddies feel alive |
 | `ui/buddy/Orders.kt` | Buddy commands, tricks and the command ring |
 | `system/CrashLog.kt`, `ui/os/CrashNotice.kt` | Keeping the last crash and the card that shows it |
@@ -812,7 +900,7 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | `ui/theme/Window.kt` | The window's size in dp, for sheets that fit any screen |
 | `system/PhoneEvents.kt` | Charger, battery, unlock, airplane, headphones, shake |
 | `system/NowPlaying.kt` | The song playing and its album color |
-| `ui/keyboard/ChromeKeyboard.kt`, `system/ChromeKeysService.kt` | Chrome Keys |
+| `ui/keyboard/ChromeKeyboard.kt`, `system/ChromeKeysService.kt` | Chrome Keys: the world behind the keys and the buddy on them |
 | `ui/nightstand/Nightstand.kt`, `system/NightstandDream.kt` | Nightstand |
 | `ui/fx/TouchFx.kt` | Particle system: tap styles, click packs, finger-trail ribbons, whole-screen moments |
 | `ui/fx/DynamicBackground.kt` | Animated sky |
@@ -842,7 +930,15 @@ lambdas, so animating never recomposes the UI.
 - Weather needs the internet (Open-Meteo); everything else works offline.
 - **Aether OS is a home screen, not a new Android.** It can't replace the lock screen,
   the phone's own shade outside home, or what other apps look like. Its status bar shows
-  on home only; inside other apps you see the phone's own.
+  on home only; inside other apps you see the phone's own. Effects over other apps react
+  to taps, long presses and scrolls that apps report to accessibility; a game drawing its
+  own screen may report none, so taps there get no effect.
+- **Chrome Keys is the keyboard; other keyboards stay themselves.** Aether can't restyle
+  another app's keyboard. Pick Chrome Keys as your keyboard (Settings → System →
+  Keyboard) to type with the world and the buddy.
+- **Battery saver, NFC, hotspot and cast** open the phone's pages: Android doesn't let an
+  app flip them. The hotspot page has no official name, so a few phones open the
+  network settings instead.
 - **No app previews in the switcher.** Android only gives screenshots of other apps to
   the system, so cards show each app's icon and color instead, and only apps Aether
   opened, unless you allow usage access.

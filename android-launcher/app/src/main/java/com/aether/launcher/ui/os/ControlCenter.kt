@@ -90,6 +90,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** The switches in the control center, in grid order. */
@@ -106,6 +107,14 @@ enum class OsTile(val label: String, val glyph: GlyphType) {
     SCREENSHOT("Screenshot", GlyphType.SCREENSHOT),
     LOCK("Lock", GlyphType.LOCK),
     POWER("Power", GlyphType.POWER),
+    TIMEOUT("Screen timeout", GlyphType.TIMER),
+    SAVER("Battery saver", GlyphType.BATTERY),
+    NFC("NFC", GlyphType.NFC),
+    HOTSPOT("Hotspot", GlyphType.HOTSPOT),
+    CAST("Cast", GlyphType.CAST),
+    ALARM("Alarm", GlyphType.ALARM),
+    CAMERA("Camera", GlyphType.CAMERA),
+    STORAGE("Storage", GlyphType.STORAGE),
 }
 
 /** The buttons along the bottom of the control center. */
@@ -144,6 +153,34 @@ fun tileState(tile: OsTile, s: DeviceStatus, systemActions: Boolean): TileState 
     OsTile.LOCATION -> TileState(s.location, if (s.location) "On" else "Off", tile.glyph)
     OsTile.ROTATE -> TileState(s.autoRotate, if (!s.canWriteSettings) "Needs access" else if (s.autoRotate) "On" else "Locked", tile.glyph)
     OsTile.SCREENSHOT, OsTile.LOCK, OsTile.POWER -> TileState(false, if (systemActions) "Tap" else "Needs access", tile.glyph)
+    // Lit once the screen stays on long enough to read a recipe by.
+    OsTile.TIMEOUT -> TileState(s.screenTimeout >= 600_000, if (!s.canWriteSettings) "Needs access" else timeoutText(s.screenTimeout), tile.glyph)
+    OsTile.SAVER -> TileState(s.batterySaver, if (s.batterySaver) "On" else "Off", tile.glyph)
+    OsTile.NFC -> TileState(s.nfc == true, when (s.nfc) { true -> "On"; false -> "Off"; null -> "Not on this phone" }, tile.glyph)
+    OsTile.HOTSPOT -> TileState(false, "Tap to share", tile.glyph)
+    OsTile.CAST -> TileState(false, "Pick a screen", tile.glyph)
+    OsTile.ALARM -> TileState(s.alarm != null, s.alarm ?: "None set", tile.glyph)
+    OsTile.CAMERA -> TileState(false, "Tap", tile.glyph)
+    // Lit as a warning once the phone is nearly full.
+    OsTile.STORAGE -> TileState(storageLow(s), storageText(s), tile.glyph)
+}
+
+/** "30 sec", "2 min", "30 min". */
+fun timeoutText(millis: Int): String = when {
+    millis < 60_000 -> "${(millis / 1000).coerceAtLeast(1)} sec"
+    millis < 3_600_000 -> "${millis / 60_000} min"
+    else -> "${millis / 3_600_000} hr"
+}
+
+/** Under a tenth of the phone free. */
+fun storageLow(s: DeviceStatus): Boolean = s.storageTotal > 0 && s.storageFree * 10 < s.storageTotal
+
+/** "5.3 GB free", or "Almost full · 5.3 GB" when it is. */
+fun storageText(s: DeviceStatus): String {
+    if (s.storageTotal <= 0) return "Tap to see"
+    val gb = s.storageFree / 1_000_000_000.0
+    val free = if (gb >= 10) "${gb.roundToInt()} GB" else "${(gb * 10).roundToInt() / 10.0} GB"
+    return if (storageLow(s)) "Almost full · $free" else "$free free"
 }
 
 /**
@@ -165,7 +202,7 @@ fun ControlCenter(
     onBrightness: (Float) -> Unit,
     onBrightnessLocked: () -> Unit,
     onAutoBrightness: () -> Unit,
-    onVolume: (Float) -> Unit,
+    onVolume: (OsControls.Stream, Float) -> Unit,
     onMedia: (OsControls.MediaKey) -> Unit,
     onOpenSong: () -> Unit,
     onButton: (OsButton) -> Unit,
@@ -246,15 +283,30 @@ fun ControlCenter(
                     trailing = if (status.canWriteSettings) ({ AutoChip(status.autoBrightness, accent, onAutoBrightness) }) else null,
                 )
                 Spacer(Modifier.height(10.dp))
+                var stream by remember { mutableStateOf(OsControls.Stream.MEDIA) }
+                val level = when (stream) {
+                    OsControls.Stream.MEDIA -> status.mediaVolume
+                    OsControls.Stream.RING -> status.ringVolume
+                    OsControls.Stream.ALARM -> status.alarmVolume
+                }
                 OsSlider(
-                    value = status.mediaVolume,
-                    glyph = if (status.mediaVolume < 0.01f) GlyphType.MUTE else GlyphType.VOLUME,
-                    label = "Media volume",
+                    value = level,
+                    glyph = when {
+                        stream == OsControls.Stream.ALARM -> GlyphType.ALARM
+                        level < 0.01f -> GlyphType.MUTE
+                        else -> GlyphType.VOLUME
+                    },
+                    label = "${stream.label} volume",
                     accent = accent,
                     locked = false,
                     lockedHint = "",
-                    onChange = onVolume,
+                    onChange = { onVolume(stream, it) },
                     onLocked = {},
+                    trailing = {
+                        StreamChip(stream, accent) {
+                            stream = OsControls.Stream.entries[(stream.ordinal + 1) % OsControls.Stream.entries.size]
+                        }
+                    },
                 )
                 Spacer(Modifier.height(14.dp))
                 MediaCard(nowPlaying, accent, onMedia, onOpenSong)
@@ -464,6 +516,18 @@ private fun AutoChip(on: Boolean, accent: Color, onClick: () -> Unit) {
             .border(1.dp, if (on) accent else Color.White.copy(alpha = 0.4f), CircleShape)
             .clickable(onClick = onClick).padding(horizontal = 9.dp, vertical = 3.dp),
     ) { BasicText("Auto", style = TextStyle(color = if (on) Color.Black else Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold).themed) }
+}
+
+/** Which volume the slider moves; tap to step Media, Ring, Alarm. */
+@Composable
+private fun StreamChip(stream: OsControls.Stream, accent: Color, onClick: () -> Unit) {
+    Box(
+        Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.35f))
+            .border(1.dp, accent.copy(alpha = 0.7f), CircleShape)
+            .clickable(onClickLabel = "Switch volume", onClick = onClick)
+            .semantics { contentDescription = "${stream.label} volume, tap for the next" }
+            .padding(horizontal = 9.dp, vertical = 3.dp),
+    ) { BasicText(stream.label + " ›", style = TextStyle(color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold).themed) }
 }
 
 @Composable

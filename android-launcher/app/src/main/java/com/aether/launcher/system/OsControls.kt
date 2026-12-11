@@ -1,6 +1,7 @@
 package com.aether.launcher.system
 
 import android.annotation.SuppressLint
+import android.app.AlarmManager
 import android.app.AppOpsManager
 import android.app.NotificationManager
 import android.app.usage.UsageEvents
@@ -16,14 +17,20 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.net.wifi.WifiManager
+import android.nfc.NfcAdapter
 import android.os.Build
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.Process
+import android.os.StatFs
 import android.os.SystemClock
+import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
 import android.telephony.TelephonyManager
+import android.text.format.DateFormat
 import android.view.KeyEvent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +43,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import kotlin.math.roundToInt
 
 /** How the phone is online right now. */
 enum class Net { NONE, WIFI, CELL, ETHERNET }
@@ -64,6 +76,20 @@ data class DeviceStatus(
     val autoBrightness: Boolean = false,
     /** 0..1 */
     val mediaVolume: Float = 0.5f,
+    /** 0..1 */
+    val ringVolume: Float = 0.5f,
+    /** 0..1 */
+    val alarmVolume: Float = 0.5f,
+    /** How long the screen stays on untouched, in milliseconds. */
+    val screenTimeout: Int = 30_000,
+    val batterySaver: Boolean = false,
+    /** Null on phones without NFC. */
+    val nfc: Boolean? = null,
+    /** The next alarm as the phone's clock writes it ("Fri 7:00 AM"), or null when none is set. */
+    val alarm: String? = null,
+    /** Bytes free and in all on the phone's own storage; 0 when unknown. */
+    val storageFree: Long = 0L,
+    val storageTotal: Long = 0L,
 )
 
 /**
@@ -73,6 +99,8 @@ data class DeviceStatus(
  * and location open the system's own panel for that switch instead.
  */
 object OsControls {
+    private const val TETHER_SETTINGS = "android.settings.TETHER_SETTINGS"
+
     @Volatile
     private var torchOn = false
     private var torchId: String? = null
@@ -125,8 +153,12 @@ object OsControls {
             AudioManager.RINGER_MODE_VIBRATE -> Ringer.VIBRATE
             else -> Ringer.RING
         }
-        val maxVol = runCatching { audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }.getOrNull()?.coerceAtLeast(1) ?: 1
-        val vol = runCatching { audio?.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrNull() ?: 0
+        fun level(stream: Int): Float {
+            val max = runCatching { audio?.getStreamMaxVolume(stream) }.getOrNull()?.coerceAtLeast(1) ?: 1
+            val now = runCatching { audio?.getStreamVolume(stream) }.getOrNull() ?: 0
+            return (now / max.toFloat()).coerceIn(0f, 1f)
+        }
+        val disk = runCatching { StatFs(Environment.getDataDirectory().path) }.getOrNull()
         val bt = runCatching { context.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled }.getOrNull()
         val loc = if (Build.VERSION.SDK_INT >= 28) runCatching { context.getSystemService(LocationManager::class.java)?.isLocationEnabled }.getOrNull() ?: false else false
         val bright = runCatching { Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS) }.getOrNull()
@@ -146,9 +178,30 @@ object OsControls {
             canWriteSettings = Settings.System.canWrite(context),
             brightness = ((bright ?: 128) / 255f).coerceIn(0f, 1f),
             autoBrightness = runCatching { Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE) == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC }.getOrDefault(false),
-            mediaVolume = vol / maxVol.toFloat(),
+            mediaVolume = level(AudioManager.STREAM_MUSIC),
+            ringVolume = level(AudioManager.STREAM_RING),
+            alarmVolume = level(AudioManager.STREAM_ALARM),
+            screenTimeout = runCatching { Settings.System.getInt(cr, Settings.System.SCREEN_OFF_TIMEOUT) }.getOrDefault(30_000),
+            batterySaver = runCatching { context.getSystemService(PowerManager::class.java)?.isPowerSaveMode }.getOrNull() == true,
+            nfc = runCatching { NfcAdapter.getDefaultAdapter(context)?.isEnabled }.getOrNull(),
+            alarm = nextAlarm(context),
+            storageFree = disk?.availableBytes ?: 0L,
+            storageTotal = disk?.totalBytes ?: 0L,
         )
     }
+
+    /** The next alarm in the phone's own time format, with the weekday when it isn't today. */
+    private fun nextAlarm(context: Context): String? = runCatching {
+        val at = context.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.triggerTime ?: return null
+        val time = DateFormat.getTimeFormat(context).format(Date(at))
+        val today = Calendar.getInstance()
+        val then = Calendar.getInstance().apply { timeInMillis = at }
+        if (then.get(Calendar.YEAR) == today.get(Calendar.YEAR) && then.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)) {
+            time
+        } else {
+            SimpleDateFormat("EEE", Locale.getDefault()).format(Date(at)) + " " + time
+        }
+    }.getOrNull()
 
     /** dBm to 0..4 bars, the way the system's own Wi-Fi icon does it. */
     fun wifiBars(dbm: Int): Int = when {
@@ -181,7 +234,7 @@ object OsControls {
         return false
     }
 
-    enum class Panel { WIFI, INTERNET, BLUETOOTH, AIRPLANE, LOCATION, VOLUME, DISPLAY, SOUND, BATTERY }
+    enum class Panel { WIFI, INTERNET, BLUETOOTH, AIRPLANE, LOCATION, VOLUME, DISPLAY, SOUND, BATTERY, SAVER, NFC, HOTSPOT, CAST, STORAGE }
 
     fun openPanel(context: Context, panel: Panel): Boolean {
         val intent = when (panel) {
@@ -194,8 +247,19 @@ object OsControls {
             Panel.DISPLAY -> Intent(Settings.ACTION_DISPLAY_SETTINGS)
             Panel.SOUND -> Intent(Settings.ACTION_SOUND_SETTINGS)
             Panel.BATTERY -> Intent(Intent.ACTION_POWER_USAGE_SUMMARY)
+            Panel.SAVER -> Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
+            Panel.NFC -> if (Build.VERSION.SDK_INT >= 29) Intent(Settings.Panel.ACTION_NFC) else Intent(Settings.ACTION_NFC_SETTINGS)
+            // The hotspot page has no public name; most phones still answer to this one.
+            Panel.HOTSPOT -> Intent(TETHER_SETTINGS)
+            Panel.CAST -> Intent(Settings.ACTION_CAST_SETTINGS)
+            Panel.STORAGE -> Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
         }
-        return start(context, intent) || start(context, Intent(Settings.ACTION_SETTINGS))
+        val nearest = when (panel) {
+            Panel.SAVER -> Intent(Intent.ACTION_POWER_USAGE_SUMMARY)
+            Panel.HOTSPOT, Panel.NFC, Panel.CAST -> Intent(Settings.ACTION_WIRELESS_SETTINGS)
+            else -> Intent(Settings.ACTION_SETTINGS)
+        }
+        return start(context, intent) || start(context, nearest) || start(context, Intent(Settings.ACTION_SETTINGS))
     }
 
     /** Do Not Disturb, in place when Aether has DND access; otherwise opens the access page and returns false. */
@@ -231,10 +295,37 @@ object OsControls {
         return if (runCatching { audio.ringerMode = mode }.isSuccess) next else null
     }
 
-    fun setMediaVolume(context: Context, level: Float) {
-        val audio = context.getSystemService(AudioManager::class.java) ?: return
-        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, (level.coerceIn(0f, 1f) * max).toInt(), 0) }
+    /** The volumes the control center's slider can set. */
+    enum class Stream(val label: String, val stream: Int) {
+        MEDIA("Media", AudioManager.STREAM_MUSIC),
+        RING("Ring", AudioManager.STREAM_RING),
+        ALARM("Alarm", AudioManager.STREAM_ALARM),
+    }
+
+    /**
+     * Sets one volume. Ring going down to nothing would silence the phone, which Android only
+     * lets an app do with Do Not Disturb access; without it this stops at the lowest step.
+     */
+    fun setVolume(context: Context, stream: Stream, level: Float): Boolean {
+        val audio = context.getSystemService(AudioManager::class.java) ?: return false
+        val max = runCatching { audio.getStreamMaxVolume(stream.stream) }.getOrNull() ?: return false
+        var step = (level.coerceIn(0f, 1f) * max).roundToInt()
+        if (stream == Stream.RING && step == 0 && context.getSystemService(NotificationManager::class.java)?.isNotificationPolicyAccessGranted != true) step = 1
+        // The alarm never goes fully quiet from here, so a slip of the finger can't make you oversleep.
+        if (stream == Stream.ALARM) step = step.coerceAtLeast(1)
+        return runCatching { audio.setStreamVolume(stream.stream, step, 0) }.isSuccess
+    }
+
+    /** The steps the screen-timeout tile walks through. */
+    val TIMEOUTS = intArrayOf(15_000, 30_000, 60_000, 120_000, 300_000, 600_000, 1_800_000)
+
+    /** The next step after [current], back to the first after the last. */
+    fun nextTimeout(current: Int): Int = TIMEOUTS.firstOrNull { it > current } ?: TIMEOUTS[0]
+
+    /** Needs "modify system settings"; returns false (and changes nothing) without it. */
+    fun setScreenTimeout(context: Context, millis: Int): Boolean {
+        if (!Settings.System.canWrite(context)) return false
+        return runCatching { Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, millis) }.isSuccess
     }
 
     /** Needs "modify system settings"; returns false (and changes nothing) without it. */
@@ -294,6 +385,8 @@ object OsControls {
     // ---- Shortcuts ----
 
     fun openCamera(context: Context) = start(context, Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
+    fun openAlarms(context: Context) =
+        start(context, Intent(AlarmClock.ACTION_SHOW_ALARMS)) || start(context, Intent(AlarmClock.ACTION_SET_ALARM))
     fun openCalculator(context: Context) = start(context, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALCULATOR))
     fun openSettings(context: Context) = start(context, Intent(Settings.ACTION_SETTINGS))
     fun openAccessibility(context: Context) = start(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))

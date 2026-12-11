@@ -12,7 +12,10 @@ import com.aether.launcher.system.OsControls
 import com.aether.launcher.system.Ringer
 import com.aether.launcher.ui.components.GlyphType
 import com.aether.launcher.ui.os.OsTile
+import com.aether.launcher.ui.os.storageLow
+import com.aether.launcher.ui.os.storageText
 import com.aether.launcher.ui.os.tileState
+import com.aether.launcher.ui.os.timeoutText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -68,6 +71,71 @@ class OsTest {
         }
         assertEquals("Needs access", tileState(OsTile.ROTATE, DeviceStatus(canWriteSettings = false), false).detail)
         assertEquals("Locked", tileState(OsTile.ROTATE, DeviceStatus(canWriteSettings = true, autoRotate = false), false).detail)
+    }
+
+    @Test
+    fun moreTilesReadThePhone() {
+        // Every tile has a line under it, whatever the phone says.
+        for (tile in OsTile.entries) {
+            assertTrue("$tile detail", tileState(tile, DeviceStatus(), false).detail.isNotBlank())
+            assertTrue("$tile detail", tileState(tile, DeviceStatus(canWriteSettings = true, nfc = true, alarm = "Fri 7:00 AM"), true).detail.isNotBlank())
+        }
+        assertEquals("Needs access", tileState(OsTile.TIMEOUT, DeviceStatus(canWriteSettings = false), false).detail)
+        assertEquals("30 sec", tileState(OsTile.TIMEOUT, DeviceStatus(canWriteSettings = true, screenTimeout = 30_000), false).detail)
+        assertEquals("2 min", timeoutText(120_000))
+        assertFalse(tileState(OsTile.TIMEOUT, DeviceStatus(screenTimeout = 60_000), false).on)
+        assertTrue(tileState(OsTile.TIMEOUT, DeviceStatus(screenTimeout = 1_800_000), false).on)
+        assertTrue(tileState(OsTile.SAVER, DeviceStatus(batterySaver = true), false).on)
+        assertEquals("Not on this phone", tileState(OsTile.NFC, DeviceStatus(nfc = null), false).detail)
+        assertTrue(tileState(OsTile.NFC, DeviceStatus(nfc = true), false).on)
+        assertEquals("None set", tileState(OsTile.ALARM, DeviceStatus(), false).detail)
+        val alarm = tileState(OsTile.ALARM, DeviceStatus(alarm = "Fri 7:00 AM"), false)
+        assertTrue(alarm.on)
+        assertEquals("Fri 7:00 AM", alarm.detail)
+    }
+
+    @Test
+    fun storageTileWarnsWhenThePhoneIsNearlyFull() {
+        // 5.32 GB free of 128 GB, like a phone at 96%.
+        val full = DeviceStatus(storageFree = 5_320_000_000L, storageTotal = 128_000_000_000L)
+        assertTrue(storageLow(full))
+        assertEquals("Almost full · 5.3 GB", storageText(full))
+        assertTrue(tileState(OsTile.STORAGE, full, false).on)
+        val roomy = DeviceStatus(storageFree = 64_000_000_000L, storageTotal = 128_000_000_000L)
+        assertFalse(storageLow(roomy))
+        assertEquals("64 GB free", storageText(roomy))
+        assertEquals("Tap to see", storageText(DeviceStatus()))
+    }
+
+    @Test
+    fun screenTimeoutStepsAroundAndBack() {
+        assertEquals(60_000, OsControls.nextTimeout(30_000))
+        assertEquals(15_000, OsControls.nextTimeout(1_800_000))
+        // A timeout set elsewhere, between the steps, goes to the next one up.
+        assertEquals(120_000, OsControls.nextTimeout(90_000))
+        var t = 15_000
+        val seen = HashSet<Int>()
+        repeat(OsControls.TIMEOUTS.size) { seen += t; t = OsControls.nextTimeout(t) }
+        assertEquals(OsControls.TIMEOUTS.size, seen.size)
+        assertEquals(15_000, t)
+    }
+
+    @Test
+    fun volumeStreamsSetInPlace() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val audio = context.getSystemService(android.media.AudioManager::class.java)
+        for (stream in OsControls.Stream.entries) {
+            assertTrue("$stream", OsControls.setVolume(context, stream, 1f))
+            assertEquals("$stream", audio.getStreamMaxVolume(stream.stream), audio.getStreamVolume(stream.stream))
+        }
+        // The alarm never goes fully quiet from the slider.
+        OsControls.setVolume(context, OsControls.Stream.ALARM, 0f)
+        assertEquals(1, audio.getStreamVolume(android.media.AudioManager.STREAM_ALARM))
+        OsControls.setVolume(context, OsControls.Stream.MEDIA, 0f)
+        assertEquals(0, audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC))
+        val read = OsControls.read(context)
+        assertEquals(0f, read.mediaVolume, 0.001f)
+        assertTrue(read.alarmVolume > 0f)
     }
 
     @Test
