@@ -730,6 +730,8 @@ data class LauncherSettings(
     val pickedSky: Sky = Sky.RAIN,
     /** The little lights that drift up the screen. */
     val motes: Motes = Motes.AUTO,
+    /** Your tap effect bursts over other apps too. Needs Aether's accessibility switch. */
+    val fxOverApps: Boolean = false,
 )
 
 /** Nothing drifts over the wallpaper: no overlays and no floating dots. */

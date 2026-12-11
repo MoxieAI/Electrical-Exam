@@ -105,6 +105,7 @@ import com.aether.launcher.data.TouchFx
 import com.aether.launcher.data.Vip
 import com.aether.launcher.data.surprise
 import com.aether.launcher.ui.buddy.BuddyPortrait
+import com.aether.launcher.system.AetherAccessService
 import com.aether.launcher.system.NotificationCounts
 import com.aether.launcher.ui.components.Glyph
 import com.aether.launcher.ui.components.GlyphType
@@ -795,6 +796,26 @@ fun SettingsSheet(
             }
 
             Section("BEYOND THE HOME SCREEN")
+            Toggle(
+                "Effects over other apps",
+                "Your tap effect bursts on whatever you tap in any app, a hold bursts bigger, and scrolling throws a streak. Aether only learns where the button is, never what it says. Nothing on the lock screen, in password fields or on keyboards",
+                settings.fxOverApps,
+                accent,
+            ) { onChange(settings.copy(fxOverApps = it)) }
+            if (settings.fxOverApps) {
+                Spacer(Modifier.height(4.dp))
+                if (AetherAccessService.enabled(context)) {
+                    BasicText("Aether's accessibility switch is on ✓", style = HintStyle.themed.copy(color = accent))
+                } else {
+                    SmallButton("Turn on Aether in Accessibility", accent) { openSystem(context, android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS) }
+                    Spacer(Modifier.height(6.dp))
+                    BasicText(
+                        "Look for Aether system actions and effects under Downloaded apps. If its switch is greyed out (Android 13 and up, for apps installed outside the Play Store): open Aether's App info, tap ⋮ at the top and choose Allow restricted settings, then try again.",
+                        style = HintStyle.themed,
+                    )
+                }
+                Spacer(Modifier.height(14.dp))
+            }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     BasicText("Chrome Keys keyboard", style = BodyStyle.themed)

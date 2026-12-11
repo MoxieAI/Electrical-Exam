@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Aether system actions. No event types and no window content: the service only performs the
-    global actions (lock, screenshot, power menu, recents) the user asks for inside Aether.
+    Aether system actions and effects. By default no event types and no packages: the service
+    only performs the global actions (lock, screenshot, power menu, recents) the user asks for
+    inside Aether. With "Effects over other apps" on, it subscribes at runtime to clicks and
+    scrolls and reads only the on-screen bounds of what was clicked or scrolled (which is why it
+    can retrieve window content), to draw the tap effect there. It never reads text.
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -9,7 +12,7 @@
     android:accessibilityEventTypes="typeAnnouncement"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagDefault"
-    android:canRetrieveWindowContent="false"
+    android:canRetrieveWindowContent="true"
     android:description="@string/access_description"
     android:isAccessibilityTool="false"
     android:notificationTimeout="1000"

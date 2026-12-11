@@ -118,4 +118,23 @@ class OsTest {
         assertEquals(listOf(notes.key, mail.key), list.map { it.app.key })
         assertEquals(1_000L, list.last().lastMillis)
     }
+
+    @Test
+    fun effectsOverOtherAppsFollowTheSwitch() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val prefs = com.aether.launcher.data.Prefs(app)
+        prefs.saveSettings(com.aether.launcher.data.LauncherSettings(fxOverApps = true))
+        val service = org.robolectric.Robolectric.buildService(com.aether.launcher.system.AetherAccessService::class.java).create().get()
+        service.javaClass.getDeclaredMethod("onServiceConnected").apply { isAccessible = true }.invoke(service)
+        assertTrue("the effects layer goes up with the switch on", service.effectsShowing)
+        // Events it can't place (no source) are ignored without a fuss.
+        val e = android.view.accessibility.AccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_CLICKED).apply { packageName = "com.example.app" }
+        service.onAccessibilityEvent(e)
+        service.onAccessibilityEvent(null)
+        // Turning it off in Aether takes it down live.
+        prefs.saveSettings(prefs.loadSettings().copy(fxOverApps = false))
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300))
+        assertFalse("and comes down when it's turned off", service.effectsShowing)
+        service.onDestroy()
+    }
 }
