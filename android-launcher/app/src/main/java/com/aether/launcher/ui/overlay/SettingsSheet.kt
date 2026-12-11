@@ -175,6 +175,7 @@ fun SettingsSheet(
     onClearTapSound: () -> Unit = {},
     onSaveChime: () -> Unit = {},
     onOpenOs: () -> Unit = {},
+    onKeyboard: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val progress = remember { Animatable(0f) }
@@ -799,11 +800,17 @@ fun SettingsSheet(
             Section("BEYOND THE HOME SCREEN")
             Toggle(
                 "Effects over other apps",
-                "Your tap effect bursts on whatever you tap in any app, a hold bursts bigger, and scrolling throws a streak. Aether only learns where the button is, never what it says. Nothing on the lock screen, in password fields or on keyboards",
+                "Your tap effect bursts on whatever you tap in any app and a hold bursts bigger. Aether only learns where the button is, never what it says. Nothing on the lock screen, in password fields or on keyboards",
                 settings.fxOverApps,
                 accent,
             ) { onChange(settings.copy(fxOverApps = it)) }
             if (settings.fxOverApps) {
+                Toggle(
+                    "Swipe trail when you scroll",
+                    "Your swipe trail runs the way you scrolled, as far as the page moved. Android never tells other apps where a finger is, so it follows the scroll, not your exact fingertip. Turn your swipe trail off to turn this off everywhere",
+                    settings.appTrails && settings.trailFx != com.aether.launcher.data.TrailFx.OFF,
+                    accent,
+                ) { onChange(settings.copy(appTrails = it, trailFx = if (it && settings.trailFx == com.aether.launcher.data.TrailFx.OFF) com.aether.launcher.data.TrailFx.MATCH else settings.trailFx)) }
                 Spacer(Modifier.height(4.dp))
                 if (AetherAccessService.enabled(context)) {
                     BasicText("Aether's accessibility switch is on ✓", style = HintStyle.themed.copy(color = accent))
@@ -837,11 +844,12 @@ fun SettingsSheet(
                 Column(Modifier.weight(1f)) {
                     BasicText("Chrome Keys keyboard", style = BodyStyle.themed)
                     Spacer(Modifier.height(2.dp))
-                    BasicText("Your material, font and tap effect in every app, with your buddy on the space bar", style = HintStyle.themed)
+                    BasicText("Spell check, glide typing, letter styles and your buddy on the keys, in your world's look in every app", style = HintStyle.themed)
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallButton("Make it yours", accent, onKeyboard)
                 SmallButton("Turn on", accent) { openSystem(context, android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS) }
                 SmallButton("Switch keyboard", accent) {
                     context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.showInputMethodPicker()
@@ -900,14 +908,14 @@ private fun pickLabel(sky: Sky): String = when (sky) {
 }
 
 @Composable
-private fun Section(title: String) {
+internal fun Section(title: String) {
     Spacer(Modifier.height(22.dp))
     BasicText(title, style = SectionStyle.themed)
     Spacer(Modifier.height(10.dp))
 }
 
 @Composable
-private fun Chips(content: @Composable () -> Unit) {
+internal fun Chips(content: @Composable () -> Unit) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -915,13 +923,14 @@ private fun Chips(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Chip(
+internal fun Chip(
     label: String,
     selected: Boolean,
     accent: Color,
     swatch: Palette? = null,
     material: ChromeMaterial? = null,
     fontFamily: FontFamily? = null,
+    dot: Brush? = null,
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(50)
@@ -947,6 +956,10 @@ private fun Chip(
                 Canvas(Modifier.size(14.dp)) { drawMaterialSwatch(material) }
                 Spacer(Modifier.width(8.dp))
             }
+            if (dot != null) {
+                Box(Modifier.size(14.dp).clip(CircleShape).background(dot).border(1.dp, Color.White.copy(alpha = 0.4f), CircleShape))
+                Spacer(Modifier.width(8.dp))
+            }
             BasicText(
                 label,
                 style = TextStyle(
@@ -961,7 +974,7 @@ private fun Chip(
 }
 
 @Composable
-private fun Toggle(label: String, description: String, checked: Boolean, accent: Color, onToggle: (Boolean) -> Unit) {
+internal fun Toggle(label: String, description: String, checked: Boolean, accent: Color, onToggle: (Boolean) -> Unit) {
     val knob by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.55f, stiffness = 500f),
@@ -1169,7 +1182,7 @@ private fun ShareCode(settings: LauncherSettings, accent: Color, onImportText: (
     }
 }
 
-private fun openSystem(context: android.content.Context, action: String) {
+internal fun openSystem(context: android.content.Context, action: String) {
     runCatching { context.startActivity(android.content.Intent(action).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
         .onFailure { Toast.makeText(context, "Couldn't open that settings page", Toast.LENGTH_SHORT).show() }
 }
@@ -1301,7 +1314,7 @@ private fun VipEditor(vips: List<Vip>, accent: Color, onChange: (List<Vip>) -> U
 }
 
 @Composable
-private fun SmallButton(label: String, accent: Color, onClick: () -> Unit) {
+internal fun SmallButton(label: String, accent: Color, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     Pressable(onClick = onClick, burstColor = accent, pressedScale = 0.95f) {
         BasicText(

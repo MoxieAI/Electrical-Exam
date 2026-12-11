@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
@@ -87,6 +88,7 @@ import com.aether.launcher.ui.fx.TouchFxLayer
 import com.aether.launcher.ui.fx.TouchFxState
 import com.aether.launcher.ui.fx.drawSky
 import com.aether.launcher.ui.fx.moteAmount
+import com.aether.launcher.ui.fx.swipeRibbon
 import com.aether.launcher.ui.motion.LocalAnimTime
 import com.aether.launcher.ui.theme.ChromeMaterial
 import com.aether.launcher.ui.theme.LocalIconLook
@@ -306,11 +308,11 @@ fun ChromeKeyboard(
     }
 }
 
-/** The trail a glide leaves: the keyboard's own pick, or your swipe trail. */
+/** The trail a glide leaves: the keyboard's own pick, or your swipe trail (as a line, not a sprinkle). */
 private fun glideTrail(kb: KeyboardSettings, settings: LauncherSettings): TrailFx = when {
     !kb.glide -> TrailFx.OFF
     kb.trail != TrailFx.MATCH -> kb.trail
-    else -> settings.trailFx
+    else -> swipeRibbon(settings.trailFx, settings.touchFx)
 }
 
 /** What TalkBack (and the tests) call each key. */
@@ -362,7 +364,15 @@ internal class KeySkin(
 
     val text: Color = if (world) material.label else Color(colors.text)
 
-    val accentText: Color get() = if (world) lerp(accent, Color.White, 0.45f) else Color(colors.rim).let { if (it.alpha < 0.5f) Color.White else it }
+    /** Text in the strip, which sits on the backdrop (always dark), not on the keys. */
+    val stripText: Color = if (text.luminance() > 0.45f) text else Color(0xFFEDEFF7)
+
+    /** The word a space will type: the world's accent, or the key rim when it shows up on the dark strip. */
+    val accentText: Color get() = when {
+        world -> lerp(accent, Color.White, 0.45f)
+        Color(colors.rim).let { it.alpha > 0.5f && it.luminance() > 0.3f } -> Color(colors.rim)
+        else -> lerp(accent, Color.White, 0.45f)
+    }
 
     val textBrush: Brush =
         if (!world) {

@@ -20,22 +20,24 @@ import com.aether.launcher.data.TouchFx
 import com.aether.launcher.data.TrailFx
 import com.aether.launcher.ui.fx.TouchFxLayer
 import com.aether.launcher.ui.fx.TouchFxState
+import com.aether.launcher.ui.fx.swipeRibbon
 import com.aether.launcher.ui.theme.IconLook
 import com.aether.launcher.ui.theme.Materials
 import com.aether.launcher.ui.theme.currentHour
 import com.aether.launcher.ui.theme.paletteFor
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 /**
  * Effects over other apps: a see-through layer over the whole screen that never takes a
  * touch. Tap a button in any app and your tap effect bursts on it; hold one for a bigger
- * burst; scroll a list and a streak runs the way you swiped.
+ * burst; scroll and your swipe trail runs the way you swiped, as far and as long as the page
+ * moves (see [ScrollStroke]).
  *
  * Android doesn't tell anyone where your finger lands in another app, so this goes by the
  * accessibility events for clicks and scrolls and the place on screen of the thing that was
@@ -53,7 +55,8 @@ internal class AppFxOverlay(private val service: AetherAccessService) {
     private var settings = LauncherSettings()
     private val bounds = Rect()
     private val origin = IntArray(2)
-    private var lastStreak = 0L
+    private val stroke = ScrollStroke(density)
+    private var strokeJob: Job? = null
 
     val showing get() = view != null
 
@@ -66,7 +69,9 @@ internal class AppFxOverlay(private val service: AetherAccessService) {
         state.metal = Triple(m.light, m.mid, m.dark)
         state.crits = false
         state.pack = s.clickPack
-        state.trailFx = if (s.trailFx == TrailFx.OFF) TrailFx.MATCH else s.trailFx
+        // A line reads as a swipe; a sprinkle of your tap effect through a list doesn't.
+        state.trailFx = swipeRibbon(s.trailFx, s.touchFx)
+        state.shadow = true
         state.energy = 0.55f + s.mood * 0.5f
         if (view != null) return
         val v = ComposeView(service).apply {
@@ -119,7 +124,7 @@ internal class AppFxOverlay(private val service: AetherAccessService) {
         when (e.eventType) {
             AccessibilityEvent.TYPE_VIEW_CLICKED -> state.burst(c, color, 0.8f, poke = false)
             AccessibilityEvent.TYPE_VIEW_LONG_CLICKED -> state.burst(c, color, 1.4f, poke = false)
-            AccessibilityEvent.TYPE_VIEW_SCROLLED -> streak(state, c, e, color)
+            AccessibilityEvent.TYPE_VIEW_SCROLLED -> scrolled(state, e, color)
             else -> Unit
         }
     }
@@ -133,22 +138,26 @@ internal class AppFxOverlay(private val service: AetherAccessService) {
         return pkg != ime
     }
 
-    /** A streak through the middle of what scrolled, the way the finger went, a few times a second at most. */
-    private fun streak(state: TouchFxState, c: Offset, e: AccessibilityEvent, color: androidx.compose.ui.graphics.Color) {
-        val now = SystemClock.uptimeMillis()
-        if (now - lastStreak < 160L) return
-        lastStreak = now
-        val dx = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) e.scrollDeltaX.toFloat() else 0f
-        val dy = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) e.scrollDeltaY.toFloat() else 1f
-        // Content scrolls down when the finger goes up, so the streak runs against the scroll.
-        val dir = when {
-            abs(dx) > abs(dy) -> Offset(if (dx > 0f) -1f else 1f, 0f)
-            else -> Offset(0f, if (dy >= 0f) -1f else 1f)
-        }
-        val len = 70f * density
-        scope.launch {
-            for (i in 0..7) {
-                state.trail(c - dir * len + dir * (len * 2f * i / 7f), color)
+    /** Your swipe trail, drawn along the swipe that made this scroll, a frame at a time until it stops. */
+    private fun scrolled(state: TouchFxState, e: AccessibilityEvent, color: androidx.compose.ui.graphics.Color) {
+        if (!settings.appTrails || state.trailFx == TrailFx.OFF) return
+        val dx = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) e.scrollDeltaX else 0
+        val dy = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) e.scrollDeltaY else 0
+        val fresh = stroke.scrolled(
+            (bounds.left - origin[0]).toFloat(),
+            (bounds.top - origin[1]).toFloat(),
+            (bounds.right - origin[0]).toFloat(),
+            (bounds.bottom - origin[1]).toFloat(),
+            dx,
+            dy,
+            SystemClock.uptimeMillis(),
+        )
+        if (fresh) state.lift()
+        if (strokeJob?.isActive == true) return
+        strokeJob = scope.launch {
+            while (true) {
+                val p = stroke.step(SystemClock.uptimeMillis()) ?: break
+                state.trail(p, color)
                 delay(16)
             }
             state.lift()

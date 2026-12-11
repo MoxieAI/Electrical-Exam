@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
@@ -88,6 +91,7 @@ import com.aether.launcher.data.Preset
 import com.aether.launcher.data.ThemeMode
 import com.aether.launcher.data.TouchFx
 import com.aether.launcher.data.Vip
+import com.aether.launcher.system.Dictionary
 import com.aether.launcher.system.Keyword
 import com.aether.launcher.system.NotificationCounts
 import com.aether.launcher.system.NotificationReaction
@@ -102,9 +106,11 @@ import com.aether.launcher.ui.home.Dock
 import com.aether.launcher.ui.home.NowPlayingChip
 import com.aether.launcher.ui.keyboard.ChromeKeyboard
 import com.aether.launcher.ui.keyboard.Caps
+import com.aether.launcher.ui.overlay.KeyboardStudioPage
 import com.aether.launcher.ui.keyboard.FieldKind
 import com.aether.launcher.ui.keyboard.GlideTyping
 import com.aether.launcher.ui.keyboard.KeyboardState
+import com.aether.launcher.ui.keyboard.LetterStyle
 import com.aether.launcher.ui.keyboard.Lexicon
 import com.aether.launcher.ui.keyboard.PracticeField
 import com.aether.launcher.ui.keyboard.Speller
@@ -114,6 +120,7 @@ import java.io.File
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.After
 import org.junit.Before
@@ -759,6 +766,78 @@ class LauncherScreenshotTest {
         assertEquals("p", field.text)
         // Nothing underlined, nothing to learn.
         assertEquals(-1, field.composeStart)
+    }
+
+    @Test
+    fun keyboardStudio() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        Dictionary.get(context) { }
+        repeat(400) { if (Dictionary.loaded == null) Thread.sleep(25) }
+        assertNotNull("the word list loads from the app's assets", Dictionary.loaded)
+        val settings = Preset.HOLO_Y2K.applyTo(LauncherSettings())
+        compose.setContent {
+            AetherLook(settings) { KeyboardStudioPage(open = true, settings = settings, accent = Color(0xFF7CF6FF), onDismiss = {}) }
+        }
+        advance(900)
+        // Every look choice is right there, with the keyboard itself to try them on.
+        compose.onNodeWithText("Key shape").assertExists()
+        compose.onNodeWithText("Pill").performClick()
+        compose.onNodeWithText("Candy").performClick()
+        advance(300)
+        // A letter style from the keyboard's own Aa button, then type in it.
+        compose.onNodeWithContentDescription("Letter styles").performClick()
+        advance(200)
+        // (It scrolls in the strip, so it is tapped through its click action.)
+        compose.onNodeWithContentDescription("Letter style Script").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        advance(200)
+        tapKeys("H", "e", "y", "Space", "y", "o", "u")
+        advance(200)
+        snap("43e-chrome-keys-studio")
+        assertEquals(LetterStyle.SCRIPT.apply("Hey you"), compose.onNodeWithContentDescription("Practice field").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString(""))
+        // Saved for the keyboard in other apps.
+        val saved = com.aether.launcher.data.Prefs(context).keyboard()
+        assertEquals(com.aether.launcher.data.KeyShape.PILL, saved.shape)
+        assertEquals(com.aether.launcher.data.KeyColors.CANDY, saved.colors)
+        assertEquals(LetterStyle.SCRIPT, saved.letterStyle)
+    }
+
+    @Test
+    fun swipeTrailOverOtherApps() {
+        // The case from the field: a Circuit tap effect with the trail set to match taps,
+        // scrolling a chat in another app.
+        val settings = LauncherSettings(touchFx = TouchFx.CIRCUIT, trailFx = TrailFx.MATCH)
+        val fx = com.aether.launcher.ui.fx.TouchFxState(2f).apply {
+            style = settings.touchFx
+            trailFx = com.aether.launcher.ui.fx.swipeRibbon(settings.trailFx, settings.touchFx)
+            shadow = true
+        }
+        assertEquals(TrailFx.TRACE, fx.trailFx)
+        compose.setContent {
+            Box(Modifier.fillMaxSize().background(Color(0xFFF4F5F8))) {
+                Column(Modifier.fillMaxSize().padding(16.dp)) {
+                    repeat(14) { i ->
+                        Box(
+                            Modifier.padding(vertical = 6.dp).fillMaxWidth(if (i % 2 == 0) 0.7f else 0.55f).height(44.dp)
+                                .background(if (i % 3 == 0) Color(0xFF4A7BFF) else Color(0xFFE2E5EC), RoundedCornerShape(16.dp)),
+                        )
+                    }
+                }
+                com.aether.launcher.ui.fx.TouchFxLayer(fx, Modifier.fillMaxSize())
+            }
+        }
+        advance(100)
+        val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        val stroke = com.aether.launcher.system.ScrollStroke(2f)
+        var t = 0L
+        repeat(5) {
+            stroke.scrolled(root.left, root.top + 200f, root.right, root.bottom - 100f, 0, 110, t)
+            repeat(6) {
+                compose.runOnIdle { stroke.step(t)?.let { p -> fx.trail(p, Color(0xFF2EFFB0)) } }
+                advance(16)
+                t += 16
+            }
+        }
+        snap("45-swipe-trail-over-apps")
     }
 
     @Test

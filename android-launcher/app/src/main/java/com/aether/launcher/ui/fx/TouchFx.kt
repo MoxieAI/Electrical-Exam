@@ -53,6 +53,39 @@ import com.aether.launcher.ui.theme.hsv
 
 private const val TAU = (PI * 2).toFloat()
 private const val MAX_RIBBON = 240
+
+/**
+ * The continuous trail a swipe draws where a line reads better than a sprinkle (gliding on the
+ * keyboard, scrolling in other apps): your swipe trail if it's a ribbon, or else the ribbon that
+ * goes with your tap effect.
+ */
+fun swipeRibbon(trail: TrailFx, tap: TouchFx): TrailFx = when (trail) {
+    TrailFx.OFF -> TrailFx.OFF
+    TrailFx.MATCH -> when (tap) {
+        TouchFx.CIRCUIT, TouchFx.EQUATION, TouchFx.PIXELS -> TrailFx.TRACE
+        TouchFx.EMBERS, TouchFx.PUMPKIN, TouchFx.FIRECRACKER, TouchFx.NITRO -> TrailFx.FIRE
+        TouchFx.HEARTS, TouchFx.KISS, TouchFx.BOWS -> TrailFx.HEARTS
+        TouchFx.LIGHTNING -> TrailFx.LIGHTNING
+        TouchFx.SPELL, TouchFx.WAND, TouchFx.PORTAL -> TrailFx.MAGIC
+        TouchFx.SPRAY -> TrailFx.SPRAY
+        TouchFx.BAT_SWARM -> TrailFx.BATS
+        TouchFx.SLASH, TouchFx.TARGET -> TrailFx.SLASH
+        TouchFx.STARDUST, TouchFx.PLANETS, TouchFx.DIAMONDS -> TrailFx.STARLIGHT
+        TouchFx.CONSTELLATION -> TrailFx.STAR_LINE
+        TouchFx.PAWS -> TrailFx.PAWS
+        TouchFx.LEAVES, TouchFx.PETALS, TouchFx.RANGOLI -> TrailFx.VINE
+        TouchFx.FISH, TouchFx.BUBBLES -> TrailFx.BUBBLE_STREAM
+        TouchFx.SNACKS, TouchFx.CONFETTI -> TrailFx.SPRINKLE
+        TouchFx.PAPER_PLANES -> TrailFx.CONTRAIL
+        TouchFx.DRUM -> TrailFx.KENTE
+        TouchFx.SAND, TouchFx.STOMP -> TrailFx.SAND
+        TouchFx.PIN_DROP -> TrailFx.ROUTE
+        TouchFx.GULAL -> TrailFx.RAINBOW
+        TouchFx.SNOWFLAKES, TouchFx.GIFT -> TrailFx.CANDY_CANE
+        else -> TrailFx.COMET
+    }
+    else -> trail
+}
 private const val KIND_SPARK = 0
 private const val KIND_DOT = 1
 private const val KIND_CONFETTI = 2
@@ -263,10 +296,17 @@ class TouchFxState(private val density: Float) {
     /** Stretches how long a ribbon lasts: a glide on the keyboard keeps the whole word's path. */
     var linger = 1f
 
+    /** A soft shadow under ribbons, so they show on the white pages of other apps too. */
+    var shadow = false
+
     /** True when the trail is a continuous ribbon, so the finger should report small moves. */
     val ribbonOn: Boolean get() = trailFx != TrailFx.MATCH && trailFx != TrailFx.OFF
 
-    private class RibbonPt(val x: Float, val y: Float, val t: Float, val n: Int = 0)
+    /** [start]: the first point of a stroke, not joined to the one before it. */
+    private class RibbonPt(val x: Float, val y: Float, val t: Float, val n: Int = 0, val start: Boolean = false)
+
+    /** The finger lifted: the next ribbon point starts a stroke of its own. */
+    private var ribbonBroken = true
 
     private val ribbon = ArrayList<RibbonPt>(96)
     private var ribbonCalls = 0
@@ -814,16 +854,18 @@ class TouchFxState(private val density: Float) {
     private fun ribbonTrail(at: Offset, accent: Color) {
         ribbonColor = accent
         val last = ribbon.lastOrNull()
-        // A new stroke after a pause starts fresh instead of joining the old one.
-        if (last != null && clock - last.t > 0.12f && (Offset(last.x, last.y) - at).getDistance() > 40f * density) ribbon.clear()
-        val prev = ribbon.lastOrNull()
+        // A new stroke after a pause starts on its own instead of joining the old one, which fades as it was.
+        if (last != null && clock - last.t > 0.12f && (Offset(last.x, last.y) - at).getDistance() > 40f * density) ribbonBroken = true
+        val prev = if (ribbonBroken) null else last
+        val fresh = prev == null
+        ribbonBroken = false
         val from = if (prev != null) Offset(prev.x, prev.y) else at
         val steps = if (prev == null) 1 else ((at - from).getDistance() / (6f * density)).toInt().coerceIn(1, 32)
         for (step in 1..steps) {
             val f = step / steps.toFloat()
             val p = Offset(from.x + (at.x - from.x) * f, from.y + (at.y - from.y) * f)
             ribbonCalls++
-            ribbon += RibbonPt(p.x, p.y, clock, ribbonCalls)
+            ribbon += RibbonPt(p.x, p.y, clock, ribbonCalls, start = fresh && step == 1)
             ribbonSpawn(p, accent, ribbonCalls)
         }
         while (ribbon.size > MAX_RIBBON) ribbon.removeAt(0)
@@ -928,9 +970,20 @@ class TouchFxState(private val density: Float) {
         val life = ribbonLife()
         val d = density
         val accent = ribbonColor
+        if (shadow) {
+            for (i in 1 until ribbon.size) {
+                val b = ribbon[i]
+                if (b.start) continue
+                val k = (1f - (clock - b.t) / life).coerceIn(0f, 1f)
+                if (k <= 0f) continue
+                val a = ribbon[i - 1]
+                drawLine(Color.Black, Offset(a.x, a.y), Offset(b.x, b.y), strokeWidth = 11f * d * k, cap = StrokeCap.Round, alpha = 0.16f * k)
+            }
+        }
         for (i in 1 until ribbon.size) {
             val a = ribbon[i - 1]
             val b = ribbon[i]
+            if (b.start) continue
             val k = (1f - (clock - b.t) / life).coerceIn(0f, 1f)
             if (k <= 0f) continue
             val p0 = Offset(a.x, a.y)
@@ -1698,6 +1751,7 @@ class TouchFxState(private val density: Float) {
     /** The finger left the screen. */
     fun lift() {
         cursor = Offset.Unspecified
+        ribbonBroken = true
     }
 
     private fun packEffect(at: Offset, accent: Color, power: Float, slot: Int) {
@@ -2529,10 +2583,11 @@ class TouchFxState(private val density: Float) {
                 // Board traces only run straight and at right angles.
                 val corner = Offset(p1.x, p0.y)
                 for ((s0, s1) in listOf(p0 to corner, corner to p1)) {
-                    drawLine(Color(0xFF2EFFB0), s0, s1, strokeWidth = 6f * d * k, cap = StrokeCap.Square, alpha = 0.2f * k)
-                    drawLine(Color(0xFF2EFFB0), s0, s1, strokeWidth = 1.8f * d, cap = StrokeCap.Square, alpha = 0.9f * k)
+                    drawLine(Color(0xFF2EFFB0), s0, s1, strokeWidth = 9f * d * k, cap = StrokeCap.Square, alpha = 0.26f * k)
+                    drawLine(Color(0xFF2EFFB0), s0, s1, strokeWidth = 2.6f * d, cap = StrokeCap.Square, alpha = 0.95f * k)
+                    drawLine(Color.White, s0, s1, strokeWidth = 0.9f * d, cap = StrokeCap.Square, alpha = 0.8f * k)
                 }
-                if (b.n % 15 == 0) drawCircle(Color(0xFF2EFFB0), radius = 3.5f * d, center = p1, alpha = k, style = Stroke(1.4f * d))
+                if (b.n % 15 == 0) drawCircle(Color(0xFF2EFFB0), radius = 4f * d, center = p1, alpha = k, style = Stroke(1.8f * d))
             }
             TrailFx.VINE -> {
                 val wob = nrm * (sin(b.n * 0.35f) * 4f * d)

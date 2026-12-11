@@ -61,7 +61,7 @@ private fun Suggestions(list: List<Suggestion>, skin: KeySkin, onPick: (Suggesti
     val slots = if (list.size >= 3) list.take(3) else listOf(null) + list + List(2 - list.size) { null }
     Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         slots.forEachIndexed { i, s ->
-            if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight(0.5f).background(skin.text.copy(alpha = 0.18f)))
+            if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight(0.5f).background(skin.stripText.copy(alpha = 0.18f)))
             Box(
                 Modifier
                     .weight(1f)
@@ -81,7 +81,7 @@ private fun Suggestions(list: List<Suggestion>, skin: KeySkin, onPick: (Suggesti
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 6.dp),
                         style = TextStyle(
-                            color = if (s.main) skin.accentText else skin.text,
+                            color = if (s.main) skin.accentText else skin.stripText,
                             fontSize = 16.sp,
                             fontWeight = if (s.main || i == 1) FontWeight.Bold else FontWeight.Normal,
                             fontFamily = skin.family,
@@ -110,19 +110,19 @@ private fun Toolbar(state: KeyboardState, typing: Typing, skin: KeySkin) {
             val style = state.style
             BasicText(
                 if (style == LetterStyle.NORMAL) "Aa" else style.apply("Aa") + "  " + style.label,
-                style = TextStyle(color = if (state.private) skin.text.copy(alpha = 0.3f) else skin.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = skin.family),
+                style = TextStyle(color = if (state.private) skin.stripText.copy(alpha = 0.3f) else skin.stripText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = skin.family),
             )
         }
         Spacer(Modifier.weight(1f))
         if (state.private || state.field.incognito) {
-            BasicText("Private: nothing learned", style = TextStyle(color = skin.text.copy(alpha = 0.55f), fontSize = 12.sp, fontFamily = skin.family))
+            BasicText("Private: nothing learned", style = TextStyle(color = skin.stripText.copy(alpha = 0.55f), fontSize = 12.sp, fontFamily = skin.family))
             Spacer(Modifier.width(8.dp))
         }
         Box(
             Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)).semantics { contentDescription = "Switch keyboard" }.clickable { typing.pickKeyboard() },
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(Modifier.size(20.dp)) { drawGlobe(skin.text) }
+            Canvas(Modifier.size(20.dp)) { drawGlobe(skin.stripText) }
         }
     }
 }
@@ -133,7 +133,7 @@ private fun ToolButton(description: String, skin: KeySkin, onClick: () -> Unit) 
         Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)).semantics { contentDescription = description }.clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(20.dp)) { drawGear(skin.text) }
+        Canvas(Modifier.size(20.dp)) { drawGear(skin.stripText) }
     }
 }
 
@@ -151,7 +151,7 @@ private fun StylePicker(state: KeyboardState, skin: KeySkin, onKeys: (KeyboardSe
                     Modifier
                         .height(30.dp)
                         .clip(RoundedCornerShape(15.dp))
-                        .background(if (on) skin.accent.copy(alpha = 0.35f) else skin.text.copy(alpha = 0.08f))
+                        .background(if (on) skin.accent.copy(alpha = 0.35f) else skin.stripText.copy(alpha = 0.08f))
                         .semantics { contentDescription = "Letter style ${style.label}" }
                         .clickable {
                             onKeys(state.keys.copy(letterStyle = style))
@@ -160,7 +160,7 @@ private fun StylePicker(state: KeyboardState, skin: KeySkin, onKeys: (KeyboardSe
                         .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    BasicText(style.apply(style.label), maxLines = 1, style = TextStyle(color = skin.text, fontSize = 15.sp, fontFamily = skin.family))
+                    BasicText(style.apply(style.label), maxLines = 1, style = TextStyle(color = skin.stripText, fontSize = 15.sp, fontFamily = skin.family))
                 }
             }
         }
@@ -170,8 +170,8 @@ private fun StylePicker(state: KeyboardState, skin: KeySkin, onKeys: (KeyboardSe
         ) {
             Canvas(Modifier.size(14.dp)) {
                 val s = Stroke(2.dp.toPx(), cap = StrokeCap.Round)
-                drawLine(skin.text, Offset.Zero, Offset(size.width, size.height), strokeWidth = s.width, cap = StrokeCap.Round)
-                drawLine(skin.text, Offset(size.width, 0f), Offset(0f, size.height), strokeWidth = s.width, cap = StrokeCap.Round)
+                drawLine(skin.stripText, Offset.Zero, Offset(size.width, size.height), strokeWidth = s.width, cap = StrokeCap.Round)
+                drawLine(skin.stripText, Offset(size.width, 0f), Offset(0f, size.height), strokeWidth = s.width, cap = StrokeCap.Round)
             }
         }
     }

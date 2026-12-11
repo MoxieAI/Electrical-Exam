@@ -82,6 +82,7 @@ class Prefs(context: Context) {
             pickedSky = enumOr(sp.getString(KEY_PICKED_SKY, null), d.pickedSky),
             motes = enumOr(sp.getString(KEY_MOTES, null), d.motes),
             fxOverApps = sp.getBoolean(KEY_FX_OVER_APPS, d.fxOverApps),
+            appTrails = sp.getBoolean(KEY_APP_TRAILS, d.appTrails),
         )
     }
 
@@ -150,6 +151,7 @@ class Prefs(context: Context) {
         putString(KEY_PICKED_SKY, s.pickedSky.name)
         putString(KEY_MOTES, s.motes.name)
         putBoolean(KEY_FX_OVER_APPS, s.fxOverApps)
+        putBoolean(KEY_APP_TRAILS, s.appTrails)
     }
 
     /**
@@ -330,6 +332,7 @@ class Prefs(context: Context) {
         private const val KEY_PICKED_SKY = "picked_sky"
         private const val KEY_MOTES = "motes"
         private const val KEY_FX_OVER_APPS = "fx_over_apps"
+        private const val KEY_APP_TRAILS = "app_trails"
 
         /** The one settings file, also watched by the accessibility service for live changes. */
         fun shared(context: Context): android.content.SharedPreferences = context.getSharedPreferences("aether", Context.MODE_PRIVATE)

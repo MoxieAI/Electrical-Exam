@@ -732,6 +732,8 @@ data class LauncherSettings(
     val motes: Motes = Motes.AUTO,
     /** Your tap effect bursts over other apps too. Needs Aether's accessibility switch. */
     val fxOverApps: Boolean = false,
+    /** With [fxOverApps], scrolling in other apps draws your swipe trail too. */
+    val appTrails: Boolean = true,
 )
 
 /** Nothing drifts over the wallpaper: no overlays and no floating dots. */

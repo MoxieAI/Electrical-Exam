@@ -152,6 +152,8 @@ import com.aether.launcher.ui.overlay.QuickAction
 import com.aether.launcher.ui.overlay.QuickActionsOverlay
 import com.aether.launcher.ui.overlay.QuickTarget
 import com.aether.launcher.ui.overlay.SettingsSheet
+import com.aether.launcher.ui.overlay.KeyboardStudioPage
+import com.aether.launcher.ui.keyboard.KeyboardStudio
 import com.aether.launcher.ui.theme.IconLook
 import com.aether.launcher.ui.theme.LocalAppMaterials
 import com.aether.launcher.ui.theme.LocalIconLook
@@ -293,6 +295,7 @@ fun LauncherScreen(vm: LauncherModel) {
     var controlOpen by remember { mutableStateOf(false) }
     var switcherOpen by remember { mutableStateOf(false) }
     var hubOpen by remember { mutableStateOf(false) }
+    var keyboardOpen by remember { mutableStateOf(false) }
     var accessAsk by remember { mutableStateOf<SystemAction?>(null) }
     var booting by remember { mutableStateOf(settings.bootIntro && !BootState.played) }
     val recents by vm.recents.collectAsStateWithLifecycle()
@@ -613,9 +616,21 @@ fun LauncherScreen(vm: LauncherModel) {
         accessAsk = null
     }
 
+    // Chrome Keys' gear opens its page.
+    LaunchedEffect(Unit) {
+        snapshotFlow { KeyboardStudio.requested }.collect {
+            if (it) {
+                KeyboardStudio.requested = false
+                settingsOpen = false
+                keyboardOpen = true
+            }
+        }
+    }
     LaunchedEffect(vm) {
         vm.homePresses.collect {
-            if (quick != null || settingsOpen || notifOpen || controlOpen || switcherOpen || hubOpen || drawer.isOpen || drawer.value > 0.01f) {
+            if (keyboardOpen) {
+                keyboardOpen = false
+            } else if (quick != null || settingsOpen || notifOpen || controlOpen || switcherOpen || hubOpen || drawer.isOpen || drawer.value > 0.01f) {
                 quick = null
                 settingsOpen = false
                 notifOpen = false
@@ -1140,6 +1155,17 @@ fun LauncherScreen(vm: LauncherModel) {
                         .onFailure { toast("No photo picker on this phone") }
                 },
                 onImportText = { Inbox.incoming.value = it },
+                onKeyboard = {
+                    settingsOpen = false
+                    keyboardOpen = true
+                },
+            )
+
+            KeyboardStudioPage(
+                open = keyboardOpen,
+                settings = settings,
+                accent = palette.value.accent,
+                onDismiss = { keyboardOpen = false },
             )
 
             BuddyHouse(

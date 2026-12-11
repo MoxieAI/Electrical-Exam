@@ -19,6 +19,9 @@ object Dictionary {
     private val waiting = mutableListOf<(Lexicon) -> Unit>()
     private var reading = false
 
+    /** The word list once it's read; null before (tests wait on this). */
+    val loaded: Lexicon? get() = cached
+
     /** Calls [ready] on the main thread with the word list: right away if it's read, or once it is. */
     fun get(context: Context, ready: (Lexicon) -> Unit) {
         cached?.let {
