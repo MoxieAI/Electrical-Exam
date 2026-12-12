@@ -3,9 +3,29 @@
 These ideas build on your *Chrome Launcher* idea book; I left out what it already covers.
 Each one is rated by how hard it is to build on top of this code.
 
-## Status: what's built (version 0.9)
+## Status: what's built (version 0.10)
 
-New in 0.9, a keyboard you'd actually type on:
+New in 0.10, Power mode, the whole phone and not just home:
+- **Done:**
+  - A shell through Shizuku (a user service Aether runs in Shizuku's process) or root,
+    plus the one-command ADB unlock for phone-wide settings.
+  - One-tap setup of every special access Aether uses, including the accessibility
+    service that Android 13+ otherwise blocks for sideloaded apps.
+  - Whole-phone Material You colors from the world (six styles, repaints on world change,
+    restores the phone's own), status bar icon hiding, animation speed, night light,
+    grayscale, invert, always-on, stay awake, pop-ups, Private DNS.
+  - Wi-Fi, Bluetooth, mobile data, airplane, location and NFC flipping in place, on the
+    page and on the control center tiles.
+  - Stop and freeze apps (with a guard for the phone's own parts and current role
+    holders), display size, and restart / power off / recovery / bootloader with a question.
+- **Next, if wanted:**
+  - Try every command on real phones from a few makers and note which ones they block.
+  - Per-app battery limits (`cmd appops set ... RUN_ANY_IN_BACKGROUND ignore`) and
+    per-app notification blocking.
+  - A schedule: grayscale and Do Not Disturb at bedtime, back in the morning.
+  - Hiding the navigation bar's pill and gesture tweaks where the phone allows it.
+
+New in 0.9 (shipped inside 0.10), a keyboard you'd actually type on:
 - **Done:**
   - Spell check from a 60,000-word list with word frequencies: an underlined word, a
     three-word strip, fixes only for clear typos (scored by where the keys are), undo on

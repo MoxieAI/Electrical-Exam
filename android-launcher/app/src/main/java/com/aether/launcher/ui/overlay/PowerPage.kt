@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -456,7 +457,7 @@ fun PowerPage(open: Boolean, apps: List<AppInfo>, worldColor: Color, accent: Col
             Section("DISPLAY SIZE")
             Locked(full, "Needs Shizuku or root")
             val stable = DisplayMetrics.DENSITY_DEVICE_STABLE
-            val now = context.resources.displayMetrics.densityDpi
+            val now = LocalResources.current.displayMetrics.densityDpi
             BasicText("Everything on screen bigger or smaller, in every app.", style = PowerHint.themed)
             Spacer(Modifier.height(8.dp))
             Chips {

@@ -804,13 +804,14 @@ class LauncherScreenshotTest {
     }
 
     /** Steps the clock until [done] holds; Power mode's work runs on background threads. */
-    private fun settle(done: () -> Boolean) {
-        repeat(150) {
+    private fun settle(why: () -> String = { "" }, done: () -> Boolean) {
+        val until = System.currentTimeMillis() + 15_000L
+        while (System.currentTimeMillis() < until) {
             if (done()) return
             advance(40)
-            Thread.sleep(15)
+            Thread.sleep(20)
         }
-        assertTrue("timed out waiting", done())
+        assertTrue("timed out waiting. ${why()}", done())
     }
 
     @Test
@@ -826,6 +827,7 @@ class LauncherScreenshotTest {
             }
         }
         settle { compose.onAllNodesWithText("Shizuku isn't installed yet.").fetchSemanticsNodes().isNotEmpty() }
+        advance(1000)
         compose.onNodeWithText("Locked: Aether has an app's usual rights").assertExists()
         compose.onNodeWithText("Get Shizuku").assertExists()
         compose.onNodeWithText("adb shell pm grant ${app.packageName} android.permission.WRITE_SECURE_SETTINGS").assertExists()
@@ -857,11 +859,13 @@ class LauncherScreenshotTest {
             }
             settle { compose.onAllNodesWithText("Full control through Shizuku").fetchSemanticsNodes().isNotEmpty() }
             settle { compose.onAllNodesWithText("Unfreeze").fetchSemanticsNodes().isNotEmpty() }
+            // Let the page finish sliding in: a tap on something still moving is let go, as on a phone.
+            advance(1000)
 
             // Paint the whole phone with the world's color.
             compose.onNodeWithText("Paint the phone with my world").performClick()
             val cr = app.contentResolver
-            settle { com.aether.launcher.system.PhoneLook.paintedColor(android.provider.Settings.Secure.getString(cr, com.aether.launcher.system.PhoneLook.THEME)) == 0xFFFF4FD8.toInt() }
+            settle({ "paint=${com.aether.launcher.data.Prefs(app).paintPhone} colors=${android.provider.Settings.Secure.getString(cr, com.aether.launcher.system.PhoneLook.THEME)}" }) { com.aether.launcher.system.PhoneLook.paintedColor(android.provider.Settings.Secure.getString(cr, com.aether.launcher.system.PhoneLook.THEME)) == 0xFFFF4FD8.toInt() }
             settle { compose.onAllNodesWithText("Expressive").fetchSemanticsNodes().isNotEmpty() }
             // Hide the alarm icon from Android's status bar.
             compose.onNodeWithText("Alarm").performClick()

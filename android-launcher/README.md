@@ -52,7 +52,13 @@ liquid-chrome board.
 |---|
 | ![](docs/settings-buddy.jpg) |
 
-**New in 0.9: Chrome Keys grows up: spell check, glide typing, a page to make it yours, trails over apps**
+**New in 0.10: Power mode: the whole phone, not just the home screen**
+
+| Locked: three ways in | Unlocked: one-tap setup, whole-phone colors, status bar icons | Radios, apps, display size and restart |
+|---|---|---|
+| ![](docs/power-locked.jpg) | ![](docs/power-unlocked.jpg) | ![](docs/power-switches.jpg) |
+
+**Also in 0.10 (first shipped as 0.9): Chrome Keys grows up: spell check, glide typing, a page to make it yours, trails over apps**
 
 | Typing "teh": the fix waits in the middle | Gliding "hello" with your trail | The Chrome Keys page: Pill keys, Candy colors, Script letters |
 |---|---|---|
@@ -167,7 +173,63 @@ full color.
 
 ## What's in it
 
+### New in 0.10: Power mode
+
+Aether is an app, so Android gives it an app's rights: it can be your home screen, your
+keyboard and your wallpaper, and it can open the system's panels, but the phone's own
+switches belong to the phone's *shell*. Power mode is how Aether gets the shell's rights,
+after a one-time unlock that only you can do. Open it from **Settings → Aether OS → Power**
+or the **Power mode** card at the top of the Aether OS hub.
+
+**Three ways in** (the page shows each, with what's needed and a button for it):
+- **Shizuku, on the phone.** A free app that lends its shell to apps you allow. Install it,
+  start it with wireless debugging (it walks you through it), then tap **Connect** in Aether
+  and allow it. No computer needed. Without root, Shizuku has to be started again after
+  each restart; Aether picks it back up on its own.
+- **One command from a computer**, which stays after restarts:
+  `adb shell pm grant com.aether.launcher android.permission.WRITE_SECURE_SETTINGS`.
+  The page has a Copy button. This opens the phone-wide settings below; the radios, apps
+  and restart need Shizuku or root.
+- **Root.** Tap **Use root** and your root app asks once.
+
+**What it does, once unlocked:**
+- **One-tap setup**: notification access, usage access, modify system settings, Do Not
+  Disturb access, system actions (Aether's accessibility service) and Chrome Keys in the
+  keyboard list, all at once, with a tick for each. On Android 13 and newer this also gets
+  around the "restricted setting" wall that stops you turning on accessibility for an app
+  that didn't come from an app store.
+- **Whole-phone colors**: Android's own Material You colors (quick settings, Settings, the
+  phone's keyboard and every app that follows them) grow from your world's color, in six
+  styles, and repaint when you change worlds. **Back to my colors** puts back exactly what
+  the phone had.
+- **Status bar icons**: hide any of sixteen from Android's own status bar (alarm, ringer,
+  Do Not Disturb, Bluetooth, Wi-Fi, VPN, location, cast, NFC and more).
+- **Motion**: every animation on the phone off, quick, normal, relaxed or dreamy.
+- **Screen**: night light, grayscale, invert colors, always-on display, stay awake while
+  charging, pop-up notifications.
+- **Private DNS**: off, automatic, block ads, family safe, Cloudflare or Google, for every
+  app and browser on the phone.
+- **Switches that flip in place**: Wi-Fi, Bluetooth, mobile data, airplane mode, location
+  and NFC, on the page and on the control center's tiles (which used to open a panel).
+- **Apps**: stop one that's misbehaving, or freeze one you never use (it stays installed
+  with its data but can't open, run or notify you until you unfreeze it on the same page).
+  Android itself, Settings, the phone app, Play services, the store, Shizuku, root, Aether,
+  and whatever is your dialer, messages, home and keyboard right now are never offered and
+  are refused if asked for.
+- **Display size**: smaller, default, larger, largest, in every app.
+- **Restart**: restart, power off, recovery or bootloader, each with a question first.
+
+**What no app can do, Power mode included.** It can't replace Android: the lock screen's
+PIN pad, the calling screen, the real recents screen and the font other apps draw with stay
+Android's. Changing those takes a custom ROM, which means unlocking the bootloader and
+wiping the phone. Phones whose maker replaced Material You may ignore the colors, and a few
+makers block some of the settings. **Power mode has been tested against a simulated shell,
+not yet on a real phone**, so if a switch doesn't take, the page says what the phone
+answered and the control center falls back to the system's panel.
+
 ### New in 0.9: a real keyboard, made yours, and trails that follow you into apps
+
+(0.9 never went out on its own; it ships inside 0.10.)
 
 **Spell check and fixes.** Chrome Keys now knows 60,000 English words and how often each is
 used. The word you're typing is underlined, and the strip above the keys offers three
@@ -1012,6 +1074,9 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | `ui/os/SystemHub.kt` | Aether OS, the system actions disclosure and the boot animation |
 | `system/OsControls.kt` | Reading and changing phone state: network, sound, torch, brightness, panels, app usage |
 | `system/AetherAccess.kt` | The accessibility service behind lock, screenshot, the power menu, recents, and effects over apps |
+| `system/Power.kt`, `system/ShellService.kt`, `aidl/.../IAetherShell.aidl` | Power mode's shell through Shizuku or root, its commands, and the apps it never touches |
+| `system/PhoneLook.kt` | Whole-phone colors, status bar icons, motion, screen switches and Private DNS through secure settings |
+| `ui/overlay/PowerPage.kt` | The Power page |
 | `ui/buddy/Alive.kt` | Faces, signs, fidgets and poses that make buddies feel alive |
 | `ui/buddy/Orders.kt` | Buddy commands, tricks and the command ring |
 | `system/CrashLog.kt`, `ui/os/CrashNotice.kt` | Keeping the last crash and the card that shows it |
@@ -1051,7 +1116,7 @@ lambdas, so animating never recomposes the UI.
   option's name, colors, vibes, a few commands), not any sentence. A real language model
   would need a server or a large on-device model.
 - Weather needs the internet (Open-Meteo); everything else works offline.
-- **Aether OS is a home screen, not a new Android.** The lock screen stays the phone's
+- **Aether OS is a home screen, not a new Android, even with Power mode.** The lock screen stays the phone's
   own: Aether paints your world behind it as the live wallpaper, but the clock, the PIN or
   fingerprint prompt and the notifications there are the phone's. It can't replace the
   phone's own shade outside home, or what other apps look like. Its status bar shows
@@ -1069,14 +1134,18 @@ lambdas, so animating never recomposes the UI.
 - **Over other apps, trails follow scrolls, not fingers.** Android keeps finger positions
   in an app to that app. An accessibility service could take every touch for itself, but
   then apps would stop getting them, so Aether doesn't.
-- **Battery saver, NFC, hotspot and cast** open the phone's pages: Android doesn't let an
+- **Battery saver, hotspot and cast** open the phone's pages: Android doesn't let an
   app flip them. The hotspot page has no official name, so a few phones open the
-  network settings instead.
+  network settings instead. NFC flips in place with Power mode.
 - **No app previews in the switcher.** Android only gives screenshots of other apps to
   the system, so cards show each app's icon and color instead, and only apps Aether
   opened, unless you allow usage access.
 - **Wi-Fi, mobile data, Bluetooth, airplane mode and location** open the phone's own
-  panels: since Android 10 no app may switch them by itself.
+  panels: since Android 10 no app may switch them by itself. With Power mode unlocked
+  through Shizuku or root, they flip in place.
+- **Power mode needs Shizuku, a computer or root once**, and Shizuku without root stops
+  at each restart until you start it again. Its commands have been checked against a
+  simulated shell only, not yet on a real phone, and phone makers can block some of them.
 - Lock, screenshot, the power menu and the phone's recents need the accessibility service,
   which you switch on yourself; Android shows its own warning when you do. Do Not Disturb
   and brightness need their own special access.
