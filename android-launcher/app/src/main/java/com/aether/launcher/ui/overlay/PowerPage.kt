@@ -3,7 +3,9 @@ package com.aether.launcher.ui.overlay
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.Settings
 import android.util.DisplayMetrics
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -68,6 +70,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.aether.launcher.data.AppInfo
 import com.aether.launcher.data.Prefs
+import com.aether.launcher.system.Bedtime
+import com.aether.launcher.system.BedtimePlan
+import com.aether.launcher.system.OsControls
 import com.aether.launcher.system.PhoneLook
 import com.aether.launcher.system.PhoneSwitch
 import com.aether.launcher.system.Power
@@ -92,6 +97,10 @@ private val PowerBody = TextStyle(color = Color.White, fontSize = 15.sp, fontWei
 private val PowerHint = TextStyle(color = Color.White.copy(alpha = 0.62f), fontSize = 12.5.sp)
 private val Good = Color(0xFF6BFF8A)
 
+/** Bedtime's start and end times on offer, in minutes after midnight. */
+private val BedStarts = listOf(21 * 60, 22 * 60, 22 * 60 + 30, 23 * 60, 0)
+private val BedEnds = listOf(6 * 60, 6 * 60 + 30, 7 * 60, 7 * 60 + 30, 8 * 60)
+
 /** Display sizes offered, as a share of the phone's own density. */
 private val Sizes = listOf(0.85f to "Smaller", 1f to "Default", 1.12f to "Larger", 1.25f to "Largest")
 
@@ -109,12 +118,17 @@ private data class PhoneNow(
     val dns: PhoneLook.Dns? = PhoneLook.Dns.AUTO,
     val switches: Map<PhoneSwitch, Boolean?> = emptyMap(),
     val frozen: List<String> = emptyList(),
+    val bedtime: BedtimePlan = BedtimePlan(),
+    val bedtimeOn: Boolean = false,
+    val dndAccess: Boolean = false,
+    val devOptions: Boolean = false,
+    val wireless: Boolean = false,
 )
 
 private fun readPhone(context: Context, withShell: Boolean): PhoneNow {
     val prefs = Prefs(context)
     val shell = Power.shell(context)
-    val status = com.aether.launcher.system.OsControls.read(context)
+    val status = OsControls.read(context)
     return PhoneNow(
         level = Power.level(context),
         via = shell?.via,
@@ -133,8 +147,14 @@ private fun readPhone(context: Context, withShell: Boolean): PhoneNow {
             PhoneSwitch.AIRPLANE to status.airplane,
             PhoneSwitch.LOCATION to status.location,
             PhoneSwitch.NFC to status.nfc,
+            PhoneSwitch.BATTERY_SAVER to status.batterySaver,
         ),
         frozen = if (withShell && shell != null) PowerActions.frozen(shell) else emptyList(),
+        bedtime = Bedtime.plan(context),
+        bedtimeOn = Bedtime.active(context),
+        dndAccess = status.dndAccess,
+        devOptions = PhoneLook.developerOptions(context),
+        wireless = PhoneLook.wirelessDebugging(context),
     )
 }
 
@@ -243,55 +263,62 @@ fun PowerPage(open: Boolean, apps: List<AppInfo>, worldColor: Color, accent: Col
                     style = PowerHint.themed,
                 )
             } else {
+                if (settingsOpen) {
+                    BasicText(
+                        "Phone-wide settings are open, and stay open after restarts. Switches, apps, display size and restart also need " +
+                            "Shizuku running, or root. Phones stop Shizuku when they restart: start it again and Aether picks it back up.",
+                        style = PowerHint.themed,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
                 UnlockCard(
-                    "Shizuku, on the phone",
-                    "No computer needed. Shizuku is a free app that lends its shell to apps you allow; it starts with wireless debugging and walks you through it.",
+                    if (settingsOpen) "Shizuku stopped? Start it again" else "Shizuku, on the phone",
+                    "No computer needed. Shizuku is a free app that lends its shell to apps you allow. Four steps, once; after a restart only step 3.",
                     accent,
                 ) {
                     BasicText(shizukuLine(phone.shizuku), style = PowerHint.themed.copy(color = Color.White.copy(alpha = 0.85f)))
-                    Spacer(Modifier.height(10.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        when (phone.shizuku) {
-                            ShizukuBridge.Status.NOT_INSTALLED, ShizukuBridge.Status.TOO_OLD ->
-                                SmallButton("Get Shizuku", accent) { if (!ShizukuBridge.get(context)) message = "No app store answered" }
-                            ShizukuBridge.Status.NOT_RUNNING -> SmallButton("Open Shizuku", accent) { ShizukuBridge.open(context) }
-                            ShizukuBridge.Status.NEEDS_PERMISSION -> SmallButton("Connect", accent) {
-                                ShizukuBridge.ask { granted ->
-                                    if (granted) {
-                                        act { if (Power.shell(context)?.let { Power.grantSecure(context, it) } == true) "Connected. The whole page is open" else "Connected" }
-                                    } else {
-                                        message = "Shizuku wasn't allowed"
-                                    }
+                    Spacer(Modifier.height(6.dp))
+                    ShizukuSteps(
+                        phone,
+                        accent,
+                        onMessage = { message = it },
+                        onWireless = {
+                            act { if (PhoneLook.setWirelessDebugging(context, true)) "Wireless debugging is on. If the phone asks, allow this Wi-Fi" else "The phone said no" }
+                        },
+                        onConnect = {
+                            ShizukuBridge.ask { granted ->
+                                if (granted) {
+                                    act { if (Power.shell(context)?.let { Power.grantSecure(context, it) } == true) "Connected. The whole page is open" else "Connected" }
+                                } else {
+                                    message = "Shizuku wasn't allowed"
                                 }
                             }
-                            ShizukuBridge.Status.READY -> Unit
-                        }
-                        if (phone.shizuku != ShizukuBridge.Status.NOT_INSTALLED && phone.shizuku != ShizukuBridge.Status.NOT_RUNNING) {
-                            SmallButton("Open Shizuku", accent) { ShizukuBridge.open(context) }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                UnlockCard(
-                    "One command from a computer",
-                    "Turn on USB debugging in Developer options, plug the phone in and run this once. It stays after restarts. " +
-                        "It opens phone-wide settings; switches, apps and restart need Shizuku or root.",
-                    accent,
-                ) {
-                    val command = remember { Power.adbCommand(context) }
-                    BasicText(
-                        command,
-                        style = TextStyle(color = Good, fontSize = 12.sp, fontFamily = FontFamily.Monospace),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color.Black.copy(alpha = 0.45f))
-                            .padding(10.dp),
+                        },
                     )
+                }
+                if (!settingsOpen) {
                     Spacer(Modifier.height(10.dp))
-                    SmallButton("Copy", accent) {
-                        context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("ADB command", command))
-                        message = "Copied"
+                    UnlockCard(
+                        "One command from a computer",
+                        "Turn on USB debugging in Developer options, plug the phone in and run this once. It stays after restarts. " +
+                            "It opens phone-wide settings; switches, apps and restart need Shizuku or root.",
+                        accent,
+                    ) {
+                        val command = remember { Power.adbCommand(context) }
+                        BasicText(
+                            command,
+                            style = TextStyle(color = Good, fontSize = 12.sp, fontFamily = FontFamily.Monospace),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color.Black.copy(alpha = 0.45f))
+                                .padding(10.dp),
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        SmallButton("Copy", accent) {
+                            context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("ADB command", command))
+                            message = "Copied"
+                        }
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -419,6 +446,15 @@ fun PowerPage(open: Boolean, apps: List<AppInfo>, worldColor: Color, accent: Col
                 }
             }
 
+            // ---- Bedtime ----
+            Section("BEDTIME")
+            BedtimeSection(phone, settingsOpen, accent, onPlan = { plan -> act { Bedtime.setPlan(context, plan); null } }) {
+                act {
+                    Bedtime.toggleNow(context)
+                    if (Bedtime.active(context)) "Good night. Bedtime until ${Bedtime.timeText(context, Bedtime.plan(context).end)}" else "Everything is back the way it was"
+                }
+            }
+
             // ---- Private DNS ----
             Section("PRIVATE DNS")
             Locked(settingsOpen, "Unlock to pick who answers the phone's lookups")
@@ -525,6 +561,135 @@ private fun shizukuLine(status: ShizukuBridge.Status): String = when (status) {
     ShizukuBridge.Status.TOO_OLD -> "This Shizuku is too old for Aether. Update it."
     ShizukuBridge.Status.NEEDS_PERMISSION -> "Shizuku is running. Tap Connect and allow Aether."
     ShizukuBridge.Status.READY -> "Connected ✓"
+}
+
+/** Shizuku's setup as numbered steps, each ticked off as the phone gets there. */
+@Composable
+private fun ShizukuSteps(phone: PhoneNow, accent: Color, onMessage: (String) -> Unit, onWireless: () -> Unit, onConnect: () -> Unit) {
+    val context = LocalContext.current
+    val status = phone.shizuku
+    val installed = status != ShizukuBridge.Status.NOT_INSTALLED && status != ShizukuBridge.Status.TOO_OLD
+    val running = status == ShizukuBridge.Status.NEEDS_PERMISSION || status == ShizukuBridge.Status.READY
+    fun open(action: String, otherwise: String) {
+        if (runCatching { context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isFailure) onMessage(otherwise)
+    }
+    Step(1, "Install Shizuku", if (status == ShizukuBridge.Status.TOO_OLD) "This one is too old. Update it" else "Free, from the app store", installed, accent) {
+        if (!installed) {
+            SmallButton(if (status == ShizukuBridge.Status.TOO_OLD) "Update Shizuku" else "Get Shizuku", accent) {
+                if (!ShizukuBridge.get(context)) onMessage("No app store answered")
+            }
+        }
+    }
+    Step(2, "Turn on Developer options", if (phone.devOptions) "On" else "In About phone, tap Build number seven times", phone.devOptions, accent) {
+        if (!phone.devOptions) SmallButton("Open About phone", accent) { open(Settings.ACTION_DEVICE_INFO_SETTINGS, "Open Settings, then About phone") }
+    }
+    Step(
+        3,
+        "Start Shizuku",
+        if (running) {
+            "Running"
+        } else {
+            "Shizuku starts from wireless debugging, on Wi-Fi. The first time, it pairs with a code from Developer options › Wireless " +
+                "debugging (Shizuku shows where). Then tap Start in Shizuku."
+        },
+        running,
+        accent,
+    ) {
+        if (installed && !running) {
+            SmallButton("Open Shizuku", accent) { if (!ShizukuBridge.open(context)) onMessage("Shizuku didn't open") }
+            when {
+                phone.wireless -> Unit
+                // With phone-wide settings open, Aether can switch it on itself.
+                phone.level != PowerLevel.LOCKED -> SmallButton("Turn on wireless debugging", accent, onWireless)
+                phone.devOptions -> SmallButton("Open Developer options", accent) {
+                    open(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, "Open Settings, then Developer options")
+                }
+            }
+        }
+    }
+    Step(4, "Let Aether in", if (status == ShizukuBridge.Status.READY) "Connected" else "Shizuku asks you once", status == ShizukuBridge.Status.READY, accent) {
+        if (status == ShizukuBridge.Status.NEEDS_PERMISSION) SmallButton("Connect", accent, onConnect)
+    }
+}
+
+/** One numbered step: a ✓ once it's done, what to do, and the buttons that do it. */
+@Composable
+private fun Step(n: Int, title: String, text: String, done: Boolean, accent: Color, buttons: @Composable () -> Unit) {
+    Row(Modifier.padding(top = 10.dp)) {
+        Box(
+            Modifier
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(if (done) Good.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.08f))
+                .border(1.dp, if (done) Good else accent.copy(alpha = 0.6f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            BasicText(if (done) "✓" else "$n", style = PowerHint.copy(color = if (done) Good else Color.White, fontWeight = FontWeight.SemiBold))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            BasicText(title, style = PowerBody.themed.copy(color = if (done) Color.White.copy(alpha = 0.7f) else Color.White))
+            Spacer(Modifier.height(2.dp))
+            BasicText(text, style = PowerHint.themed)
+            if (!done) {
+                Spacer(Modifier.height(6.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { buttons() }
+            }
+        }
+    }
+}
+
+/** Bedtime: the phone winds down every night by itself and puts everything back in the morning. */
+@Composable
+private fun BedtimeSection(phone: PhoneNow, settingsOpen: Boolean, accent: Color, onPlan: (BedtimePlan) -> Unit, onNow: () -> Unit) {
+    val context = LocalContext.current
+    val plan = phone.bedtime
+    fun time(minute: Int) = if (minute == 0) "Midnight" else Bedtime.timeText(context, minute)
+    BasicText(
+        "Every night the phone winds down by itself, and every morning it puts back exactly what it changed.",
+        style = PowerHint.themed,
+    )
+    if (!settingsOpen) {
+        Spacer(Modifier.height(6.dp))
+        BasicText(
+            "🔒 Gray, warm and quiet need Power mode unlocked. Do Not Disturb works with its own access.",
+            style = PowerHint.themed.copy(color = Color.White.copy(alpha = 0.8f)),
+        )
+    }
+    Toggle(
+        "Every night",
+        if (plan.enabled) "From ${time(plan.start)} to ${time(plan.end)}" else "Off. Start it by hand below any time",
+        plan.enabled,
+        accent,
+    ) { on -> onPlan(plan.copy(enabled = on)) }
+    BasicText("Starts", style = PowerHint.themed)
+    Spacer(Modifier.height(6.dp))
+    Chips { BedStarts.forEach { m -> Chip(time(m), plan.start == m, accent) { onPlan(plan.copy(start = m)) } } }
+    Spacer(Modifier.height(10.dp))
+    BasicText("Ends", style = PowerHint.themed)
+    Spacer(Modifier.height(6.dp))
+    Chips { BedEnds.forEach { m -> Chip(time(m), plan.end == m, accent) { onPlan(plan.copy(end = m)) } } }
+    Toggle("Go gray", "Black and white makes scrolling a lot less tempting", plan.grayscale, accent) { onPlan(plan.copy(grayscale = it)) }
+    Toggle("Warm the screen", "Night light, easier on your eyes", plan.nightLight, accent) { onPlan(plan.copy(nightLight = it)) }
+    Toggle(
+        "Silence the phone",
+        if (phone.dndAccess) "Do Not Disturb: only your favorites and alarms get through" else "Do Not Disturb needs its own access: tap Allow Do Not Disturb below",
+        plan.doNotDisturb,
+        accent,
+    ) { onPlan(plan.copy(doNotDisturb = it)) }
+    Toggle("Hold pop-ups", "Notifications wait in the shade instead of dropping over what you're doing", plan.quiet, accent) { onPlan(plan.copy(quiet = it)) }
+    Spacer(Modifier.height(8.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        SmallButton(if (phone.bedtimeOn) "End bedtime now" else "Start bedtime now", accent, onNow)
+        if (!phone.dndAccess && plan.doNotDisturb) {
+            Spacer(Modifier.width(10.dp))
+            SmallButton("Allow Do Not Disturb", accent) { OsControls.openDndAccess(context) }
+        }
+    }
+    if (phone.bedtimeOn) {
+        Spacer(Modifier.height(6.dp))
+        BasicText("Bedtime is on until ${time(plan.end)}. Changes to the list above start tomorrow night.", style = PowerHint.themed)
+    }
 }
 
 @Composable

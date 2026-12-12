@@ -38,6 +38,8 @@
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
+    <!-- Bedtime: sets its next start or end again after the phone restarts. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Package visibility (Android 11+): a launcher needs to see every launchable app. -->
     <queries>
@@ -194,6 +196,18 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/lava_widget_info" />
+        </receiver>
+
+        <!-- Bedtime: starts and ends on time, and comes back after a restart, an update or a clock change. -->
+        <receiver
+            android:name=".system.BedtimeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
         </receiver>
 
         <!--

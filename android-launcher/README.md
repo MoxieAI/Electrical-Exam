@@ -52,6 +52,12 @@ liquid-chrome board.
 |---|
 | ![](docs/settings-buddy.jpg) |
 
+**New in 0.11: bedtime, Power tiles in the control center, and Shizuku step by step**
+
+| Bedtime: gray, warm and quiet every night | Night light, grayscale, block ads and bedtime tiles | After a restart: start Shizuku again in four steps |
+|---|---|---|
+| ![](docs/power-bedtime.jpg) | ![](docs/control-center-power.jpg) | ![](docs/power-restart.jpg) |
+
 **New in 0.10: Power mode: the whole phone, not just the home screen**
 
 | Locked: three ways in | Unlocked: one-tap setup, whole-phone colors, status bar icons | Radios, apps, display size and restart |
@@ -172,6 +178,31 @@ Honk (the Molten clock) without their color layers; phones on Android 13+ show t
 full color.
 
 ## What's in it
+
+### New in 0.11: bedtime, Power tiles, and an easier unlock
+
+- **Bedtime** (Power page → Bedtime). Every night from the time you pick (9 PM to
+  midnight) until the morning (6 to 8 AM), the phone goes gray, warms the screen, turns on
+  Do Not Disturb and holds pop-up notifications, whichever of those you leave on. In the
+  morning it puts back exactly what it changed, so a color-correction setting or a Do Not
+  Disturb you'd already set comes back as it was. **Start bedtime now** runs it by hand
+  until the morning; **End bedtime now** stops it and keeps it off for the rest of that
+  night. It keeps its own alarm, set again after the phone restarts, Aether updates or the
+  clock or time zone changes. Gray, warm and quiet need Power mode's phone-wide settings;
+  Do Not Disturb needs its own access (one-tap setup turns it on, or tap **Allow Do Not
+  Disturb**). Android may run the alarm a few minutes late to save battery.
+- **Four new control center tiles**: night light, grayscale, block ads (Private DNS) and
+  bedtime. Before Power mode is unlocked they say **Needs Power** and open the Power page.
+  The **battery saver** tile now flips battery saver in place with Shizuku or root.
+- **Shizuku in four ticked steps**: install it, turn on Developer options (a button opens
+  About phone), start it with wireless debugging, and let Aether in. Each step ticks
+  itself off as the phone gets there. Once phone-wide settings are open, Aether can switch
+  wireless debugging on for you; Android may ask once to allow the Wi-Fi network. After a
+  restart the page shows a short **Shizuku stopped? Start it again** card instead of the
+  computer command you've already used.
+- **Sturdier on fussy phones**: a few phones keep some settings from apps even after the
+  unlock. With Shizuku or root, Aether now reads those through the shell instead of
+  guessing.
 
 ### New in 0.10: Power mode
 
@@ -1077,6 +1108,7 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | `system/Power.kt`, `system/ShellService.kt`, `aidl/.../IAetherShell.aidl` | Power mode's shell through Shizuku or root, its commands, and the apps it never touches |
 | `system/PhoneLook.kt` | Whole-phone colors, status bar icons, motion, screen switches and Private DNS through secure settings |
 | `ui/overlay/PowerPage.kt` | The Power page |
+| `system/Bedtime.kt` | Bedtime's plan, its nightly alarm, and putting the phone back in the morning |
 | `ui/buddy/Alive.kt` | Faces, signs, fidgets and poses that make buddies feel alive |
 | `ui/buddy/Orders.kt` | Buddy commands, tricks and the command ring |
 | `system/CrashLog.kt`, `ui/os/CrashNotice.kt` | Keeping the last crash and the card that shows it |
@@ -1134,9 +1166,12 @@ lambdas, so animating never recomposes the UI.
 - **Over other apps, trails follow scrolls, not fingers.** Android keeps finger positions
   in an app to that app. An accessibility service could take every touch for itself, but
   then apps would stop getting them, so Aether doesn't.
-- **Battery saver, hotspot and cast** open the phone's pages: Android doesn't let an
-  app flip them. The hotspot page has no official name, so a few phones open the
-  network settings instead. NFC flips in place with Power mode.
+- **Hotspot and cast** open the phone's pages: Android doesn't let an app flip them. The
+  hotspot page has no official name, so a few phones open the network settings instead.
+  Battery saver opens its page too, unless Power mode has Shizuku or root, which flips it
+  (and NFC) in place.
+- **Bedtime runs on Android's alarm, not an exact one,** so it may start or end a few
+  minutes late; asking for exact alarms would need yet another special access.
 - **No app previews in the switcher.** Android only gives screenshots of other apps to
   the system, so cards show each app's icon and color instead, and only apps Aether
   opened, unless you allow usage access.

@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.aether.launcher.data.Prefs
 import com.aether.launcher.system.DeviceStatus
 import com.aether.launcher.system.Net
+import com.aether.launcher.system.OsControls
 import com.aether.launcher.system.PhoneLook
 import com.aether.launcher.system.PhoneSwitch
 import com.aether.launcher.system.Power
@@ -89,6 +90,7 @@ class PowerTest {
         assertEquals("cmd connectivity airplane-mode disable", PowerCommands.switch(PhoneSwitch.AIRPLANE, false))
         assertTrue(PowerCommands.switch(PhoneSwitch.LOCATION, false).startsWith("cmd location set-location-enabled false"))
         assertEquals("svc nfc enable", PowerCommands.switch(PhoneSwitch.NFC, true))
+        assertEquals("cmd power set-mode 1 || settings put global low_power 1", PowerCommands.switch(PhoneSwitch.BATTERY_SAVER, true))
         assertEquals("svc power reboot", PowerCommands.restart(Restart.RESTART))
         assertEquals("svc power shutdown", PowerCommands.restart(Restart.POWER_OFF))
         assertEquals("svc power reboot recovery", PowerCommands.restart(Restart.RECOVERY))
@@ -287,5 +289,91 @@ class PowerTest {
         assertEquals("Data off", tileState(OsTile.INTERNET, DeviceStatus(mobileData = false, power = true), false).detail)
         assertEquals("Wi-Fi", tileState(OsTile.INTERNET, DeviceStatus(net = Net.WIFI, mobileData = false, power = true), false).detail)
         assertEquals("Offline", tileState(OsTile.INTERNET, DeviceStatus(mobileData = false), false).detail)
+    }
+
+    @Test
+    fun powerTilesFollowThePhoneAndSayWhenTheyNeedPower() {
+        for (tile in listOf(OsTile.NIGHT_LIGHT, OsTile.GRAYSCALE, OsTile.BLOCK_ADS)) {
+            assertEquals("$tile", "Needs Power", tileState(tile, DeviceStatus(), false).detail)
+        }
+        assertEquals("Off", tileState(OsTile.NIGHT_LIGHT, DeviceStatus(secure = true), false).detail)
+        val bedtime = tileState(OsTile.BEDTIME, DeviceStatus(bedtime = true, bedtimeNote = "Until 7:00 AM"), false)
+        assertTrue(bedtime.on)
+        assertEquals("Until 7:00 AM", bedtime.detail)
+
+        // The status reads what the phone really has.
+        unlock()
+        assertTrue(OsControls.read(context).secure)
+        assertFalse(OsControls.read(context).nightLight)
+        PhoneLook.setScreen(context, PhoneLook.Screen.NIGHT_LIGHT, true)
+        PhoneLook.setScreen(context, PhoneLook.Screen.GRAYSCALE, true)
+        PhoneLook.setDns(context, PhoneLook.Dns.BLOCK_ADS)
+        val s = OsControls.read(context)
+        assertTrue(s.nightLight)
+        assertTrue(s.grayscale)
+        assertTrue(s.blockAds)
+        val tile = tileState(OsTile.BLOCK_ADS, s, false)
+        assertTrue(tile.on)
+        assertEquals("On", tile.detail)
+    }
+
+    @Test
+    fun snapshotsPutBackExactlyWhatWasThere() {
+        unlock()
+        Settings.Secure.putInt(context.contentResolver, "accessibility_display_daltonizer", 12)
+        Settings.Secure.putInt(context.contentResolver, "accessibility_display_daltonizer_enabled", 1)
+        Settings.Global.putInt(context.contentResolver, Settings.Global.STAY_ON_WHILE_PLUGGED_IN, 2)
+        val gray = PhoneLook.snapshot(context, PhoneLook.Screen.GRAYSCALE)
+        val awake = PhoneLook.snapshot(context, PhoneLook.Screen.STAY_AWAKE)
+        assertEquals("1/12", gray)
+        PhoneLook.setScreen(context, PhoneLook.Screen.GRAYSCALE, true)
+        PhoneLook.setScreen(context, PhoneLook.Screen.STAY_AWAKE, false)
+        assertTrue(PhoneLook.restore(context, PhoneLook.Screen.GRAYSCALE, gray))
+        assertTrue(PhoneLook.restore(context, PhoneLook.Screen.STAY_AWAKE, awake))
+        assertEquals(12, Settings.Secure.getInt(context.contentResolver, "accessibility_display_daltonizer", -1))
+        assertEquals(1, Settings.Secure.getInt(context.contentResolver, "accessibility_display_daltonizer_enabled", -1))
+        assertEquals(2, Settings.Global.getInt(context.contentResolver, Settings.Global.STAY_ON_WHILE_PLUGGED_IN, -1))
+        assertFalse(PhoneLook.restore(context, PhoneLook.Screen.NIGHT_LIGHT, "junk"))
+    }
+
+    @Test
+    fun wirelessDebuggingNeedsTheUnlock() {
+        assertFalse(PhoneLook.setWirelessDebugging(context, true))
+        assertFalse(PhoneLook.wirelessDebugging(context))
+        unlock()
+        assertTrue(PhoneLook.setWirelessDebugging(context, true))
+        assertTrue(PhoneLook.wirelessDebugging(context))
+        assertEquals(1, Settings.Global.getInt(context.contentResolver, "adb_wifi_enabled", 0))
+    }
+
+    @Test
+    fun hiddenSettingsAreReadThroughTheShellOffTheMainThread() {
+        val shell = FakeShell(app) { cmd ->
+            when (cmd) {
+                "settings get secure night_display_activated" -> ShellResult(0, "1\n")
+                else -> ShellResult(0, "null\n")
+            }
+        }
+        Power.testShell = shell
+        // The main thread never waits on the shell.
+        assertNull(PhoneLook.shellRead(context, "secure", "night_display_activated"))
+        assertTrue(shell.ran.isEmpty())
+        var read: String? = null
+        var missing: String? = "unset"
+        var odd: String? = "unset"
+        val worker = Thread {
+            read = PhoneLook.shellRead(context, "secure", "night_display_activated")
+            missing = PhoneLook.shellRead(context, "global", "zorblax_setting")
+            odd = PhoneLook.shellRead(context, "secure", "x; reboot")
+        }
+        worker.start()
+        worker.join()
+        val again = Thread { PhoneLook.shellRead(context, "secure", "night_display_activated") }
+        again.start()
+        again.join()
+        assertEquals("1", read)
+        assertNull("the shell's null is no value", missing)
+        assertNull("a key that isn't one never reaches the shell", odd)
+        assertEquals(listOf("settings get secure night_display_activated", "settings get global zorblax_setting"), shell.ran)
     }
 }

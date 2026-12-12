@@ -20,6 +20,7 @@ enum class GlyphType {
     OPEN, STAR, STAR_OUTLINE, DOCK, UNDOCK, INFO, TRASH, SEARCH, GEAR, CLOSE, CHEVRON_UP, BOLT, SPARKLE, PAGES, SWIPE, SWIPE_OFF, BELL, LAYOUT, DROP,
     BACK, PLUS, WIFI, BLUETOOTH, TORCH, MOON, PLANE, VOLUME, MUTE, VIBRATE, SUN, LOCK, POWER, SCREENSHOT, RECENTS, HOME, LOCATION,
     ROTATE, PLAY, PAUSE, NEXT, PREV, SIGNAL, DATA, FONT, SHIELD, GRID, TIMER, BATTERY, NFC, HOTSPOT, CAST, ALARM, CAMERA, STORAGE,
+    NIGHT_LIGHT, GRAYSCALE, BLOCK_ADS, BEDTIME,
 }
 
 /** Small line icons drawn in code, so the app needs no icon library. */
@@ -366,6 +367,52 @@ fun DrawScope.drawGlyph(type: GlyphType, color: Color) {
             val y = 0.16f + i * 0.24f
             drawRoundRect(color, topLeft = p(0.14f, y), size = Size(0.72f * s, 0.18f * s), cornerRadius = CornerRadius(0.05f * s), style = stroke)
             drawCircle(color, radius = 0.03f * s, center = p(0.74f, y + 0.09f))
+        }
+        GlyphType.NIGHT_LIGHT -> {
+            // A sun setting behind the horizon: warmer evening colors.
+            drawArc(color, 180f, 180f, false, topLeft = p(0.30f, 0.44f), size = Size(0.40f * s, 0.40f * s), style = stroke)
+            line(0.12f, 0.64f, 0.88f, 0.64f)
+            line(0.30f, 0.80f, 0.70f, 0.80f)
+            for (i in 0..4) {
+                val a = PI + PI * (i + 1) / 6
+                line(0.5f + 0.28f * cos(a).toFloat(), 0.64f + 0.28f * sin(a).toFloat(), 0.5f + 0.40f * cos(a).toFloat(), 0.64f + 0.40f * sin(a).toFloat())
+            }
+        }
+        GlyphType.GRAYSCALE -> {
+            // A circle, half filled: color gone to black and white.
+            drawCircle(color, radius = 0.36f * s, center = p(0.5f, 0.5f), style = stroke)
+            drawArc(color, 90f, 180f, true, topLeft = p(0.14f, 0.14f), size = Size(0.72f * s, 0.72f * s))
+        }
+        GlyphType.BLOCK_ADS -> {
+            // A shield with a slash: ads and trackers stopped.
+            drawPath(
+                Path().apply {
+                    moveTo(0.5f * s, 0.12f * s)
+                    lineTo(0.82f * s, 0.24f * s)
+                    cubicTo(0.82f * s, 0.56f * s, 0.70f * s, 0.76f * s, 0.5f * s, 0.88f * s)
+                    cubicTo(0.30f * s, 0.76f * s, 0.18f * s, 0.56f * s, 0.18f * s, 0.24f * s)
+                    close()
+                },
+                color,
+                style = stroke,
+            )
+            line(0.36f, 0.36f, 0.64f, 0.64f)
+            line(0.64f, 0.36f, 0.36f, 0.64f)
+        }
+        GlyphType.BEDTIME -> {
+            // A moon with a little z: the phone winding down for the night.
+            drawPath(
+                Path().apply {
+                    moveTo(0.54f * s, 0.22f * s)
+                    cubicTo(0.16f * s, 0.24f * s, 0.12f * s, 0.82f * s, 0.50f * s, 0.86f * s)
+                    cubicTo(0.64f * s, 0.88f * s, 0.74f * s, 0.82f * s, 0.80f * s, 0.72f * s)
+                    cubicTo(0.50f * s, 0.74f * s, 0.34f * s, 0.46f * s, 0.54f * s, 0.22f * s)
+                    close()
+                },
+                color,
+                style = stroke,
+            )
+            drawPath(poly(0.64f, 0.14f, 0.86f, 0.14f, 0.64f, 0.38f, 0.86f, 0.38f), color, style = Stroke(sw * 0.8f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
         GlyphType.GRID -> for (i in 0..1) for (j in 0..1) {
             drawRoundRect(color, topLeft = p(0.16f + i * 0.38f, 0.16f + j * 0.38f), size = Size(0.30f * s, 0.30f * s), cornerRadius = CornerRadius(0.06f * s), style = stroke)

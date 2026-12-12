@@ -3,7 +3,22 @@
 These ideas build on your *Chrome Launcher* idea book; I left out what it already covers.
 Each one is rated by how hard it is to build on top of this code.
 
-## Status: what's built (version 0.10)
+## Status: what's built (version 0.11)
+
+New in 0.11, Power mode you'd use every day:
+- **Done:**
+  - Bedtime: every night (or by hand) gray, night light, Do Not Disturb and held pop-ups,
+    with exactly what it changed put back in the morning. Ending it early keeps it off for
+    the rest of that night. Its own alarm, re-armed after a restart, update or clock change.
+  - Control center tiles for night light, grayscale, block ads and bedtime; battery saver
+    flips in place with Power mode.
+  - Shizuku set up in four ticked steps, a "start it again" card after a restart, and
+    wireless debugging switched on from Aether once phone-wide settings are open.
+  - Settings a phone hides from apps are read through the shell when Power mode is on.
+- **Next, if wanted:**
+  - Bedtime on chosen days only (weekdays, weekends), and a gentle wind-down a few
+    minutes before it starts.
+  - Try every command on real phones from a few makers and note which ones they block.
 
 New in 0.10, Power mode, the whole phone and not just home:
 - **Done:**
@@ -22,7 +37,6 @@ New in 0.10, Power mode, the whole phone and not just home:
   - Try every command on real phones from a few makers and note which ones they block.
   - Per-app battery limits (`cmd appops set ... RUN_ANY_IN_BACKGROUND ignore`) and
     per-app notification blocking.
-  - A schedule: grayscale and Do Not Disturb at bedtime, back in the morning.
   - Hiding the navigation bar's pill and gesture tweaks where the phone allows it.
 
 New in 0.9 (shipped inside 0.10), a keyboard you'd actually type on:

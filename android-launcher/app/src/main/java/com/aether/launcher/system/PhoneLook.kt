@@ -1,18 +1,22 @@
 package com.aether.launcher.system
 
 import android.content.Context
+import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import com.aether.launcher.data.Prefs
 import org.json.JSONException
 import org.json.JSONObject
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The whole phone's look and feel, through the secure and global settings Android keeps for
  * itself: the system colors (Material You), status bar icons, motion speed, screen filters,
  * Always-on display, pop-up notifications and Private DNS. Each needs the secure settings
  * permission that Power mode unlocks; without it every write returns false and changes nothing.
- * Reads never throw: a setting the phone won't show reads as its usual value.
+ * Reads never throw: a setting the phone won't show is read through the shell when Power mode
+ * is on and the caller is off the main thread, and otherwise reads as its usual value.
  */
 object PhoneLook {
     // ---- Phone colors ----
@@ -209,6 +213,35 @@ object PhoneLook {
         }
     }
 
+    /** What [which] is set to right now, raw, so [restore] can put back exactly that. */
+    fun snapshot(context: Context, which: Screen): String = when (which) {
+        Screen.NIGHT_LIGHT -> secureInt(context, NIGHT, 0).toString()
+        Screen.GRAYSCALE -> "${secureInt(context, DALTONIZER_ON, 0)}/${secureInt(context, DALTONIZER, -1)}"
+        Screen.INVERT -> secureInt(context, INVERSION, 0).toString()
+        Screen.ALWAYS_ON -> secureInt(context, DOZE, 0).toString()
+        Screen.STAY_AWAKE -> globalInt(context, Settings.Global.STAY_ON_WHILE_PLUGGED_IN, 0).toString()
+        Screen.POP_UPS -> globalInt(context, HEADS_UP, 1).toString()
+    }
+
+    /** Puts [which] back the way [snapshot] found it. */
+    fun restore(context: Context, which: Screen, snapshot: String): Boolean {
+        if (!Power.canWriteSecure(context)) return false
+        if (which == Screen.GRAYSCALE) {
+            val on = snapshot.substringBefore('/').toIntOrNull() ?: return false
+            val mode = snapshot.substringAfter('/', "").toIntOrNull() ?: -1
+            return (mode < 0 || putSecureInt(context, DALTONIZER, mode)) && putSecureInt(context, DALTONIZER_ON, on)
+        }
+        val v = snapshot.toIntOrNull() ?: return false
+        return when (which) {
+            Screen.NIGHT_LIGHT -> putSecureInt(context, NIGHT, v)
+            Screen.INVERT -> putSecureInt(context, INVERSION, v)
+            Screen.ALWAYS_ON -> putSecureInt(context, DOZE, v)
+            Screen.STAY_AWAKE -> putGlobalInt(context, Settings.Global.STAY_ON_WHILE_PLUGGED_IN, v)
+            Screen.POP_UPS -> putGlobalInt(context, HEADS_UP, v)
+            Screen.GRAYSCALE -> false
+        }
+    }
+
     // ---- Private DNS ----
 
     /** Private DNS: who answers when the phone looks up a site, sent encrypted. */
@@ -237,6 +270,22 @@ object PhoneLook {
         if (dns.host != null && !putGlobal(context, DNS_HOST, dns.host)) return false
         return putGlobal(context, DNS_MODE, dns.mode)
     }
+
+    // ---- Developer options ----
+
+    private const val ADB_WIFI = "adb_wifi_enabled"
+
+    /** Developer options are on (Build number tapped seven times). */
+    fun developerOptions(context: Context): Boolean = globalInt(context, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
+
+    fun wirelessDebugging(context: Context): Boolean = globalInt(context, ADB_WIFI, 0) == 1
+
+    /**
+     * Turns on wireless debugging, which Shizuku starts from. Android may still ask to allow the
+     * Wi-Fi network the first time; that question is the phone's, and only you can answer it.
+     */
+    fun setWirelessDebugging(context: Context, on: Boolean): Boolean =
+        Power.canWriteSecure(context) && putGlobalInt(context, ADB_WIFI, if (on) 1 else 0)
 
     // ---- Aether's own services ----
 
@@ -279,26 +328,59 @@ object PhoneLook {
         }
 
     private fun secure(context: Context, key: String): String? =
-        runCatching { Settings.Secure.getString(context.contentResolver, key) }.getOrNull()
+        runCatching { Settings.Secure.getString(context.contentResolver, key) }.getOrElse { shellRead(context, "secure", key) }
 
     private fun global(context: Context, key: String): String? =
-        runCatching { Settings.Global.getString(context.contentResolver, key) }.getOrNull()
+        runCatching { Settings.Global.getString(context.contentResolver, key) }.getOrElse { shellRead(context, "global", key) }
 
     private fun secureInt(context: Context, key: String, usual: Int): Int =
-        runCatching { Settings.Secure.getInt(context.contentResolver, key, usual) }.getOrDefault(usual)
+        runCatching { Settings.Secure.getInt(context.contentResolver, key, usual) }
+            .getOrElse { shellRead(context, "secure", key)?.toIntOrNull() ?: usual }
 
     private fun globalInt(context: Context, key: String, usual: Int): Int =
-        runCatching { Settings.Global.getInt(context.contentResolver, key, usual) }.getOrDefault(usual)
+        runCatching { Settings.Global.getInt(context.contentResolver, key, usual) }
+            .getOrElse { shellRead(context, "global", key)?.toIntOrNull() ?: usual }
 
-    private fun putSecure(context: Context, key: String, value: String): Boolean =
-        runCatching { Settings.Secure.putString(context.contentResolver, key, value) }.getOrDefault(false)
+    /**
+     * Some phones keep a few settings from apps even when the app may change them. With Power
+     * mode on, the shell can still read them. Never on the main thread: the shell takes time.
+     */
+    internal fun shellRead(context: Context, table: String, key: String): String? {
+        if (Looper.myLooper() == Looper.getMainLooper()) return null
+        if (table != "secure" && table != "global" || !SETTING_KEY.matches(key)) return null
+        // The Power page reads every few seconds; a hidden setting costs one shell call per
+        // few seconds, not one per read. Aether's own writes clear it at once.
+        val now = SystemClock.elapsedRealtime()
+        shellReads["$table/$key"]?.let { (at, value) -> if (now - at < SHELL_READ_FRESH_MS) return value }
+        val shell = Power.shell(context) ?: return null
+        val result = runCatching { shell.run("settings get $table $key") }.getOrNull() ?: return null
+        val value = result.line.takeIf { result.ok && it.isNotEmpty() && it != "null" }
+        shellReads["$table/$key"] = now to value
+        return value
+    }
 
-    private fun putGlobal(context: Context, key: String, value: String): Boolean =
-        runCatching { Settings.Global.putString(context.contentResolver, key, value) }.getOrDefault(false)
+    private val SETTING_KEY = Regex("^[A-Za-z0-9_.]{1,128}$")
+    private const val SHELL_READ_FRESH_MS = 3_000L
+    private val shellReads = ConcurrentHashMap<String, Pair<Long, String?>>()
 
-    private fun putSecureInt(context: Context, key: String, value: Int): Boolean =
-        runCatching { Settings.Secure.putInt(context.contentResolver, key, value) }.getOrDefault(false)
+    private fun putSecure(context: Context, key: String, value: String): Boolean = written("secure", key) {
+        Settings.Secure.putString(context.contentResolver, key, value)
+    }
 
-    private fun putGlobalInt(context: Context, key: String, value: Int): Boolean =
-        runCatching { Settings.Global.putInt(context.contentResolver, key, value) }.getOrDefault(false)
+    private fun putGlobal(context: Context, key: String, value: String): Boolean = written("global", key) {
+        Settings.Global.putString(context.contentResolver, key, value)
+    }
+
+    private fun putSecureInt(context: Context, key: String, value: Int): Boolean = written("secure", key) {
+        Settings.Secure.putInt(context.contentResolver, key, value)
+    }
+
+    private fun putGlobalInt(context: Context, key: String, value: Int): Boolean = written("global", key) {
+        Settings.Global.putInt(context.contentResolver, key, value)
+    }
+
+    private inline fun written(table: String, key: String, write: () -> Boolean): Boolean {
+        shellReads.remove("$table/$key")
+        return runCatching(write).getOrDefault(false)
+    }
 }

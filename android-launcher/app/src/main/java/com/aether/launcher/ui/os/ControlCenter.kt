@@ -115,6 +115,10 @@ enum class OsTile(val label: String, val glyph: GlyphType) {
     ALARM("Alarm", GlyphType.ALARM),
     CAMERA("Camera", GlyphType.CAMERA),
     STORAGE("Storage", GlyphType.STORAGE),
+    NIGHT_LIGHT("Night light", GlyphType.NIGHT_LIGHT),
+    GRAYSCALE("Grayscale", GlyphType.GRAYSCALE),
+    BLOCK_ADS("Block ads", GlyphType.BLOCK_ADS),
+    BEDTIME("Bedtime", GlyphType.BEDTIME),
 }
 
 /** The buttons along the bottom of the control center. */
@@ -174,6 +178,18 @@ fun tileState(tile: OsTile, s: DeviceStatus, systemActions: Boolean): TileState 
     OsTile.CAMERA -> TileState(false, "Tap", tile.glyph)
     // Lit as a warning once the phone is nearly full.
     OsTile.STORAGE -> TileState(storageLow(s), storageText(s), tile.glyph)
+    // Phone-wide switches that only Power mode can reach.
+    OsTile.NIGHT_LIGHT -> TileState(s.nightLight, powerDetail(s, s.nightLight), tile.glyph)
+    OsTile.GRAYSCALE -> TileState(s.grayscale, powerDetail(s, s.grayscale), tile.glyph)
+    OsTile.BLOCK_ADS -> TileState(s.blockAds, powerDetail(s, s.blockAds), tile.glyph)
+    OsTile.BEDTIME -> TileState(s.bedtime, s.bedtimeNote, tile.glyph)
+}
+
+/** "On" or "Off", or "Needs Power" before Power mode opens phone-wide settings. */
+private fun powerDetail(s: DeviceStatus, on: Boolean): String = when {
+    !s.secure -> "Needs Power"
+    on -> "On"
+    else -> "Off"
 }
 
 /** "30 sec", "2 min", "30 min". */
@@ -403,7 +419,7 @@ private fun Tile(tile: OsTile, state: TileState, accent: Color, index: Int, modi
         Box(
             Modifier
                 .fillMaxWidth()
-                // A little wider than tall, so twenty tiles still leave room for the sliders.
+                // A little wider than tall, so all the tiles still leave room for the sliders.
                 .aspectRatio(1.22f)
                 .onGloballyPositioned { bounds = it.boundsInRoot() }
                 .clip(RoundedCornerShape(22.dp))

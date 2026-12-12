@@ -227,6 +227,7 @@ enum class PhoneSwitch(val label: String) {
     AIRPLANE("Airplane mode"),
     LOCATION("Location"),
     NFC("NFC"),
+    BATTERY_SAVER("Battery saver"),
 }
 
 /** The four ways to restart, from the power menu. */
@@ -276,6 +277,7 @@ object PowerCommands {
             PhoneSwitch.AIRPLANE -> "cmd connectivity airplane-mode $en"
             PhoneSwitch.LOCATION -> "cmd location set-location-enabled $on || settings put secure location_mode ${if (on) 3 else 0}"
             PhoneSwitch.NFC -> "svc nfc $en"
+            PhoneSwitch.BATTERY_SAVER -> "cmd power set-mode ${if (on) 1 else 0} || settings put global low_power ${if (on) 1 else 0}"
         }
     }
 

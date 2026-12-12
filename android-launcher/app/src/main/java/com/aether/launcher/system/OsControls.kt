@@ -96,6 +96,16 @@ data class DeviceStatus(
     val mobileData: Boolean? = null,
     /** Power mode has a shell, so the radio tiles flip in place instead of opening panels. */
     val power: Boolean = false,
+    /** Power mode opened phone-wide settings, so the screen and DNS tiles work. */
+    val secure: Boolean = false,
+    val nightLight: Boolean = false,
+    val grayscale: Boolean = false,
+    /** Private DNS is set to the ad-blocking server. */
+    val blockAds: Boolean = false,
+    /** Bedtime is on right now. */
+    val bedtime: Boolean = false,
+    /** "Until 7:00 AM", "At 10:30 PM" or "Off". */
+    val bedtimeNote: String = "Off",
 )
 
 /**
@@ -197,6 +207,12 @@ object OsControls {
             wifi = runCatching { context.applicationContext.getSystemService(WifiManager::class.java)?.isWifiEnabled }.getOrNull(),
             mobileData = runCatching { Settings.Global.getInt(cr, MOBILE_DATA) == 1 }.getOrNull(),
             power = runCatching { Power.shell(context) != null }.getOrDefault(false),
+            secure = Power.canWriteSecure(context),
+            nightLight = PhoneLook.screen(context, PhoneLook.Screen.NIGHT_LIGHT),
+            grayscale = PhoneLook.screen(context, PhoneLook.Screen.GRAYSCALE),
+            blockAds = PhoneLook.dns(context) == PhoneLook.Dns.BLOCK_ADS,
+            bedtime = Bedtime.active(context),
+            bedtimeNote = runCatching { Bedtime.note(context) }.getOrDefault("Off"),
         )
     }
 

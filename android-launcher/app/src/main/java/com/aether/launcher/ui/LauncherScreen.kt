@@ -155,6 +155,7 @@ import com.aether.launcher.ui.overlay.SettingsSheet
 import com.aether.launcher.ui.overlay.KeyboardStudioPage
 import com.aether.launcher.ui.overlay.PowerPage
 import com.aether.launcher.data.Prefs
+import com.aether.launcher.system.Bedtime
 import com.aether.launcher.system.Net
 import com.aether.launcher.system.PhoneLook
 import com.aether.launcher.system.PhoneSwitch
@@ -331,6 +332,8 @@ fun LauncherScreen(vm: LauncherModel) {
         usageAccess = OsControls.hasUsageAccess(context)
         accessTick++
         deviceStatus.refresh()
+        // Bedtime keeps its own alarm; this catches a night it missed (a restart, a frozen alarm).
+        scope.launch(Dispatchers.IO) { runCatching { Bedtime.sync(context) } }
     }
     val notifCards by NotificationCenter.cards.collectAsStateWithLifecycle()
     // A new notification: the buddies look up at the status bar with a little "!".
@@ -422,13 +425,32 @@ fun LauncherScreen(vm: LauncherModel) {
             val r = withContext(Dispatchers.IO) { PowerActions.switch(shell, which, on) }
             if (!r.ok) {
                 toast("${which.label} didn't switch: ${r.line.ifBlank { "the phone said no" }}")
-                OsControls.openPanel(context, OsControls.Panel.entries.firstOrNull { it.name == which.name } ?: OsControls.Panel.INTERNET)
+                val panel = when (which) {
+                    PhoneSwitch.MOBILE_DATA -> OsControls.Panel.INTERNET
+                    PhoneSwitch.BATTERY_SAVER -> OsControls.Panel.SAVER
+                    else -> OsControls.Panel.entries.firstOrNull { it.name == which.name } ?: OsControls.Panel.INTERNET
+                }
+                OsControls.openPanel(context, panel)
             }
             // Radios take a moment to settle.
             delay(700)
             deviceStatus.refresh()
         }
         return true
+    }
+
+    /** Runs a phone-wide change off the main thread; before Power mode is unlocked, opens the Power page instead. */
+    fun phoneWide(name: String, work: () -> Boolean) {
+        if (!Power.canWriteSecure(context)) {
+            toast("$name needs Power mode. Unlock it once and it works from here")
+            controlOpen = false
+            powerOpen = true
+            return
+        }
+        scope.launch {
+            if (!withContext(Dispatchers.IO) { runCatching(work).getOrDefault(false) }) toast("The phone said no to $name")
+            deviceStatus.refresh()
+        }
     }
 
     fun osTile(tile: OsTile, at: Offset) {
@@ -468,7 +490,7 @@ fun LauncherScreen(vm: LauncherModel) {
                     OsControls.openWriteSettings(context)
                 }
             }
-            OsTile.SAVER -> OsControls.openPanel(context, OsControls.Panel.SAVER)
+            OsTile.SAVER -> if (!powerSwitch(PhoneSwitch.BATTERY_SAVER, !s.batterySaver)) OsControls.openPanel(context, OsControls.Panel.SAVER)
             OsTile.NFC -> when {
                 s.nfc == null -> toast("This phone has no NFC")
                 !powerSwitch(PhoneSwitch.NFC, s.nfc != true) -> OsControls.openPanel(context, OsControls.Panel.NFC)
@@ -478,6 +500,20 @@ fun LauncherScreen(vm: LauncherModel) {
             OsTile.ALARM -> if (!OsControls.openAlarms(context)) toast("No clock app answered")
             OsTile.CAMERA -> if (OsControls.openCamera(context)) controlOpen = false else toast("No camera app answered")
             OsTile.STORAGE -> OsControls.openPanel(context, OsControls.Panel.STORAGE)
+            OsTile.NIGHT_LIGHT -> phoneWide("Night light") { PhoneLook.setScreen(context, PhoneLook.Screen.NIGHT_LIGHT, !s.nightLight) }
+            OsTile.GRAYSCALE -> phoneWide("Grayscale") { PhoneLook.setScreen(context, PhoneLook.Screen.GRAYSCALE, !s.grayscale) }
+            OsTile.BLOCK_ADS -> phoneWide("Block ads") { PhoneLook.setDns(context, if (s.blockAds) PhoneLook.Dns.AUTO else PhoneLook.Dns.BLOCK_ADS) }
+            OsTile.BEDTIME -> if (!s.secure && !s.dndAccess) {
+                toast("Bedtime needs Power mode or Do Not Disturb access")
+                controlOpen = false
+                powerOpen = true
+            } else {
+                scope.launch {
+                    withContext(Dispatchers.IO) { Bedtime.toggleNow(context) }
+                    toast(if (Bedtime.active(context)) "Bedtime until ${Bedtime.timeText(context, Bedtime.plan(context).end)}" else "Bedtime's over. Everything is back")
+                    deviceStatus.refresh()
+                }
+            }
         }
         deviceStatus.refresh()
     }

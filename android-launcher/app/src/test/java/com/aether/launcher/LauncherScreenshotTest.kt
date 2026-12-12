@@ -53,6 +53,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.hasAnyDescendant
@@ -832,6 +833,9 @@ class LauncherScreenshotTest {
         compose.onNodeWithText("Get Shizuku").assertExists()
         compose.onNodeWithText("adb shell pm grant ${app.packageName} android.permission.WRITE_SECURE_SETTINGS").assertExists()
         compose.onNodeWithText("Use root").assertExists()
+        // Shizuku's setup, step by step.
+        compose.onNodeWithText("Turn on Developer options").assertExists()
+        compose.onNodeWithText("Let Aether in").assertExists()
         advance(600)
         snap("46-power-locked")
         // Locked parts say so and change nothing.
@@ -842,7 +846,30 @@ class LauncherScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = "w411dp-h3300dp-xhdpi")
+    @Config(qualifiers = "w411dp-h1500dp-xhdpi")
+    fun powerPageAfterARestart() {
+        // Unlocked once from a computer, but Shizuku stopped when the phone restarted.
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+        com.aether.launcher.system.Power.testShell = null
+        val settings = Preset.entries.first().applyTo(LauncherSettings())
+        compose.setContent {
+            AetherLook(settings) {
+                com.aether.launcher.ui.overlay.PowerPage(open = true, apps = FakeApps.all(), worldColor = Color(0xFFFF4FD8), accent = Color(0xFF7CF6FF), onDismiss = {})
+            }
+        }
+        settle { compose.onAllNodesWithText("Phone-wide settings unlocked").fetchSemanticsNodes().isNotEmpty() }
+        advance(1000)
+        compose.onNodeWithText("Shizuku stopped? Start it again").assertExists()
+        compose.onNodeWithText("Start Shizuku").assertExists()
+        // The computer's command already did its job, so it isn't offered again.
+        compose.onAllNodesWithText("One command from a computer").assertCountEquals(0)
+        advance(600)
+        snap("46c-power-restart")
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h4300dp-xhdpi")
     fun powerPageUnlocked() {
         val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.WRITE_SECURE_SETTINGS)
@@ -880,6 +907,21 @@ class LauncherScreenshotTest {
             compose.onNodeWithText("Freeze").assertExists()
             advance(600)
             snap("46a-power-unlocked")
+
+            // Bedtime: choose what it does, and start it by hand.
+            compose.onNodeWithText("Hold pop-ups").performClick()
+            settle { com.aether.launcher.system.Bedtime.plan(app).quiet }
+            compose.onNodeWithText("Start bedtime now").performClick()
+            settle { com.aether.launcher.system.Bedtime.active(app) }
+            assertEquals(1, android.provider.Settings.Secure.getInt(cr, "night_display_activated", 0))
+            assertEquals(0, android.provider.Settings.Global.getInt(cr, "heads_up_notifications_enabled", 1))
+            settle { compose.onAllNodesWithText("End bedtime now").fetchSemanticsNodes().isNotEmpty() }
+            advance(600)
+            snap("46b-power-bedtime")
+            compose.onNodeWithText("End bedtime now").performClick()
+            settle { !com.aether.launcher.system.Bedtime.active(app) }
+            assertEquals(0, android.provider.Settings.Secure.getInt(cr, "night_display_activated", -1))
+            assertEquals(1, android.provider.Settings.Global.getInt(cr, "heads_up_notifications_enabled", -1))
 
             // Restarting asks first, and Cancel means nothing happens.
             compose.onNodeWithText("Restart").performClick()
@@ -1259,6 +1301,40 @@ class LauncherScreenshotTest {
     private fun tapStatusBar(x: Float) {
         compose.onNodeWithContentDescription("Status bar", substring = true).performTouchInput { click(Offset(width * x, height / 2f)) }
         advance(1100)
+    }
+
+    @Test
+    fun powerTilesOpenPowerModeUntilItsUnlocked() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        org.robolectric.Shadows.shadowOf(app).denyPermissions(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+        com.aether.launcher.system.Power.testShell = null
+        fun openControls() {
+            compose.onRoot().performTouchInput {
+                swipe(Offset(width * 0.8f, height * 0.3f), Offset(width * 0.8f, height * 0.62f), durationMillis = 260)
+            }
+            advance(1100)
+            compose.onNodeWithText("Controls").performClick()
+            advance(1100)
+        }
+        show()
+        openControls()
+        compose.onAllNodesWithText("Needs Power", useUnmergedTree = true).assertCountEquals(3)
+        compose.onNodeWithContentDescription("Grayscale", useUnmergedTree = true).performScrollTo().performClick()
+        advance(1200)
+        // Locked: the tile says so and opens the Power page, where the unlock is.
+        compose.onNodeWithText("Locked: Aether has an app's usual rights").assertExists()
+        assertEquals(0, android.provider.Settings.Secure.getInt(app.contentResolver, "accessibility_display_daltonizer_enabled", 0))
+        model.homePresses.tryEmit(Unit)
+        advance(1000)
+
+        // Unlocked: the same tiles flip the phone's own settings in place.
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+        openControls()
+        compose.onNodeWithContentDescription("Night light", useUnmergedTree = true).performScrollTo().performClick()
+        settle { android.provider.Settings.Secure.getInt(app.contentResolver, "night_display_activated", 0) == 1 }
+        compose.onNodeWithContentDescription("Block ads", useUnmergedTree = true).performScrollTo().performClick()
+        settle { com.aether.launcher.system.PhoneLook.dns(app) == com.aether.launcher.system.PhoneLook.Dns.BLOCK_ADS }
+        compose.onAllNodesWithText("Locked: Aether has an app's usual rights").assertCountEquals(0)
     }
 
     @Test
