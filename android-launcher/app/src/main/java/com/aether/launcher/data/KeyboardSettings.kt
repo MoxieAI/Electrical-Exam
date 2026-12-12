@@ -30,6 +30,45 @@ enum class KeyColors(val label: String, val top: Long, val bottom: Long, val tex
     SUNSET("Sunset", 0xFFFF8A5B, 0xFFD94A6B, 0xFFFFF4E6, 0xFFFFD27A),
     GOLD("Gold", 0xFF3A2E12, 0xFF1E1708, 0xFFFFD86B, 0xFFE0B040),
     MONO("Black and white", 0xFF111111, 0xFF000000, 0xFFFFFFFF, 0xFF555555),
+    CUSTOM("My own colors", 0, 0, 0, 0),
+}
+
+/** Your own colors for the keys, as ARGB: the caps, the letters, the edges and what's behind. */
+data class KeyCustom(
+    val key: Int = 0xFF2A2F3A.toInt(),
+    val text: Int = 0xFFFFFFFF.toInt(),
+    val rim: Int = 0xFF7CF6FF.toInt(),
+    val back: Int = 0xFF10131A.toInt(),
+) {
+    fun encode(): String = listOf(key, text, rim, back).joinToString(",") { "%08X".format(it) }
+
+    companion object {
+        fun decode(raw: String?): KeyCustom {
+            val v = raw?.split(',')?.map { it.trim().toLongOrNull(16)?.takeIf { n -> n in 0..0xFFFFFFFFL }?.toInt() }
+            if (v == null || v.size != 4 || v.any { it == null }) return KeyCustom()
+            return KeyCustom(v[0]!!, v[1]!!, v[2]!!, v[3]!!)
+        }
+    }
+}
+
+/** The sound each key makes, when sound is on. */
+enum class KeySound(val label: String) {
+    PHONE("Phone's click"),
+    TICK("Soft tick"),
+    TYPEWRITER("Typewriter"),
+    CLACKY("Clacky"),
+    WOOD("Wood"),
+    BUBBLE("Bloop"),
+    POP("Pop"),
+    DRIP("Drips"),
+    ARCADE("Arcade"),
+}
+
+/** One-handed: the keys squeeze toward one side, with the other side left for your thumb's reach. */
+enum class KeyHand(val label: String) {
+    BOTH("Both hands"),
+    LEFT("Left hand"),
+    RIGHT("Right hand"),
 }
 
 /** What's behind the keys. */
@@ -37,6 +76,10 @@ enum class KeyBackdrop(val label: String) {
     WORLD("My world, moving"),
     STILL("My world, still"),
     GLOW("Accent glow"),
+    AURORA("Aurora"),
+    STARS("Night sky"),
+    COLOR("My color"),
+    PHOTO("My photo"),
     DARK("Dark"),
     BLACK("Black"),
 }
@@ -71,6 +114,19 @@ data class KeyboardSettings(
     val blockRude: Boolean = true,
     val learnWords: Boolean = true,
     val letterStyle: LetterStyle = LetterStyle.NORMAL,
+    /** A world the keyboard wears instead of your home screen's; null follows home. */
+    val world: Preset? = null,
+    val custom: KeyCustom = KeyCustom(),
+    /** What bursts on a key; null uses your tap effect. */
+    val keyEffect: TouchFx? = null,
+    val soundPack: KeySound = KeySound.PHONE,
+    /** Letters on the keys, percent of normal. */
+    val letterSize: Int = 100,
+    val hand: KeyHand = KeyHand.BOTH,
+    /** How much your photo is darkened behind the keys, percent. */
+    val photoDim: Int = 35,
+    /** When the photo was last picked, so the keyboard loads the new one. */
+    val photoStamp: Long = 0L,
 ) {
     fun encode(): String = listOf(
         "shape" to shape.name, "colors" to colors.name, "backdrop" to backdrop.name, "font" to (font?.name ?: ""),
@@ -80,11 +136,17 @@ data class KeyboardSettings(
         "autocorrect" to autocorrect.toString(), "autoCaps" to autoCaps.toString(),
         "doubleSpacePeriod" to doubleSpacePeriod.toString(), "blockRude" to blockRude.toString(),
         "learnWords" to learnWords.toString(), "letterStyle" to letterStyle.name,
+        "world" to (world?.name ?: ""), "custom" to custom.encode(), "keyEffect" to (keyEffect?.name ?: ""),
+        "soundPack" to soundPack.name, "letterSize" to letterSize.toString(), "hand" to hand.name,
+        "photoDim" to photoDim.toString(), "photoStamp" to photoStamp.toString(),
     ).joinToString(";") { (k, v) -> "$k=$v" }
 
     companion object {
-        const val MIN_HEIGHT = 80
-        const val MAX_HEIGHT = 130
+        const val MIN_HEIGHT = 70
+        const val MAX_HEIGHT = 150
+        const val MIN_LETTERS = 80
+        const val MAX_LETTERS = 140
+        const val MAX_DIM = 80
 
         fun decode(raw: String?): KeyboardSettings {
             if (raw.isNullOrBlank()) return KeyboardSettings()
@@ -115,6 +177,14 @@ data class KeyboardSettings(
                 blockRude = bool("blockRude", d.blockRude),
                 learnWords = bool("learnWords", d.learnWords),
                 letterStyle = enumOr(m["letterStyle"], d.letterStyle),
+                world = m["world"]?.takeIf { it.isNotEmpty() }?.let { n -> Preset.entries.firstOrNull { it.name == n } },
+                custom = KeyCustom.decode(m["custom"]),
+                keyEffect = m["keyEffect"]?.takeIf { it.isNotEmpty() }?.let { n -> TouchFx.entries.firstOrNull { it.name == n } },
+                soundPack = enumOr(m["soundPack"], d.soundPack),
+                letterSize = (m["letterSize"]?.toIntOrNull() ?: d.letterSize).coerceIn(MIN_LETTERS, MAX_LETTERS),
+                hand = enumOr(m["hand"], d.hand),
+                photoDim = (m["photoDim"]?.toIntOrNull() ?: d.photoDim).coerceIn(0, MAX_DIM),
+                photoStamp = m["photoStamp"]?.toLongOrNull() ?: d.photoStamp,
             )
         }
 

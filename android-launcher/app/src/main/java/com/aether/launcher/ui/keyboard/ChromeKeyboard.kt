@@ -5,6 +5,8 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,7 +16,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -40,21 +45,25 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
@@ -69,17 +78,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aether.launcher.data.ClickPack
 import com.aether.launcher.data.IconShape
 import com.aether.launcher.data.KeyBackdrop
 import com.aether.launcher.data.KeyColors
+import com.aether.launcher.data.KeyCustom
+import com.aether.launcher.data.KeyHand
 import com.aether.launcher.data.KeyShape
+import com.aether.launcher.data.KeySound
 import com.aether.launcher.data.KeyboardSettings
 import com.aether.launcher.data.LauncherSettings
 import com.aether.launcher.data.TouchFx
 import com.aether.launcher.data.TrailFx
+import com.aether.launcher.system.KeyPhoto
 import com.aether.launcher.system.Keyword
 import com.aether.launcher.ui.buddy.drawBuddyAt
 import com.aether.launcher.ui.fx.ScreenOverlay
@@ -96,6 +110,7 @@ import com.aether.launcher.ui.theme.LocalTextFamily
 import com.aether.launcher.ui.theme.Materials
 import com.aether.launcher.ui.theme.Palette
 import com.aether.launcher.ui.theme.currentHour
+import com.aether.launcher.ui.theme.materialFor
 import com.aether.launcher.ui.theme.paletteFor
 import com.aether.launcher.ui.theme.rememberAnimatedPalette
 import com.aether.launcher.ui.theme.textFamily
@@ -105,10 +120,13 @@ import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.sin
+import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Chrome Keys: a keyboard that wears your world, and types well.
@@ -136,12 +154,18 @@ fun ChromeKeyboard(
     onKeys: (KeyboardSettings) -> Unit = {},
 ) {
     val look = LocalIconLook.current
-    val material = look.material ?: Materials.LiquidChrome
     val density = LocalDensity.current
     val d = density.density
     val view = LocalView.current
-    val settings = state.settings
     val kb = state.keys
+    val home = state.settings
+    // A world the keyboard wears instead of home's: its keys, sky, overlay, font and taps. Your buddy stays yours.
+    val settings = remember(home, kb.world) {
+        kb.world?.applyTo(home)?.copy(buddySpecies = home.buddySpecies, buddyArt = home.buddyArt) ?: home
+    }
+    val material = remember(kb.world, settings.material, look.material) {
+        (if (kb.world != null) materialFor(settings.material) else look.material) ?: Materials.LiquidChrome
+    }
     val time = LocalAnimTime.current
     val hour by produceState(currentHour()) {
         while (true) {
@@ -151,8 +175,10 @@ fun ChromeKeyboard(
     }
     val palette = rememberAnimatedPalette(paletteFor(settings.theme, hour))
     val fx = remember { TouchFxState(d) }
+    // What bursts on a key: the keyboard's own pick, or your tap effect (a ripple when that's off).
+    val keyBurst = kb.keyEffect ?: settings.touchFx.takeIf { it != TouchFx.NONE } ?: TouchFx.RIPPLE
     SideEffect {
-        fx.style = if (settings.touchFx == TouchFx.NONE) TouchFx.RIPPLE else settings.touchFx
+        fx.style = if (keyBurst == TouchFx.NONE) TouchFx.RIPPLE else keyBurst
         fx.metal = Triple(material.light, material.mid, material.dark)
         fx.crits = false
         fx.pack = ClickPack.NONE
@@ -170,12 +196,17 @@ fun ChromeKeyboard(
         }
     }
     val launcherFamily = LocalTextFamily.current
-    val family = remember(kb.font, launcherFamily) { kb.font?.let { textFamily(it) } ?: launcherFamily }
-    val skin = remember(material, kb.colors, kb.shape, settings.iconShape, family, palette) {
-        KeySkin(material, kb.colors, kb.shape, settings.iconShape, family, palette)
+    val context = LocalContext.current
+    val family = remember(kb.font, kb.world, launcherFamily, settings.textFont, settings.textFace) {
+        kb.font?.let { textFamily(it) } ?: if (kb.world != null) textFamily(settings.textFont, settings.textFace, context.filesDir) else launcherFamily
+    }
+    val backLight = backdropIsLight(kb)
+    val skin = remember(material, kb.colors, kb.custom, kb.shape, settings.iconShape, family, palette, backLight) {
+        KeySkin(material, kb.colors, kb.shape, settings.iconShape, family, palette, kb.custom, backLight)
     }
     val visuals = remember { KeyVisuals() }
     val scope = rememberCoroutineScope()
+    val sounds = rememberKeySounds(kb.sound, kb.soundPack)
     val handler = remember { KeyHandler(visuals, stage, fx) }
     val recent = remember { StringBuilder() }
     SideEffect {
@@ -215,14 +246,18 @@ fun ChromeKeyboard(
         BoxWithConstraints(Modifier.fillMaxWidth().height(stripH + keysH)) {
             val width = constraints.maxWidth.toFloat()
             val stripPx = with(density) { stripH.toPx() }
-            val board = remember(width, rowDefs, scale, d) {
+            // One-handed: the keys squeeze to one side, with buttons on the other.
+            val boardW = if (kb.hand == KeyHand.BOTH) width else (width * ONE_HAND).toInt().toFloat()
+            val boardLeft = if (kb.hand == KeyHand.RIGHT) width - boardW else 0f
+            val board = remember(width, boardW, boardLeft, rowDefs, scale, d) {
                 Board.build(
                     rowDefs.zip(heights.map { with(density) { it.toPx() } }),
-                    width = width,
+                    width = boardW,
                     top = stripPx + with(density) { padTop.toPx() },
                     pad = 3f * d,
                     insetX = 2.5f * d,
                     insetY = 3f * d,
+                    left = boardLeft,
                 )
             }
             SideEffect {
@@ -233,6 +268,8 @@ fun ChromeKeyboard(
                 handler.time = time
                 handler.d = d
                 handler.accent = palette.value.accent
+                handler.sounds = sounds
+                handler.bursts = keyBurst != TouchFx.NONE
                 if (handler.board !== board) {
                     handler.reset()
                     handler.board = board
@@ -241,14 +278,14 @@ fun ChromeKeyboard(
                 }
             }
 
-            Backdrop(kb.backdrop, settings, palette, material, screenHeight, time)
+            Backdrop(kb, settings, palette, material, screenHeight, time)
 
             Column(Modifier.fillMaxWidth()) {
                 KeyStrip(state, typing, skin, stripH, onKeys)
             }
 
             val measurer = rememberTextMeasurer(cacheSize = 96)
-            KeyCaps(board, state, skin, visuals, time, measurer, numberRow)
+            KeyCaps(board, state, skin, visuals, time, measurer, numberRow, kb.letterSize / 100f)
 
             // Each key as a node of its own, for TalkBack and tests; touches go through to the surface below.
             board.cells.forEach { cell ->
@@ -268,10 +305,11 @@ fun ChromeKeyboard(
             }
 
             // The one touch surface over all the keys.
+            val surfaceLeft by rememberUpdatedState(boardLeft)
             Box(
                 Modifier
-                    .offset(y = stripH)
-                    .fillMaxWidth()
+                    .offset { IntOffset(boardLeft.toInt(), stripPx.toInt()) }
+                    .width(with(density) { boardW.toDp() })
                     .height(keysH)
                     .pointerInput(Unit) {
                         handler.slop = viewConfiguration.touchSlop
@@ -279,7 +317,7 @@ fun ChromeKeyboard(
                             while (true) {
                                 val e = awaitPointerEvent()
                                 for (c in e.changes) {
-                                    val p = c.position + Offset(0f, stripPx)
+                                    val p = c.position + Offset(surfaceLeft, stripPx)
                                     when {
                                         c.changedToDownIgnoreConsumed() -> handler.down(c.id, p, c.uptimeMillis)
                                         c.changedToUpIgnoreConsumed() -> handler.up(c.id, p)
@@ -292,6 +330,18 @@ fun ChromeKeyboard(
                     },
             )
 
+            if (kb.hand != KeyHand.BOTH) {
+                OneHandButtons(
+                    kb,
+                    skin,
+                    onKeys,
+                    Modifier
+                        .offset { IntOffset(if (kb.hand == KeyHand.RIGHT) 0 else boardW.toInt(), stripPx.toInt()) }
+                        .width(with(density) { (width - boardW).toDp() })
+                        .height(keysH),
+                )
+            }
+
             // The buddy, its crumbs, the key bubble and the accents, over the keys.
             Canvas(Modifier.matchParentSize()) {
                 visuals.tick
@@ -301,7 +351,7 @@ fun ChromeKeyboard(
                 }
                 if (!state.private) {
                     visuals.preview?.let { drawKeyBubble(it, visuals.previewText, skin, measurer) }
-                    visuals.altCell?.let { drawAlts(it, visuals.alts, visuals.altSel, skin, measurer) }
+                    visuals.altCell?.let { drawAlts(it, visuals.alts, visuals.altSel, skin, measurer, board.right) }
                 }
             }
             TouchFxLayer(fx, Modifier.matchParentSize())
@@ -356,28 +406,45 @@ internal class KeySkin(
     private val iconShape: IconShape,
     val family: FontFamily?,
     private val palette: State<Palette>,
+    own: KeyCustom = KeyCustom(),
+    /** What's behind the keys is light, so the strip's words go dark. */
+    private val backLight: Boolean = false,
 ) {
     val world = colors == KeyColors.WORLD
     val accent: Color get() = palette.value.accent
+    private val custom = colors == KeyColors.CUSTOM
 
     /** "No tile" icons make barely-there glass keys. */
     val glass = world && iconShape == IconShape.NONE
 
-    val text: Color = if (world) material.label else Color(colors.text)
+    /** The cap's top and bottom, its rim and its letters, when the keys aren't the world's. */
+    val top: Color = if (custom) Color(own.key) else Color(colors.top)
+    val bottom: Color = if (custom) lerp(top, Color.Black.copy(alpha = top.alpha), 0.16f) else Color(colors.bottom)
+    val rim: Color = if (custom) Color(own.rim) else Color(colors.rim)
+    val text: Color = when {
+        world -> material.label
+        custom -> Color(own.text)
+        else -> Color(colors.text)
+    }
 
-    /** Text in the strip, which sits on the backdrop (always dark), not on the keys. */
-    val stripText: Color = if (text.luminance() > 0.45f) text else Color(0xFFEDEFF7)
+    /** Text in the strip, which sits on what's behind the keys, not on the keys. */
+    val stripText: Color = when {
+        backLight -> if (text.luminance() < 0.3f) text else Color(0xFF1E2128)
+        text.luminance() > 0.45f -> text
+        else -> Color(0xFFEDEFF7)
+    }
 
-    /** The word a space will type: the world's accent, or the key rim when it shows up on the dark strip. */
+    /** The word a space will type: the world's accent, or the key rim when it shows up on the strip. */
     val accentText: Color get() = when {
         world -> lerp(accent, Color.White, 0.45f)
-        Color(colors.rim).let { it.alpha > 0.5f && it.luminance() > 0.3f } -> Color(colors.rim)
+        backLight -> if (rim.alpha > 0.5f && rim.luminance() < 0.25f) rim else lerp(accent, Color.Black, 0.5f)
+        rim.alpha > 0.5f && rim.luminance() > 0.3f -> rim
         else -> lerp(accent, Color.White, 0.45f)
     }
 
     val textBrush: Brush =
         if (!world) {
-            SolidColor(Color(colors.text))
+            SolidColor(text)
         } else if (material.ramp.size >= 2) {
             Brush.verticalGradient(*material.ramp.toTypedArray())
         } else {
@@ -395,7 +462,7 @@ internal class KeySkin(
 }
 
 /** Key caps round off like your icons do. */
-private fun keyCorner(shape: IconShape): Dp = when (shape) {
+internal fun keyCorner(shape: IconShape): Dp = when (shape) {
     IconShape.SHARP -> 3.dp
     IconShape.SOFT, IconShape.HEXAGON, IconShape.DIAMOND -> 6.dp
     IconShape.SQUIRCLE, IconShape.NONE -> 10.dp
@@ -519,6 +586,10 @@ private class KeyHandler(val visuals: KeyVisuals, val stage: KeyStage, val fx: T
     var d = 1f
     var accent = Color.White
     var slop = 8f
+    var sounds: KeySounds? = null
+
+    /** Whether keys burst at all (the key effect can be off while the wave across the keys stays). */
+    var bursts = true
     private val presses = ArrayList<Press>(4)
     private var lastShift = 0L
     private var lastFollow = 0f
@@ -749,13 +820,16 @@ private class KeyHandler(val visuals: KeyVisuals, val stage: KeyStage, val fx: T
         val kb = state.keys
         val t = t()
         if (kb.vibrate) view?.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-        if (kb.sound) click(cell.def.kind)
+        if (kb.sound) {
+            val own = sounds
+            if (kb.soundPack == KeySound.PHONE || own == null) click(cell.def.kind) else own.play(cell.def.kind)
+        }
         visuals.press(cell.index, t)
         stage.pressed(t)
         if (state.private) return
         if (cell.def.kind == Kind.CHAR) showPreview(cell)
         if (kb.keyFx) {
-            fx.burst(cell.cap.center, accent, 0.55f, poke = false)
+            if (bursts) fx.burst(cell.cap.center, accent, 0.55f, poke = false)
             visuals.waveAt = cell.cap.center
             visuals.waveT = t
         }
@@ -803,7 +877,7 @@ private class KeyHandler(val visuals: KeyVisuals, val stage: KeyStage, val fx: T
     private fun pickAlt(p: Offset) {
         val cell = visuals.altCell ?: return
         val b = board ?: return
-        val box = altBox(cell, visuals.alts.size, b.cells.maxOf { it.hit.right }, d)
+        val box = altBox(cell, visuals.alts.size, b.right, d)
         val w = box.width / visuals.alts.size.coerceAtLeast(1)
         val sel = ((p.x - box.left) / w).toInt().coerceIn(0, visuals.alts.lastIndex.coerceAtLeast(0))
         if (sel != visuals.altSel) {
@@ -823,16 +897,18 @@ private fun altBox(cell: Cell, count: Int, width: Float, d: Float): Rect {
     return Rect(left, top, left + total, top + h)
 }
 
-/** What's behind the keys: your world (moving or still), an accent glow, or plain dark. */
+/** What's behind the keys: your world (moving or still), a glow, an aurora, a night sky, your color or photo, or plain dark. */
 @Composable
 private fun BoxScope.Backdrop(
-    backdrop: KeyBackdrop,
+    kb: KeyboardSettings,
     settings: LauncherSettings,
     palette: State<Palette>,
     material: ChromeMaterial,
     screenHeight: Dp,
     time: State<Float>,
 ) {
+    val backdrop = kb.backdrop
+    val back = Color(kb.custom.back)
     when (backdrop) {
         KeyBackdrop.WORLD, KeyBackdrop.STILL -> {
             val sky = remember { SkyAssets() }
@@ -845,29 +921,230 @@ private fun BoxScope.Backdrop(
                     drawRect(Color.Black, alpha = 0.34f)
                 }
             }
-            if (backdrop == KeyBackdrop.WORLD) ScreenOverlay(settings.screenFx, palette, material, front = null, modifier = Modifier.matchParentSize())
+            // Kept inside the keyboard, so a world's ghosts and leaves don't drift over what you're typing in.
+            if (backdrop == KeyBackdrop.WORLD) ScreenOverlay(settings.screenFx, palette, material, front = null, modifier = Modifier.matchParentSize().clipToBounds())
         }
         KeyBackdrop.GLOW -> Canvas(Modifier.matchParentSize()) {
             val a = palette.value.accent
             drawRect(Brush.verticalGradient(listOf(lerp(a, Color.Black, 0.72f), Color(0xFF07080B))))
             drawCircle(Brush.radialGradient(listOf(a.copy(alpha = 0.35f), Color.Transparent), center = Offset(size.width * 0.5f, size.height), radius = size.width * 0.8f), radius = size.width, center = Offset(size.width * 0.5f, size.height))
         }
+        KeyBackdrop.AURORA -> {
+            val frame by remember { derivedStateOf { (time.value * 15f).toInt() } }
+            Canvas(Modifier.matchParentSize().clipToBounds()) {
+                drawRect(Brush.verticalGradient(listOf(back, lerp(back, Color.Black, 0.35f))))
+                drawAurora(frame / 15f, skyTint(kb, palette.value))
+            }
+        }
+        KeyBackdrop.STARS -> {
+            val stars = remember { NightSky() }
+            val frame by remember { derivedStateOf { (time.value * 15f).toInt() } }
+            Canvas(Modifier.matchParentSize().clipToBounds()) {
+                val night = if (back.luminance() > 0.12f) Color(0xFF060818) else back
+                drawStars(stars, frame / 15f, night, skyTint(kb, palette.value))
+            }
+        }
+        KeyBackdrop.COLOR -> Canvas(Modifier.matchParentSize()) {
+            drawRect(Brush.verticalGradient(listOf(back, lerp(back, Color.Black, 0.22f))))
+        }
+        KeyBackdrop.PHOTO -> PhotoBackdrop(kb, back)
         KeyBackdrop.DARK -> Unit
         KeyBackdrop.BLACK -> Box(Modifier.matchParentSize().background(Color.Black))
     }
 }
 
+/** Whether what's behind the keys is light, so the words in the strip go dark. */
+internal fun backdropIsLight(kb: KeyboardSettings): Boolean = when (kb.backdrop) {
+    KeyBackdrop.COLOR, KeyBackdrop.AURORA -> Color(kb.custom.back).luminance() > 0.4f
+    else -> false
+}
+
+/** The color an aurora or night sky glows in: your own key edges, or your world's accent. */
+private fun skyTint(kb: KeyboardSettings, palette: Palette): Color {
+    if (kb.colors != KeyColors.CUSTOM) return palette.accent
+    val rim = Color(kb.custom.rim)
+    return if (rim.alpha > 0.4f) rim.copy(alpha = 1f) else Color(kb.custom.text).copy(alpha = 1f)
+}
+
+/** [c] turned [degrees] around the color wheel. */
+private fun turn(c: Color, degrees: Float): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(c.toArgb(), hsv)
+    hsv[0] = ((hsv[0] + degrees) % 360f + 360f) % 360f
+    hsv[1] = hsv[1].coerceAtLeast(0.45f)
+    hsv[2] = hsv[2].coerceAtLeast(0.6f)
+    return Color(android.graphics.Color.HSVToColor(hsv))
+}
+
+/** Northern lights: three soft glows drifting past each other in [tint] and its neighbors. */
+private fun DrawScope.drawAurora(t: Float, tint: Color) {
+    val w = size.width
+    val h = size.height
+    val colors = arrayOf(tint, turn(tint, 55f), turn(tint, -45f))
+    for (i in colors.indices) {
+        val c = Offset(w * (0.5f + 0.42f * sin(t * 0.21f + i * 2.1f)), h * (0.38f + 0.2f * sin(t * 0.33f + i * 1.3f)))
+        val r = w * (0.42f + 0.08f * sin(t * 0.5f + i))
+        drawCircle(Brush.radialGradient(listOf(colors[i].copy(alpha = 0.4f), colors[i].copy(alpha = 0.12f), Color.Transparent), center = c, radius = r), radius = r, center = c)
+    }
+    // Curtains: faint streaks hanging down through the glow.
+    for (k in 0 until 9) {
+        val x = w * ((k + 0.5f) / 9f + 0.03f * sin(t * 0.7f + k * 1.7f))
+        val a = 0.05f + 0.05f * (0.5f + 0.5f * sin(t * 1.1f + k * 2.3f))
+        drawLine(
+            Brush.verticalGradient(listOf(Color.Transparent, colors[k % 3].copy(alpha = a * 2f), Color.Transparent), startY = 0f, endY = h * 0.9f),
+            Offset(x, 0f), Offset(x, h * 0.9f), strokeWidth = w / 16f,
+        )
+    }
+}
+
+/** Where the stars are: x and y (0..1), size, twinkle phase and speed. Fixed, so the sky doesn't jump. */
+private class NightSky {
+    val count = 90
+    val x = FloatArray(count)
+    val y = FloatArray(count)
+    val r = FloatArray(count)
+    val phase = FloatArray(count)
+    val speed = FloatArray(count)
+
+    init {
+        val rnd = Random(11)
+        for (i in 0 until count) {
+            x[i] = rnd.nextFloat()
+            y[i] = rnd.nextFloat()
+            r[i] = 0.5f + rnd.nextFloat() * rnd.nextFloat() * 1.6f
+            phase[i] = rnd.nextFloat() * 6.28f
+            speed[i] = 0.8f + rnd.nextFloat() * 2.2f
+        }
+    }
+}
+
+/** A night sky: twinkling stars, a faint glow of [tint] and now and then a shooting star. */
+private fun DrawScope.drawStars(sky: NightSky, t: Float, night: Color, tint: Color) {
+    val d = density
+    val w = size.width
+    val h = size.height
+    drawRect(Brush.verticalGradient(listOf(night, lerp(night, tint, 0.14f))))
+    drawCircle(Brush.radialGradient(listOf(tint.copy(alpha = 0.16f), Color.Transparent), center = Offset(w * 0.8f, h), radius = w * 0.6f), radius = w * 0.6f, center = Offset(w * 0.8f, h))
+    for (i in 0 until sky.count) {
+        val a = 0.3f + 0.7f * (0.5f + 0.5f * sin(t * sky.speed[i] + sky.phase[i]))
+        val c = Offset(sky.x[i] * w, sky.y[i] * h)
+        val rr = sky.r[i] * d
+        drawCircle(Color.White, radius = rr, center = c, alpha = a)
+        if (sky.r[i] > 1.5f) {
+            val s = rr * 3.2f * a
+            drawLine(Color.White.copy(alpha = a * 0.6f), c - Offset(s, 0f), c + Offset(s, 0f), strokeWidth = 0.8f * d)
+            drawLine(Color.White.copy(alpha = a * 0.6f), c - Offset(0f, s), c + Offset(0f, s), strokeWidth = 0.8f * d)
+        }
+    }
+    // A shooting star every seven seconds or so, for half a second.
+    val k = (t % 7f) / 0.5f
+    if (k in 0f..1f) {
+        val n = (t / 7f).toInt()
+        val from = Offset(w * (0.15f + 0.6f * ((n * 37) % 10) / 10f), h * 0.12f)
+        val head = from + Offset(w * 0.3f, h * 0.45f) * k
+        val tail = head - Offset(w * 0.08f, h * 0.12f)
+        drawLine(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.9f * (1f - k))), start = tail, end = head), tail, head, strokeWidth = 1.6f * d, cap = StrokeCap.Round)
+    }
+}
+
+/** Your photo behind the keys: filling the space, dimmed as much as you like, with a shade under the strip. */
+@Composable
+private fun BoxScope.PhotoBackdrop(kb: KeyboardSettings, back: Color) {
+    val context = LocalContext.current
+    val photo by produceState<ImageBitmap?>(null, kb.photoStamp) {
+        value = withContext(Dispatchers.IO) { KeyPhoto.load(context)?.asImageBitmap() }
+    }
+    Canvas(Modifier.matchParentSize().clipToBounds()) {
+        val img = photo
+        if (img == null || img.width <= 0 || img.height <= 0) {
+            drawRect(Brush.verticalGradient(listOf(back, lerp(back, Color.Black, 0.22f))))
+            return@Canvas
+        }
+        // Cropped from the middle to fill, never stretched.
+        val scale = maxOf(size.width / img.width, size.height / img.height)
+        val sw = (size.width / scale).toInt().coerceIn(1, img.width)
+        val sh = (size.height / scale).toInt().coerceIn(1, img.height)
+        drawImage(
+            img,
+            srcOffset = IntOffset((img.width - sw) / 2, (img.height - sh) / 2),
+            srcSize = IntSize(sw, sh),
+            dstSize = IntSize(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1)),
+        )
+        drawRect(Color.Black, alpha = kb.photoDim / 100f)
+        drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent), endY = 48f * density))
+    }
+}
+
+/** One-handed: move the keys to the other side, or back to full width. */
+@Composable
+private fun OneHandButtons(kb: KeyboardSettings, skin: KeySkin, onKeys: (KeyboardSettings) -> Unit, modifier: Modifier = Modifier) {
+    val other = if (kb.hand == KeyHand.LEFT) KeyHand.RIGHT else KeyHand.LEFT
+    val ink = skin.stripText
+    Column(modifier, verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally) {
+        HandButton("Move keyboard to the other side", ink, { onKeys(kb.copy(hand = other)) }) { drawSideArrow(ink, toRight = other == KeyHand.RIGHT) }
+        HandButton("Full width keyboard", ink, { onKeys(kb.copy(hand = KeyHand.BOTH)) }) { drawWiden(ink) }
+    }
+}
+
+@Composable
+private fun HandButton(description: String, ink: Color, onClick: () -> Unit, draw: DrawScope.() -> Unit) {
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(ink.copy(alpha = 0.1f))
+            .semantics { contentDescription = description }
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(20.dp), onDraw = draw)
+    }
+}
+
+/** An arrow to the side the keys will move to, with a bar where they'll stop. */
+private fun DrawScope.drawSideArrow(ink: Color, toRight: Boolean) {
+    val w = size.width
+    val h = size.height
+    val sw = 2f * density
+    val tip = if (toRight) w * 0.78f else w * 0.22f
+    val tail = if (toRight) w * 0.08f else w * 0.92f
+    val back = if (toRight) -h * 0.28f else h * 0.28f
+    drawLine(ink, Offset(tail, h / 2f), Offset(tip, h / 2f), strokeWidth = sw, cap = StrokeCap.Round)
+    drawLine(ink, Offset(tip, h / 2f), Offset(tip + back, h * 0.22f), strokeWidth = sw, cap = StrokeCap.Round)
+    drawLine(ink, Offset(tip, h / 2f), Offset(tip + back, h * 0.78f), strokeWidth = sw, cap = StrokeCap.Round)
+    val bar = if (toRight) w * 0.96f else w * 0.04f
+    drawLine(ink, Offset(bar, h * 0.12f), Offset(bar, h * 0.88f), strokeWidth = sw, cap = StrokeCap.Round)
+}
+
+/** Arrows out to both sides, between two bars: full width. */
+private fun DrawScope.drawWiden(ink: Color) {
+    val w = size.width
+    val h = size.height
+    val sw = 2f * density
+    val y = h / 2f
+    drawLine(ink, Offset(w * 0.22f, y), Offset(w * 0.78f, y), strokeWidth = sw, cap = StrokeCap.Round)
+    for ((tip, dir) in listOf(w * 0.22f to 1f, w * 0.78f to -1f)) {
+        drawLine(ink, Offset(tip, y), Offset(tip + dir * h * 0.22f, h * 0.28f), strokeWidth = sw, cap = StrokeCap.Round)
+        drawLine(ink, Offset(tip, y), Offset(tip + dir * h * 0.22f, h * 0.72f), strokeWidth = sw, cap = StrokeCap.Round)
+    }
+    drawLine(ink, Offset(w * 0.04f, h * 0.12f), Offset(w * 0.04f, h * 0.88f), strokeWidth = sw, cap = StrokeCap.Round)
+    drawLine(ink, Offset(w * 0.96f, h * 0.12f), Offset(w * 0.96f, h * 0.88f), strokeWidth = sw, cap = StrokeCap.Round)
+}
+
+/** How wide the keys are with one hand, of the whole width. */
+private const val ONE_HAND = 0.82f
+
 /** All the key caps, in one pass. */
 @Composable
-private fun BoxScope.KeyCaps(board: Board, state: KeyboardState, skin: KeySkin, visuals: KeyVisuals, time: State<Float>, measurer: TextMeasurer, numberRow: Boolean) {
+private fun BoxScope.KeyCaps(board: Board, state: KeyboardState, skin: KeySkin, visuals: KeyVisuals, time: State<Float>, measurer: TextMeasurer, numberRow: Boolean, letterScale: Float) {
     Canvas(Modifier.matchParentSize()) {
         visuals.tick
         // The clock is only followed while something is moving.
         val peek = Snapshot.withoutReadObservation { time.value }
         val t = if (visuals.busy(peek)) time.value else peek
         val d = density
-        val letters = TextStyle(brush = skin.textBrush, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, fontFamily = skin.family)
-        val small = letters.copy(fontSize = 14.sp)
+        val letters = TextStyle(brush = skin.textBrush, fontSize = 21.sp * letterScale, fontWeight = FontWeight.SemiBold, fontFamily = skin.family)
+        val small = letters.copy(fontSize = 14.sp * (1f + (letterScale - 1f) * 0.6f))
         val hint = TextStyle(color = skin.text.copy(alpha = 0.55f), fontSize = 9.sp, fontFamily = skin.family)
         for (cell in board.cells) {
             if (cell.def.kind == Kind.GAP) continue
@@ -932,7 +1209,7 @@ private fun DrawScope.drawCap(cap: Rect, skin: KeySkin, lit: Boolean, pressed: B
             return
         }
         KeyShape.OUTLINE -> {
-            val rim = if (skin.world) lerp(m.light, accent, 0.4f) else Color(skin.colors.rim)
+            val rim = if (skin.world) lerp(m.light, accent, 0.4f) else skin.rim
             if (pressed || lit) drawRoundRect(rim.copy(alpha = if (pressed) 0.3f else 0.12f), tl, sz, r)
             drawRoundRect(rim.copy(alpha = 0.8f), tl, sz, r, style = Stroke(1.5f * d))
             return
@@ -949,11 +1226,10 @@ private fun DrawScope.drawCap(cap: Rect, skin: KeySkin, lit: Boolean, pressed: B
             tl, sz, r, style = Stroke(1f * d),
         )
     } else {
-        val c = skin.colors
-        drawRoundRect(Color.Black.copy(alpha = 0.3f), tl + Offset(0f, 2f * d), sz, r)
-        drawRoundRect(Brush.verticalGradient(listOf(Color(c.top), Color(c.bottom)), startY = cap.top, endY = cap.bottom), tl, sz, r)
-        if (pressed || lit) drawRoundRect(Color(c.rim).copy(alpha = if (pressed) 0.4f else 0.18f), tl, sz, r)
-        drawRoundRect(Color(c.rim).copy(alpha = 0.7f), tl, sz, r, style = Stroke(1f * d))
+        drawRoundRect(Color.Black.copy(alpha = 0.3f * skin.top.alpha.coerceAtLeast(0.3f)), tl + Offset(0f, 2f * d), sz, r)
+        drawRoundRect(Brush.verticalGradient(listOf(skin.top, skin.bottom), startY = cap.top, endY = cap.bottom), tl, sz, r)
+        if (pressed || lit) drawRoundRect(skin.rim.copy(alpha = if (pressed) 0.4f else 0.18f), tl, sz, r)
+        drawRoundRect(skin.rim.copy(alpha = 0.7f * skin.rim.alpha), tl, sz, r, style = Stroke(1f * d))
     }
 }
 
@@ -1021,10 +1297,10 @@ private fun DrawScope.drawKeyBubble(cell: Cell, text: String, skin: KeySkin, mea
 }
 
 /** The accents and numbers a held key offers, the chosen one lit. */
-private fun DrawScope.drawAlts(cell: Cell, alts: List<String>, sel: Int, skin: KeySkin, measurer: TextMeasurer) {
+private fun DrawScope.drawAlts(cell: Cell, alts: List<String>, sel: Int, skin: KeySkin, measurer: TextMeasurer, right: Float) {
     if (alts.isEmpty()) return
     val d = density
-    val box = altBox(cell, alts.size, size.width, d)
+    val box = altBox(cell, alts.size, right, d)
     bubbleBox(box, skin)
     val w = box.width / alts.size
     alts.forEachIndexed { i, a ->
@@ -1045,11 +1321,12 @@ private fun DrawScope.bubbleBox(box: Rect, skin: KeySkin) {
         drawRoundRect(accent.copy(alpha = 0.18f), box.topLeft, box.size, r)
         drawRoundRect(lerp(m.light, accent, 0.5f), box.topLeft, box.size, r, style = Stroke(1.5f * d))
     } else {
-        val c = skin.colors
-        val top = Color(c.top).let { if (it.alpha < 0.5f) Color(0xFF2A2D36) else it }
-        val bottom = Color(c.bottom).let { if (it.alpha < 0.5f) Color(0xFF1A1C22) else it }
+        // See-through keys get a solid bubble, so its letter reads over anything.
+        val solid = skin.top.alpha >= 0.5f
+        val top = if (solid) skin.top.copy(alpha = 1f) else if (skin.text.luminance() > 0.5f) Color(0xFF2A2D36) else Color(0xFFF2F3F6)
+        val bottom = if (solid) skin.bottom.copy(alpha = 1f) else if (skin.text.luminance() > 0.5f) Color(0xFF1A1C22) else Color(0xFFDDE0E6)
         drawRoundRect(Brush.verticalGradient(listOf(top, bottom), startY = box.top, endY = box.bottom), box.topLeft, box.size, r)
-        drawRoundRect(Color(c.rim), box.topLeft, box.size, r, style = Stroke(1.5f * d))
+        drawRoundRect(if (skin.rim.alpha > 0.3f) skin.rim.copy(alpha = 1f) else skin.text.copy(alpha = 0.5f), box.topLeft, box.size, r, style = Stroke(1.5f * d))
     }
 }
 

@@ -52,6 +52,16 @@ liquid-chrome board.
 |---|
 | ![](docs/settings-buddy.jpg) |
 
+**New in 0.12: Chrome Keys looks, your own colors and photo, and sizes up to giant**
+
+| The looks: 36 designed, plus every world | Your own colors: keys, letters, edges, background | Synthwave: night sky, outline keys, portals |
+|---|---|---|
+| ![](docs/keyboard-looks.jpg) | ![](docs/keyboard-own-colors.jpg) | ![](docs/keyboard-synthwave.jpg) |
+
+| Snow: a light look, dark words in the strip | Wearing the Halloween world, home left as it is | Giant keys and letters, one-handed on the right | Your photo behind the keys |
+|---|---|---|---|
+| ![](docs/keyboard-snow.jpg) | ![](docs/keyboard-wear-a-world.jpg) | ![](docs/keyboard-giant-one-handed.jpg) | ![](docs/keyboard-photo.jpg) |
+
 **New in 0.11: bedtime, Power tiles in the control center, and Shizuku step by step**
 
 | Bedtime: gray, warm and quiet every night | Night light, grayscale, block ads and bedtime tiles | After a restart: start Shizuku again in four steps |
@@ -178,6 +188,35 @@ Honk (the Molten clock) without their color layers; phones on Android 13+ show t
 full color.
 
 ## What's in it
+
+### New in 0.12: Chrome Keys looks, colors, photos and sizes
+
+- **Looks** (Chrome Keys page → Looks). 36 designed looks in six rows (clean and
+  simple, bold and bright, soft and cute, dark and moody, throwback, outdoors), each a
+  little live keyboard you tap to wear: the key shape, colors, what's behind the keys, the
+  font, the key effect and the key sound all at once. Your size, one-handed side, typing
+  settings and buddy stay as they are. **Shuffle** picks one at random; **Match my home
+  screen** goes back to following home.
+- **Wear any world on the keys**: all 44 worlds, with their keys, sky, moving overlay,
+  font and tap effect, while your home screen keeps its own. Your buddy comes along.
+- **Your own colors**: pick **My own colors**, then change the keys, the letters, the
+  edges or the background with 19 swatches (keys and edges can be see-through), a hue bar
+  and a shade bar. If the letters would be hard to read on the keys, it says so. Every
+  designed look is checked to be easy to read.
+- **New things behind the keys**: an aurora that drifts in your colors, a night sky that
+  twinkles with the odd shooting star, a plain color of your choice, and **your photo**,
+  picked with the phone's photo picker, cropped to fit and shaded as much as you like. A
+  small copy is kept in Aether, so it stays after you move or delete the original.
+- **Key effects and key sounds of their own**: any of the 46 tap effects (or none) on the
+  keys, separate from home, and nine key sounds: the phone's own click, a soft tick,
+  typewriter, clacky, wood, bloop, pop, drips and arcade. They're made in code like every
+  Aether sound, play at your touch-sound volume and never on silent. Space, delete and
+  enter sound a little different from the letters.
+- **Size**: seven keyboard sizes from **Mini** to **Giant**, four letter sizes up to
+  **Giant letters**, and a **one-handed** keyboard on either side. Beside the keys are
+  buttons to swap sides or go back to full width.
+- A world's ghosts, leaves and other moving bits now stay inside the keyboard instead of
+  drifting over what you're typing in.
 
 ### New in 0.11: bedtime, Power tiles, and an easier unlock
 
@@ -1121,6 +1160,8 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | `ui/keyboard/Lexicon.kt`, `ui/keyboard/Speller.kt`, `system/Dictionary.kt`, `assets/words/` | The word list, suggestions, fixes and learned words |
 | `ui/keyboard/Glide.kt` | Glide typing: turning a swipe path into words |
 | `ui/keyboard/LetterStyle.kt`, `data/KeyboardSettings.kt`, `ui/overlay/KeyboardStudioPage.kt` | Letter styles, keyboard settings and the Chrome Keys page |
+| `data/KeyLooks.kt`, `ui/overlay/KeyLookCards.kt` | The 36 keyboard looks, wearing a world on the keys, the looks gallery and the color maker |
+| `ui/keyboard/KeySounds.kt`, `system/KeyPhoto.kt` | Key sounds made in code, and the photo kept for behind the keys |
 | `ui/nightstand/Nightstand.kt`, `system/NightstandDream.kt` | Nightstand |
 | `ui/fx/TouchFx.kt` | Particle system: tap styles, click packs, finger-trail ribbons, whole-screen moments |
 | `ui/fx/DynamicBackground.kt` | Animated sky |

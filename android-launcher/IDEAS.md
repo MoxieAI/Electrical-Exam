@@ -3,7 +3,20 @@
 These ideas build on your *Chrome Launcher* idea book; I left out what it already covers.
 Each one is rated by how hard it is to build on top of this code.
 
-## Status: what's built (version 0.11)
+## Status: what's built (version 0.12)
+
+New in 0.12, a keyboard that looks the way you want:
+- **Done:**
+  - 36 designed keyboard looks in six groups, shown as live mini keyboards, plus all 44
+    worlds wearable on the keys alone; Shuffle and Match my home screen.
+  - Your own key, letter, edge and background colors with swatches, hue and shade, and a
+    warning when letters would be hard to read.
+  - Aurora, night sky, plain color and your own photo (shaded) behind the keys.
+  - A key effect and key sound of the keyboard's own (nine sounds made in code).
+  - Seven keyboard sizes from Mini to Giant, four letter sizes, one-handed on either side.
+- **Next, if wanted:**
+  - Save your own looks by name and share them by code like world looks.
+  - A floating keyboard you can drag anywhere, and a split keyboard for tablets.
 
 New in 0.11, Power mode you'd use every day:
 - **Done:**

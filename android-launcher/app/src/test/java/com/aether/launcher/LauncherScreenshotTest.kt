@@ -89,6 +89,7 @@ import com.aether.launcher.data.IconShape
 import com.aether.launcher.data.LauncherSettings
 import com.aether.launcher.data.TrailFx
 import com.aether.launcher.data.Preset
+import com.aether.launcher.data.keysFor
 import com.aether.launcher.data.ThemeMode
 import com.aether.launcher.data.TouchFx
 import com.aether.launcher.data.Vip
@@ -784,8 +785,8 @@ class LauncherScreenshotTest {
         advance(900)
         // Every look choice is right there, with the keyboard itself to try them on.
         compose.onNodeWithText("Key shape").assertExists()
-        compose.onNodeWithText("Pill").performClick()
-        compose.onNodeWithText("Candy").performClick()
+        compose.onNodeWithText("Pill").reveal().performClick()
+        compose.onNodeWithText("Candy").reveal().performClick()
         advance(300)
         // A letter style from the keyboard's own Aa button, then type in it.
         compose.onNodeWithContentDescription("Letter styles").performClick()
@@ -802,6 +803,183 @@ class LauncherScreenshotTest {
         assertEquals(com.aether.launcher.data.KeyShape.PILL, saved.shape)
         assertEquals(com.aether.launcher.data.KeyColors.CANDY, saved.colors)
         assertEquals(LetterStyle.SCRIPT, saved.letterStyle)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1400dp-xhdpi")
+    fun keyboardLooksGalleryAndYourOwnColors() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val prefs = com.aether.launcher.data.Prefs(context)
+        prefs.setKeyboard(com.aether.launcher.data.KeyboardSettings(height = 115))
+        val settings = Preset.HOLO_Y2K.applyTo(LauncherSettings())
+        compose.setContent {
+            AetherLook(settings) { KeyboardStudioPage(open = true, settings = settings, accent = Color(0xFF7CF6FF), onDismiss = {}) }
+        }
+        advance(900)
+        // Whole looks, as little keyboards: one tap wears it, and your size stays yours.
+        compose.onNodeWithText("Snow").performClick()
+        advance(400)
+        var saved = prefs.keyboard()
+        assertTrue(com.aether.launcher.data.KeyLook.SNOW.matches(saved))
+        assertEquals(115, saved.height)
+        snap("54-keyboard-looks")
+        // Any world, too.
+        compose.onNodeWithText("Liquid Chrome").reveal().performClick()
+        advance(300)
+        saved = prefs.keyboard()
+        assertEquals(Preset.entries.first(), saved.world)
+        assertEquals(com.aether.launcher.data.KeyColors.WORLD, saved.colors)
+        // Your own colors: start from a look, then change the letters.
+        compose.onNodeWithText("Hot sauce").reveal().performClick()
+        advance(300)
+        compose.onNodeWithText("My own colors").reveal().performClick()
+        advance(300)
+        compose.onNodeWithText("Letter color").reveal().performClick()
+        advance(200)
+        compose.onNodeWithContentDescription("Color Yellow").reveal().performClick()
+        advance(300)
+        assertEquals(0xFFFFD83B.toInt(), prefs.keyboard().custom.text)
+        // Slide along the hue bar: the letters turn a new color.
+        compose.onNodeWithContentDescription("Hue").reveal().performTouchInput { click(Offset(width * 0.62f, height / 2f)) }
+        advance(300)
+        val hue = FloatArray(3).also { android.graphics.Color.colorToHSV(prefs.keyboard().custom.text, it) }
+        assertEquals(223f, hue[0], 4f)
+        compose.onNodeWithText("Key color").reveal().performClick()
+        advance(200)
+        compose.onNodeWithContentDescription("Color Cream").reveal().performClick()
+        advance(300)
+        assertEquals(0xFFFFF1D6.toInt(), prefs.keyboard().custom.key)
+        compose.onNodeWithContentDescription("Color Cream").reveal()
+        advance(300)
+        snap("54a-keyboard-own-colors")
+    }
+
+    @Test
+    fun chromeKeysWearALookOrAWorld() {
+        val home = Preset.HOLO_Y2K.applyTo(LauncherSettings())
+        val state = KeyboardState().apply {
+            settings = home
+            keys = com.aether.launcher.data.KeyLook.SYNTHWAVE.applyTo(com.aether.launcher.data.KeyboardSettings())
+        }
+        val field = chromeKeys(state, FieldKind(caps = Caps.NONE))
+        tapKeys("n", "e", "o", "n", gap = 90)
+        assertEquals("neon", field.text)
+        compose.onNodeWithContentDescription("k").performTouchInput { down(center) }
+        advance(200)
+        snap("55-chrome-keys-synthwave")
+        compose.onNodeWithContentDescription("k").performTouchInput { up() }
+        advance(100)
+        // A light look: the words in the strip go dark so they still read.
+        state.keys = com.aether.launcher.data.KeyLook.SNOW.applyTo(state.keys)
+        advance(400)
+        snap("55a-chrome-keys-snow")
+        // A world the keyboard wears while home stays as it is.
+        state.keys = Preset.HALLOWEEN.keysFor(state.keys)
+        advance(600)
+        tapKeys("b", "o", "o", gap = 90)
+        assertEquals("neonkboo", field.text)
+        snap("55b-chrome-keys-wear-a-world")
+    }
+
+    @Test
+    fun chromeKeysWearEveryLookWorldAndBackdrop() {
+        val state = KeyboardState().apply { settings = Preset.HOLO_Y2K.applyTo(LauncherSettings()) }
+        val field = chromeKeys(state, FieldKind(caps = Caps.NONE))
+        val base = com.aether.launcher.data.KeyboardSettings()
+        val all = com.aether.launcher.data.KeyLook.entries.map { it.applyTo(base) } +
+            Preset.entries.map { it.keysFor(base) } +
+            com.aether.launcher.data.KeyBackdrop.entries.flatMap { b -> com.aether.launcher.data.KeyColors.entries.map { c -> base.copy(backdrop = b, colors = c) } } +
+            com.aether.launcher.data.KeyShape.entries.map { base.copy(shape = it, colors = com.aether.launcher.data.KeyColors.CUSTOM) } +
+            com.aether.launcher.data.KeyHand.entries.flatMap { h -> listOf(70, 150).map { base.copy(hand = h, height = it, letterSize = if (it > 100) 140 else 80) } }
+        // Every one draws, moves and types.
+        all.forEachIndexed { i, keys ->
+            state.keys = keys
+            advance(70)
+            if (i % 9 == 0) tapKeys("a", gap = 30)
+        }
+        assertEquals("a".repeat((all.size + 8) / 9), field.text)
+    }
+
+    @Test
+    fun chromeKeysGiantAndOneHanded() {
+        val state = KeyboardState().apply {
+            settings = Preset.REEF.applyTo(LauncherSettings())
+            keys = com.aether.launcher.data.KeyboardSettings(height = 150, letterSize = 140, hand = com.aether.launcher.data.KeyHand.RIGHT)
+        }
+        val field = chromeKeys(state, FieldKind(caps = Caps.NONE))
+        tapKeys("h", "i", gap = 90)
+        assertEquals("hi", field.text)
+        // The keys sit on the right; the buttons on the left swap sides or go back to full width.
+        val q = compose.onNodeWithContentDescription("q").fetchSemanticsNode().boundsInRoot
+        val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        assertTrue("keys moved right", q.left > root.width * 0.15f)
+        snap("56-chrome-keys-giant-one-handed")
+        compose.onNodeWithContentDescription("Move keyboard to the other side").performClick()
+        advance(300)
+        assertEquals(com.aether.launcher.data.KeyHand.LEFT, state.keys.hand)
+        tapKeys("Space", "y", "o", gap = 90)
+        assertEquals("hi yo", field.text)
+        compose.onNodeWithContentDescription("Full width keyboard").performClick()
+        advance(300)
+        assertEquals(com.aether.launcher.data.KeyHand.BOTH, state.keys.hand)
+        assertTrue(compose.onNodeWithContentDescription("q").fetchSemanticsNode().boundsInRoot.left < root.width * 0.05f)
+    }
+
+    @Test
+    fun chromeKeysWithYourPhotoBehindThem() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        // A made-up photo: a sunset sky with a sun and two hills.
+        val photo = Bitmap.createBitmap(1600, 1200, Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(photo).apply {
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            paint.shader = android.graphics.LinearGradient(0f, 0f, 0f, 1200f, android.graphics.Color.rgb(255, 120, 90), android.graphics.Color.rgb(70, 40, 140), android.graphics.Shader.TileMode.CLAMP)
+            drawRect(0f, 0f, 1600f, 1200f, paint)
+            paint.shader = null
+            paint.color = android.graphics.Color.rgb(255, 214, 120)
+            drawCircle(800f, 640f, 200f, paint)
+            paint.color = android.graphics.Color.rgb(40, 30, 70)
+            drawCircle(300f, 1300f, 600f, paint)
+            drawCircle(1350f, 1350f, 650f, paint)
+        }
+        val src = File(context.cacheDir, "sunset.png").apply { outputStream().use { photo.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        assertTrue(com.aether.launcher.system.KeyPhoto.save(context, android.net.Uri.fromFile(src)))
+        val state = KeyboardState().apply {
+            settings = Preset.HOLO_Y2K.applyTo(LauncherSettings())
+            keys = com.aether.launcher.data.KeyboardSettings(
+                backdrop = com.aether.launcher.data.KeyBackdrop.PHOTO,
+                colors = com.aether.launcher.data.KeyColors.GLASS,
+                shape = com.aether.launcher.data.KeyShape.BUBBLE,
+                photoDim = 20,
+                photoStamp = 1L,
+            )
+        }
+        val field = chromeKeys(state, FieldKind(caps = Caps.NONE))
+        // The photo loads off the main thread.
+        repeat(30) {
+            advance(40)
+            Thread.sleep(20)
+        }
+        tapKeys("s", "u", "n", gap = 90)
+        assertEquals("sun", field.text)
+        advance(500)
+        snap("56a-chrome-keys-photo")
+        com.aether.launcher.system.KeyPhoto.clear(context)
+    }
+
+    /**
+     * Scrolls the page until this node is in the middle of it. (performScrollTo waits on a
+     * running clock; here the clock is stepped by hand.)
+     */
+    private fun androidx.compose.ui.test.SemanticsNodeInteraction.reveal(): androidx.compose.ui.test.SemanticsNodeInteraction {
+        val node = fetchSemanticsNode()
+        var page = node.parent
+        while (page != null && androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange !in page.config) page = page.parent
+        val scroller = page ?: return this
+        // (Bounds in the root are clipped to the page, so a node out of view has none: use where it really sits.)
+        val dy = node.positionInRoot.y + node.size.height / 2f - scroller.boundsInRoot.center.y
+        compose.runOnUiThread { scroller.config[androidx.compose.ui.semantics.SemanticsActions.ScrollBy].action?.invoke(0f, dy) }
+        advance(700)
+        return this
     }
 
     /** Steps the clock until [done] holds; Power mode's work runs on background threads. */

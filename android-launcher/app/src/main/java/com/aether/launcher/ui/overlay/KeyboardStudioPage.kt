@@ -3,6 +3,9 @@ package com.aether.launcher.ui.overlay
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -26,6 +29,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -63,13 +68,22 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.aether.launcher.data.KeyBackdrop
 import com.aether.launcher.data.KeyColors
+import com.aether.launcher.data.KeyHand
+import com.aether.launcher.data.KeyLook
 import com.aether.launcher.data.KeyShape
+import com.aether.launcher.data.KeySound
 import com.aether.launcher.data.KeyboardSettings
 import com.aether.launcher.data.LauncherSettings
+import com.aether.launcher.data.LookGroup
 import com.aether.launcher.data.Prefs
+import com.aether.launcher.data.Preset
 import com.aether.launcher.data.TextFont
+import com.aether.launcher.data.TouchFx
 import com.aether.launcher.data.TrailFx
+import com.aether.launcher.data.keysFor
+import com.aether.launcher.data.shuffled
 import com.aether.launcher.system.Dictionary
+import com.aether.launcher.system.KeyPhoto
 import com.aether.launcher.ui.fx.swipeRibbon
 import com.aether.launcher.ui.keyboard.ChromeKeyboard
 import com.aether.launcher.ui.keyboard.FieldKind
@@ -81,14 +95,22 @@ import com.aether.launcher.ui.keyboard.Speller
 import com.aether.launcher.ui.keyboard.Typing
 import com.aether.launcher.ui.theme.textFamily
 import com.aether.launcher.ui.theme.themed
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val StudioTitle = TextStyle(color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
 private val StudioBody = TextStyle(color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
 private val StudioHint = TextStyle(color = Color.White.copy(alpha = 0.6f), fontSize = 12.5.sp)
 
-/** Key heights offered, percent of normal. */
-private val Heights = listOf(80 to "Compact", 90 to "Short", 100 to "Normal", 115 to "Tall", 130 to "Extra tall")
+/** Keyboard sizes offered: key height, percent of normal. */
+private val Heights = listOf(70 to "Mini", 80 to "Compact", 90 to "Short", 100 to "Normal", 115 to "Tall", 130 to "Extra tall", 150 to "Giant")
+
+/** Letter sizes offered, percent of normal. */
+private val LetterSizes = listOf(85 to "Smaller letters", 100 to "Regular letters", 120 to "Bigger letters", 140 to "Giant letters")
+
+/** How much a photo behind the keys is shaded, percent. */
+private val Shades = listOf(0 to "No shade", 20 to "Light shade", 35 to "Medium shade", 60 to "Heavy shade")
 
 /**
  * Chrome Keys, made yours: every setting of the keyboard, with the keyboard itself at the bottom
@@ -117,6 +139,7 @@ fun KeyboardStudioPage(open: Boolean, settings: LauncherSettings, accent: Color,
     val typing = remember { Typing(state, field) }
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
+    var photoTrouble by remember { mutableStateOf(false) }
     SideEffect { state.settings = settings }
     LaunchedEffect(typing) {
         typing.onLearned = {
@@ -139,6 +162,17 @@ fun KeyboardStudioPage(open: Boolean, settings: LauncherSettings, accent: Color,
         state.keys = k
         typing.restyle()
     }
+    // Your photo behind the keys: copied in small, then shown right away.
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) { KeyPhoto.save(context, uri) }
+                photoTrouble = !ok
+                if (ok) change(keys.copy(backdrop = KeyBackdrop.PHOTO, photoStamp = System.currentTimeMillis()))
+            }
+        }
+    }
+    fun choosePhoto() = pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     fun forget(list: List<String>) {
         words = list
         prefs.setKeyboardWords(list)
@@ -167,7 +201,38 @@ fun KeyboardStudioPage(open: Boolean, settings: LauncherSettings, accent: Color,
             Spacer(Modifier.height(6.dp))
             KeyboardStatus(accent)
 
-            Section("LOOK")
+            Section("LOOKS")
+            BasicText("One tap wears a whole look: the keys, their colors, what's behind them, the font, the key effect and the sound. Change any part of it below.", style = StudioHint.themed)
+            Spacer(Modifier.height(10.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallButton("Shuffle", accent) { change(keys.shuffled()) }
+                val home = keys.world == null && keys.colors == KeyColors.WORLD && keys.shape == KeyShape.MATCH && keys.backdrop == KeyBackdrop.WORLD
+                Chip("Match my home screen", home, accent) {
+                    change(keys.copy(world = null, colors = KeyColors.WORLD, shape = KeyShape.MATCH, backdrop = KeyBackdrop.WORLD, font = null, keyEffect = null))
+                }
+            }
+            LookGroup.entries.forEach { group ->
+                Spacer(Modifier.height(14.dp))
+                BasicText(group.label, style = StudioBody.themed)
+                Spacer(Modifier.height(8.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(KeyLook.entries.filter { it.group == group }, key = { it.name }) { look ->
+                        KeyLookCard(look, look.matches(keys), accent) { change(look.applyTo(keys)) }
+                    }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            BasicText("Wear a world", style = StudioBody.themed)
+            Spacer(Modifier.height(2.dp))
+            BasicText("Any world's keys, sky, overlay, font and tap effect, whatever your home screen wears. Your buddy comes along", style = StudioHint.themed)
+            Spacer(Modifier.height(8.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(Preset.entries, key = { it.name }) { world ->
+                    WorldLookCard(world, keys.world == world && keys.colors == KeyColors.WORLD, accent) { change(world.keysFor(keys)) }
+                }
+            }
+
+            Section("MAKE IT YOURS")
             BasicText("Key shape", style = StudioBody.themed)
             Spacer(Modifier.height(8.dp))
             Chips {
@@ -178,21 +243,53 @@ fun KeyboardStudioPage(open: Boolean, settings: LauncherSettings, accent: Color,
             Spacer(Modifier.height(8.dp))
             Chips {
                 KeyColors.entries.forEach { c ->
-                    val dot = if (c == KeyColors.WORLD) null else Brush.linearGradient(listOf(Color(c.top), Color(c.bottom), Color(c.text)))
-                    Chip(c.label, keys.colors == c, accent, dot = dot) { change(keys.copy(colors = c)) }
+                    val dot = when (c) {
+                        KeyColors.WORLD -> null
+                        KeyColors.CUSTOM -> Brush.linearGradient(listOf(Color(keys.custom.key), Color(keys.custom.rim), Color(keys.custom.text)))
+                        else -> Brush.linearGradient(listOf(Color(c.top), Color(c.bottom), Color(c.text)))
+                    }
+                    Chip(c.label, keys.colors == c, accent, dot = dot) {
+                        // Your own colors start from the ones you're wearing, so there's something to change.
+                        val start = if (c == KeyColors.CUSTOM && keys.colors != KeyColors.CUSTOM && keys.colors != KeyColors.WORLD) {
+                            keys.custom.copy(key = keys.colors.top.toInt(), text = keys.colors.text.toInt(), rim = keys.colors.rim.toInt())
+                        } else {
+                            keys.custom
+                        }
+                        change(keys.copy(colors = c, custom = start))
+                    }
                 }
             }
             Spacer(Modifier.height(14.dp))
             BasicText("Behind the keys", style = StudioBody.themed)
             Spacer(Modifier.height(8.dp))
             Chips {
-                KeyBackdrop.entries.forEach { b -> Chip(b.label, keys.backdrop == b, accent) { change(keys.copy(backdrop = b)) } }
+                KeyBackdrop.entries.forEach { b ->
+                    Chip(b.label, keys.backdrop == b, accent) {
+                        if (b == KeyBackdrop.PHOTO && !KeyPhoto.exists(context)) choosePhoto() else change(keys.copy(backdrop = b))
+                    }
+                }
             }
-            Spacer(Modifier.height(14.dp))
-            BasicText("Key height", style = StudioBody.themed)
-            Spacer(Modifier.height(8.dp))
-            Chips {
-                Heights.forEach { (h, label) -> Chip(label, keys.height == h, accent) { change(keys.copy(height = h)) } }
+            if (keys.backdrop == KeyBackdrop.PHOTO) {
+                Spacer(Modifier.height(10.dp))
+                Chips {
+                    Shades.forEach { (dim, label) -> Chip(label, keys.photoDim == dim, accent) { change(keys.copy(photoDim = dim)) } }
+                }
+                Spacer(Modifier.height(10.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SmallButton("Pick another photo", accent) { choosePhoto() }
+                    SmallButton("Remove photo", accent) {
+                        KeyPhoto.clear(context)
+                        change(keys.copy(backdrop = KeyBackdrop.COLOR))
+                    }
+                }
+            }
+            if (photoTrouble) {
+                Spacer(Modifier.height(6.dp))
+                BasicText("That photo couldn't be opened. Try another one", style = StudioHint.themed.copy(color = Color(0xFFFF8A80)))
+            }
+            if (keys.colors == KeyColors.CUSTOM || keys.backdrop == KeyBackdrop.COLOR) {
+                Spacer(Modifier.height(14.dp))
+                ColorMaker(keys, accent) { change(it) }
             }
             Spacer(Modifier.height(14.dp))
             BasicText("Key font", style = StudioBody.themed)
@@ -204,6 +301,27 @@ fun KeyboardStudioPage(open: Boolean, settings: LauncherSettings, accent: Color,
                 TextFont.entries.forEach { f ->
                     Chip(f.label, keys.font == f, accent, fontFamily = remember(f) { textFamily(f) }) { change(keys.copy(font = f)) }
                 }
+            }
+
+            Section("SIZE")
+            BasicText("Keyboard size", style = StudioBody.themed)
+            Spacer(Modifier.height(8.dp))
+            Chips {
+                Heights.forEach { (h, label) -> Chip(label, keys.height == h, accent) { change(keys.copy(height = h)) } }
+            }
+            Spacer(Modifier.height(14.dp))
+            BasicText("Letter size", style = StudioBody.themed)
+            Spacer(Modifier.height(8.dp))
+            Chips {
+                LetterSizes.forEach { (size, label) -> Chip(label, keys.letterSize == size, accent) { change(keys.copy(letterSize = size)) } }
+            }
+            Spacer(Modifier.height(14.dp))
+            BasicText("One-handed", style = StudioBody.themed)
+            Spacer(Modifier.height(2.dp))
+            BasicText("The keys move toward your thumb. The buttons beside them swap sides or go back to full width", style = StudioHint.themed)
+            Spacer(Modifier.height(8.dp))
+            Chips {
+                KeyHand.entries.forEach { h -> Chip(h.label, keys.hand == h, accent) { change(keys.copy(hand = h)) } }
             }
 
             Section("LETTER STYLES FOR ANY APP")
@@ -292,9 +410,26 @@ fun KeyboardStudioPage(open: Boolean, settings: LauncherSettings, accent: Color,
             Section("FEEL")
             Toggle("Number row", "Digits above the letters all the time", keys.numberRow, accent) { change(keys.copy(numberRow = it)) }
             Toggle("Key bubble", "The letter pops up over your finger", keys.popups, accent) { change(keys.copy(popups = it)) }
-            Toggle("Key effects", "Your tap effect bursts on the keys", keys.keyFx, accent) { change(keys.copy(keyFx = it)) }
+            Toggle("Key effects", "Something bursts from each key you hit", keys.keyFx, accent) { change(keys.copy(keyFx = it)) }
+            if (keys.keyFx) {
+                Spacer(Modifier.height(6.dp))
+                BasicText("Key effect", style = StudioBody.themed)
+                Spacer(Modifier.height(8.dp))
+                Chips {
+                    Chip("Like my tap effect", keys.keyEffect == null, accent) { change(keys.copy(keyEffect = null)) }
+                    TouchFx.entries.forEach { fx -> Chip(fx.label, keys.keyEffect == fx, accent) { change(keys.copy(keyEffect = fx)) } }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
             Toggle("Vibrate", "A light tick on each key", keys.vibrate, accent) { change(keys.copy(vibrate = it)) }
-            Toggle("Sound", "A click on each key, at your phone's touch sound volume", keys.sound, accent) { change(keys.copy(sound = it)) }
+            Toggle("Sound", "A sound on each key, at your phone's touch sound volume. Never on silent", keys.sound, accent) { change(keys.copy(sound = it)) }
+            Spacer(Modifier.height(6.dp))
+            BasicText("Key sound", style = StudioBody.themed)
+            Spacer(Modifier.height(8.dp))
+            Chips {
+                KeySound.entries.forEach { snd -> Chip(snd.label, keys.sound && keys.soundPack == snd, accent) { change(keys.copy(soundPack = snd, sound = true)) } }
+            }
+            Spacer(Modifier.height(8.dp))
             Toggle("Buddy on the keys", "Your buddy hops to the keys you hit and naps on the space bar", keys.buddy, accent) {
                 change(keys.copy(buddy = it))
             }

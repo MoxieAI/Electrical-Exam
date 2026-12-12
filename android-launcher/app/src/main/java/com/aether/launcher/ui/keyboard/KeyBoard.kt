@@ -25,6 +25,9 @@ internal class Board(val cells: List<Cell>, private val rowTops: FloatArray, pri
     val top get() = rowTops.firstOrNull() ?: 0f
     val bottom get() = rowBottoms.lastOrNull() ?: 0f
 
+    /** The right edge of the keys' touch area. */
+    val right: Float = cells.maxOfOrNull { it.hit.right } ?: 0f
+
     /** The key under [p]; a touch above, below or beside the keys goes to the nearest one. */
     fun at(p: Offset): Cell {
         var r = rowTops.indices.firstOrNull { p.y < rowBottoms[it] } ?: rowTops.lastIndex
@@ -46,9 +49,9 @@ internal class Board(val cells: List<Cell>, private val rowTops: FloatArray, pri
         /**
          * Lays out [rows] (keys and each row's height) across [width] from [top] down. Keys are
          * drawn [insetX] and [insetY] in from their cells; the rows sit [pad] in from the sides,
-         * but the edge keys take that margin too.
+         * but the edge keys take that margin too. [left] moves the whole board over (one-handed).
          */
-        fun build(rows: List<Pair<List<KeyDef>, Float>>, width: Float, top: Float, pad: Float, insetX: Float, insetY: Float): Board {
+        fun build(rows: List<Pair<List<KeyDef>, Float>>, width: Float, top: Float, pad: Float, insetX: Float, insetY: Float, left: Float = 0f): Board {
             val cells = ArrayList<Cell>()
             val tops = FloatArray(rows.size)
             val bottoms = FloatArray(rows.size)
@@ -63,7 +66,7 @@ internal class Board(val cells: List<Cell>, private val rowTops: FloatArray, pri
                 // Each key's own span, then gaps handed to their neighbors.
                 val lefts = FloatArray(keys.size)
                 val rights = FloatArray(keys.size)
-                var x = pad
+                var x = left + pad
                 keys.forEachIndexed { i, k ->
                     lefts[i] = x
                     x += unit * k.weight
@@ -71,8 +74,8 @@ internal class Board(val cells: List<Cell>, private val rowTops: FloatArray, pri
                 }
                 val real = keys.indices.filter { keys[it].kind != Kind.GAP }
                 real.forEachIndexed { n, i ->
-                    val hitLeft = if (n == 0) 0f else (rights[real[n - 1]] + lefts[i]) / 2f
-                    val hitRight = if (n == real.lastIndex) width else (rights[i] + lefts[real[n + 1]]) / 2f
+                    val hitLeft = if (n == 0) left else (rights[real[n - 1]] + lefts[i]) / 2f
+                    val hitRight = if (n == real.lastIndex) left + width else (rights[i] + lefts[real[n + 1]]) / 2f
                     val k = keys[i]
                     cells += Cell(
                         def = k,

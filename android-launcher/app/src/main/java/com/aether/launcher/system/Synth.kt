@@ -20,6 +20,9 @@ object Synth {
 
     enum class Tone {
         DRIP, GLASS, POP, COIN, LASER, BIT, THUD, SPARK, CRACK, BUBBLE, BONK, PORTAL, GLINT, BOING, SWOOSH, LAUNCH, CRIT, TICK, CHIME,
+
+        // Key sounds for Chrome Keys: a typewriter's strike, a mechanical key, a wood block and an arcade blip.
+        TYPE, CLACK, WOOD, BLIP,
     }
 
     /** The tap sound for each click pack. */
@@ -158,6 +161,27 @@ object Synth {
                 }
                 v / 2.2
             }
+            Tone.TYPE -> buffer(0.16) { _, t ->
+                // The slug hits the platen: a sharp crack of noise, a woody thunk and a short metal ring.
+                val hit = if (t < 0.006) (rnd.nextDouble() - 0.5) * (1.0 - t / 0.006) * 1.6 else 0.0
+                val body = attack(t, 0.0008) * exp(-t * 45) * o.sine(sweep(320.0, 180.0, t, 0.03))
+                val ring = 0.22 * exp(-t * 28) * o2.sine(2350.0) + 0.12 * exp(-t * 34) * o3.sine(3480.0)
+                hit + body + ring * attack(t, 0.002)
+            }
+            Tone.CLACK -> buffer(0.09) { _, t ->
+                // A key bottoming out, then springing back up a beat later.
+                fun click(local: Double, pitch: Double, gain: Double): Double {
+                    if (local < 0) return 0.0
+                    val noise = if (local < 0.004) (rnd.nextDouble() - 0.5) * 1.2 else 0.0
+                    return gain * (noise + attack(local, 0.0005) * exp(-local * 120) * sin(2 * PI * pitch * local))
+                }
+                click(t, 2600.0, 1.0) + click(t - 0.045, 3400.0, 0.45) + 0.35 * attack(t) * exp(-t * 70) * o.sine(210.0)
+            }
+            Tone.WOOD -> buffer(0.12) { _, t ->
+                // A wood block: a bright knock with a hollow overtone that dies fast.
+                attack(t, 0.0006) * (exp(-t * 48) * o.sine(sweep(980.0, 900.0, t, 0.05)) + 0.5 * exp(-t * 90) * o2.sine(2650.0) + 0.25 * exp(-t * 30) * o3.sine(470.0))
+            }
+            Tone.BLIP -> buffer(0.06) { _, t -> 0.3 * attack(t) * exp(-t * 42) * o.square(if (t < 0.018) 990.0 else 1480.0) }
         }
         return toPcm(out)
     }
