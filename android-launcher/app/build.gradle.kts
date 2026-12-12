@@ -41,6 +41,8 @@ android {
 
     buildFeatures {
         compose = true
+        // The shell service Shizuku runs for Power mode talks over AIDL.
+        aidl = true
     }
 
     testOptions {
@@ -96,6 +98,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     // QR codes for share cards, made and read on the phone (no camera, no network).
     implementation("com.google.zxing:core:3.5.4")
+    // Power mode: shell-level switches through Shizuku, which the user runs on the phone.
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 
     // JVM UI tests: Robolectric renders the real Compose UI to PNG screenshots.
     testImplementation(composeBom)

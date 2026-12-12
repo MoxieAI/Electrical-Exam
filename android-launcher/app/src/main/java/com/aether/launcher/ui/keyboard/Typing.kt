@@ -2,6 +2,7 @@ package com.aether.launcher.ui.keyboard
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.aether.launcher.data.KeyboardSettings
@@ -88,7 +89,7 @@ class KeyboardState {
     var styling by mutableStateOf(false)
 
     /** Bumped when a word is fixed for you, so the buddy can react. */
-    var fixes by mutableStateOf(0)
+    var fixes by mutableIntStateOf(0)
 
     /** The style letters are typed in; never in password fields. */
     val style: LetterStyle get() = if (private) LetterStyle.NORMAL else keys.letterStyle

@@ -176,6 +176,32 @@ class Prefs(context: Context) {
     fun keyboardWords(): List<String> = readList(KEY_KEYBOARD_WORDS).orEmpty().filter { it.isNotBlank() }
     fun setKeyboardWords(words: List<String>) = writeList(KEY_KEYBOARD_WORDS, words.map { it.replace('\n', ' ') })
 
+    /** Power mode: the user picked root as Aether's shell (root apps ask once, then remember). */
+    var powerRoot: Boolean
+        get() = sp.getBoolean(KEY_POWER_ROOT, false)
+        set(value) = sp.edit { putBoolean(KEY_POWER_ROOT, value) }
+
+    /** Power mode: the whole phone takes the world's colors, in this style (a [com.aether.launcher.system.PhoneLook.Style] name). */
+    var paintPhone: Boolean
+        get() = sp.getBoolean(KEY_PAINT_PHONE, false)
+        set(value) = sp.edit { putBoolean(KEY_PAINT_PHONE, value) }
+    var paintStyle: String?
+        get() = sp.getString(KEY_PAINT_STYLE, null)
+        set(value) = sp.edit { putString(KEY_PAINT_STYLE, value) }
+
+    /** The color last painted onto the phone (ARGB), so a world change repaints only when it differs. */
+    var paintedColor: Int
+        get() = sp.getInt(KEY_PAINTED_COLOR, 0)
+        set(value) = sp.edit { putInt(KEY_PAINTED_COLOR, value) }
+
+    /**
+     * The phone's own color setting from before Aether first painted it, kept so "Back to my
+     * colors" can put it back exactly. Null when nothing was saved; "" when the phone had none.
+     */
+    var phoneColorsBefore: String?
+        get() = if (sp.contains(KEY_PHONE_COLORS_BEFORE)) sp.getString(KEY_PHONE_COLORS_BEFORE, "") else null
+        set(value) = sp.edit { if (value == null) remove(KEY_PHONE_COLORS_BEFORE) else putString(KEY_PHONE_COLORS_BEFORE, value) }
+
     /** Apps that melt into the focus puddle while focus is on (app keys). */
     fun focusApps(): Set<String> = readList(KEY_FOCUS_APPS).orEmpty().toSet()
     fun setFocusApps(keys: Set<String>) = writeList(KEY_FOCUS_APPS, keys.sorted())
@@ -339,6 +365,11 @@ class Prefs(context: Context) {
         private const val KEY_VIPS = "vips"
         private const val KEY_KEYBOARD = "keyboard"
         private const val KEY_KEYBOARD_WORDS = "keyboard_words"
+        private const val KEY_POWER_ROOT = "power_root"
+        private const val KEY_PAINT_PHONE = "paint_phone"
+        private const val KEY_PAINT_STYLE = "paint_style"
+        private const val KEY_PAINTED_COLOR = "painted_color"
+        private const val KEY_PHONE_COLORS_BEFORE = "phone_colors_before"
         private const val KEY_FOCUS_APPS = "focus_apps"
         private const val KEY_FOCUS_UNTIL = "focus_until"
         private const val KEY_APP_MATERIALS = "app_materials"
