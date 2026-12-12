@@ -920,6 +920,9 @@ class LauncherScreenshotTest {
             snap("46b-power-bedtime")
             compose.onNodeWithText("End bedtime now").performClick()
             settle { !com.aether.launcher.system.Bedtime.active(app) }
+            // The page reflows once it reads the phone again: let it settle before the next tap.
+            settle { compose.onAllNodesWithText("Start bedtime now").fetchSemanticsNodes().isNotEmpty() }
+            advance(600)
             assertEquals(0, android.provider.Settings.Secure.getInt(cr, "night_display_activated", -1))
             assertEquals(1, android.provider.Settings.Global.getInt(cr, "heads_up_notifications_enabled", -1))
 
