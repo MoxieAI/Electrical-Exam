@@ -49,6 +49,22 @@ internal fun keyScale(size: Int, screenW: Float, screenH: Float, keysDp: Float, 
 /** How much of a sideways screen the keyboard may take: enough for keys you can hit, with the app still in view. */
 internal const val SIDEWAYS_SHARE = 0.58f
 
+/** How much taller than the keys the emoji, GIF, sticker and emoticon panels stand, dp, like the phone keyboard's. */
+internal const val PANEL_LIFT = 106f
+
+/** The most of an upright screen those panels take, so the message you're writing stays in view. */
+internal const val PANEL_SHARE = 0.6f
+
+/**
+ * How much the emoji, GIF, sticker and emoticon panels rise above a keyboard [keyboardDp] tall
+ * on this screen ([screenW] by [screenH], dp): [PANEL_LIFT] at [scale], held upright, never past
+ * [PANEL_SHARE] of the screen; nothing sideways, where there's no room to spare.
+ */
+internal fun panelLift(keyboardDp: Float, screenW: Float, screenH: Float, scale: Float = 1f): Float {
+    if (screenW > screenH || screenH <= 0f) return 0f
+    return (PANEL_LIFT * scale).coerceAtMost(screenH * PANEL_SHARE - keyboardDp).coerceAtLeast(0f)
+}
+
 /** The phone's animations are turned off (Settings > Accessibility > Remove animations). */
 internal fun reducedMotion(context: Context): Boolean =
     runCatching { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false)

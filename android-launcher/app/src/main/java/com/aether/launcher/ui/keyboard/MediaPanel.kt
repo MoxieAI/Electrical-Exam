@@ -81,13 +81,14 @@ import kotlinx.coroutines.withContext
 /** Who's in the GIFs and stickers, and in what finish and color. */
 internal class PanelLook(val actor: Actor, val material: ChromeMaterial, val accent: Color, val still: Boolean)
 
-/** The panels with the tab bar at the bottom: emoji, GIFs, stickers and emoticons. */
-private val TABS = setOf(Panel.EMOJI, Panel.GIFS, Panel.STICKERS, Panel.EMOTICONS)
+/** The panels with the tab bar at the bottom: emoji, GIFs, stickers and emoticons. They stand taller than the keys. */
+internal val TABS = setOf(Panel.EMOJI, Panel.GIFS, Panel.STICKERS, Panel.EMOTICONS)
 
 /**
  * What shows in place of the keys, laid out like the phone keyboard's: emoji, GIFs, stickers and
- * emoticons with a tab bar along the bottom (ABC back to the keys, delete at the end), the
- * clipboard, and every tool in one place. It's as tall as the keys, so nothing jumps.
+ * emoticons with a tab bar along the bottom (ABC back to the keys, delete at the end), standing
+ * taller than the keys as the phone keyboard's do; the clipboard, and every tool in one place,
+ * as tall as the keys.
  */
 @Composable
 internal fun MediaPanel(state: KeyboardState, typing: Typing, skin: KeySkin, look: PanelLook, onKeys: (KeyboardSettings) -> Unit, modifier: Modifier = Modifier) {
@@ -131,10 +132,17 @@ internal fun Notice(state: KeyboardState, skin: KeySkin, modifier: Modifier = Mo
 
 // The bars.
 
+/** The bar along the top of a panel, and the pills and round buttons in it and the bottom bar, as small as the phone keyboard's. */
+private val BAR = 44.dp
+private val PILL = 32.dp
+
+/** The tab bar along the bottom, with 32dp pills, sitting where the space bar row does. */
+private val TAB_BAR = 56.dp
+
 @Composable
 private fun TopBar(state: KeyboardState, skin: KeySkin, searchFor: String?, tabs: LazyListScope.() -> Unit) {
     val ink = skin.stripText
-    Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(BAR).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         RoundButton("Back to keys", ink) {
             state.panel = Panel.KEYS
             state.filter = ""
@@ -144,8 +152,8 @@ private fun TopBar(state: KeyboardState, skin: KeySkin, searchFor: String?, tabs
             val filter = state.filter
             Row(
                 Modifier
-                    .height(36.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .height(PILL)
+                    .clip(RoundedCornerShape(PILL / 2))
                     .background(if (filter.isEmpty()) ink.copy(alpha = 0.1f) else skin.accent.copy(alpha = 0.35f))
                     .semantics { contentDescription = if (filter.isEmpty()) "Search $searchFor" else "Clear search" }
                     .clickable { if (filter.isEmpty()) state.search = "" else state.filter = "" }
@@ -171,7 +179,7 @@ private fun TopBar(state: KeyboardState, skin: KeySkin, searchFor: String?, tabs
 @Composable
 private fun Title(text: String, skin: KeySkin, state: KeyboardState, end: @Composable () -> Unit = {}) {
     val ink = skin.stripText
-    Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(BAR).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         RoundButton("Back to keys", ink) { state.panel = Panel.KEYS }
         Spacer(Modifier.width(8.dp))
         BasicText(text, modifier = Modifier.weight(1f), style = TextStyle(color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = skin.family))
@@ -182,10 +190,10 @@ private fun Title(text: String, skin: KeySkin, state: KeyboardState, end: @Compo
 @Composable
 private fun RoundButton(description: String, ink: Color, onClick: () -> Unit) {
     Box(
-        Modifier.size(40.dp).clip(CircleShape).background(ink.copy(alpha = 0.1f)).semantics { contentDescription = description }.clickable(onClick = onClick),
+        Modifier.size(PILL).clip(CircleShape).background(ink.copy(alpha = 0.1f)).semantics { contentDescription = description }.clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(18.dp)) { drawBack(ink) }
+        Canvas(Modifier.size(16.dp)) { drawBack(ink) }
     }
 }
 
@@ -194,7 +202,8 @@ private fun RoundButton(description: String, ink: Color, onClick: () -> Unit) {
 private fun IconTab(selected: Boolean, description: String, skin: KeySkin, onClick: () -> Unit, icon: @Composable () -> Unit) {
     Box(
         Modifier
-            .size(40.dp)
+            .padding(horizontal = 2.dp)
+            .size(PILL)
             .clip(CircleShape)
             .background(if (selected) skin.accent.copy(alpha = 0.4f) else Color.Transparent)
             .semantics { contentDescription = description }
@@ -210,15 +219,15 @@ private fun IconTab(selected: Boolean, description: String, skin: KeySkin, onCli
 private fun WordTab(selected: Boolean, text: String, skin: KeySkin, onClick: () -> Unit) {
     Box(
         Modifier
-            .height(36.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .height(PILL)
+            .clip(RoundedCornerShape(PILL / 2))
             .background(if (selected) skin.accent.copy(alpha = 0.4f) else Color.Transparent)
             .semantics { contentDescription = text }
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(text, maxLines = 1, style = TextStyle(color = if (selected) skin.stripText else skin.stripText.copy(alpha = 0.7f), fontSize = 16.sp, fontFamily = skin.family))
+        BasicText(text, maxLines = 1, style = TextStyle(color = if (selected) skin.stripText else skin.stripText.copy(alpha = 0.7f), fontSize = 15.sp, fontFamily = skin.family))
     }
 }
 
@@ -227,12 +236,12 @@ private fun BottomBar(state: KeyboardState, typing: Typing, skin: KeySkin) {
     val ink = skin.stripText
     val scope = rememberCoroutineScope()
     Row(
-        Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 6.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier.fillMaxWidth().height(TAB_BAR).padding(horizontal = 4.dp, vertical = (TAB_BAR - PILL) / 2),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.width(52.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).semantics { contentDescription = "Letters" }.clickable {
+            Modifier.width(48.dp).fillMaxHeight().clip(RoundedCornerShape(PILL / 2)).semantics { contentDescription = "Letters" }.clickable {
                 state.panel = Panel.KEYS
                 state.filter = ""
             },
@@ -246,7 +255,7 @@ private fun BottomBar(state: KeyboardState, typing: Typing, skin: KeySkin) {
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(PILL / 2))
                     .background(if (on) skin.accent.copy(alpha = 0.45f) else ink.copy(alpha = 0.08f))
                     .semantics { contentDescription = name }
                     .clickable {
@@ -258,7 +267,7 @@ private fun BottomBar(state: KeyboardState, typing: Typing, skin: KeySkin) {
                 when (panel) {
                     Panel.GIFS -> BasicText("GIF", style = TextStyle(color = ink, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp))
                     Panel.EMOTICONS -> BasicText(":-)", style = TextStyle(color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold))
-                    else -> Canvas(Modifier.size(20.dp)) { if (panel == Panel.EMOJI) drawSmiley(ink) else drawStickerIcon(ink) }
+                    else -> Canvas(Modifier.size(18.dp)) { if (panel == Panel.EMOJI) drawSmiley(ink) else drawStickerIcon(ink) }
                 }
             }
         }
@@ -267,7 +276,7 @@ private fun BottomBar(state: KeyboardState, typing: Typing, skin: KeySkin) {
             Modifier
                 .width(52.dp)
                 .fillMaxHeight()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(PILL / 2))
                 .semantics {
                     contentDescription = "Delete"
                     onClick {
@@ -291,7 +300,7 @@ private fun BottomBar(state: KeyboardState, typing: Typing, skin: KeySkin) {
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(Modifier.size(24.dp)) { drawBackspace(center, SolidColor(ink), density) }
+            Canvas(Modifier.size(22.dp)) { drawBackspace(center, SolidColor(ink), density) }
         }
     }
 }
@@ -388,7 +397,7 @@ private fun EmojiCell(c: Tile, memory: EmojiMemory, skin: KeySkin, onPick: (Stri
     val tones = e?.tones == true
     Box(
         Modifier
-            .height(46.dp)
+            .height(42.dp)
             .clip(RoundedCornerShape(10.dp))
             .semantics { contentDescription = e?.name ?: c.text }
             .combinedClickable(onClick = { onPick(shown) }, onLongClick = { if (tones && e != null) onTones(e) else onPick(shown) }),
@@ -536,7 +545,7 @@ private fun StickerPage(state: KeyboardState, typing: Typing, skin: KeySkin, loo
         TopBar(state, skin, "stickers") {
             itemsIndexed(actors) { i, a ->
                 IconTab(i == pack, "${a.species.label} stickers", skin, { pack = i }) {
-                    Canvas(Modifier.size(30.dp)) {
+                    Canvas(Modifier.size(26.dp)) {
                         drawBuddyAt(a.species, a.art, look.material, size.width / 2f, size.height, 0.4f, look.accent, scale = size.height / (64f * density), happy = 1f)
                     }
                 }

@@ -3,7 +3,15 @@
 These ideas build on your *Chrome Launcher* idea book; I left out what it already covers.
 Each one is rated by how hard it is to build on top of this code.
 
-## Status: what's built (version 0.14)
+## Status: what's built (version 0.14.1)
+
+New in 0.14.1, the keyboard checked against the phone keyboard's screenshots:
+- **Done:**
+  - Tools lined up over the first and last keys, at the phone keyboard's size; a smaller mic circle.
+  - Emoji, GIFs, stickers and emoticons stand about 106dp taller than the keys, held upright.
+  - Slimmer panel bars (32dp buttons and pills) and closer emoji rows.
+- **Next, if wanted:**
+  - Emoji mixing (two emoji into one sticker), drawn on the phone.
 
 New in 0.14, the phone keyboard's layout and everything around it:
 - **Done:**

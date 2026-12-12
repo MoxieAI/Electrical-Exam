@@ -1074,8 +1074,12 @@ class LauncherScreenshotTest {
             onEmoji = { saved += it }
         }
         val field = chromeKeys(state, FieldKind(caps = Caps.NONE))
+        val keysTop = compose.onNodeWithContentDescription("All tools").fetchSemanticsNode().boundsInRoot.top
         tapKeys("h", "i", "Emoji", gap = 300)
         assertEquals(com.aether.launcher.ui.keyboard.Panel.EMOJI, state.panel)
+        // Like the phone keyboard's, the emoji stand taller than the keys.
+        val panelTop = compose.onNodeWithContentDescription("Back to keys").fetchSemanticsNode().boundsInRoot.top
+        assertTrue("the emoji rise over the keys", keysTop - panelTop > 90f * compose.density.density)
         snap("67-chrome-keys-emoji")
         compose.onNodeWithContentDescription("grinning face").performClick()
         advance(200)

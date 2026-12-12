@@ -1,6 +1,7 @@
 package com.aether.launcher
 
 import android.view.inputmethod.EditorInfo
+import androidx.compose.ui.unit.dp
 import com.aether.launcher.data.IconMotion
 import com.aether.launcher.data.KeyLook
 import com.aether.launcher.data.KeyMotion
@@ -13,6 +14,8 @@ import com.aether.launcher.ui.keyboard.KEY_GAP_Y
 import com.aether.launcher.ui.keyboard.KeyPose
 import com.aether.launcher.ui.keyboard.LETTER_ROW
 import com.aether.launcher.ui.keyboard.PAD_BOTTOM
+import com.aether.launcher.ui.keyboard.PANEL_LIFT
+import com.aether.launcher.ui.keyboard.PANEL_SHARE
 import com.aether.launcher.ui.keyboard.PAD_TOP
 import com.aether.launcher.ui.keyboard.SETTLE
 import com.aether.launcher.ui.keyboard.SIDEWAYS_SHARE
@@ -20,8 +23,10 @@ import com.aether.launcher.ui.keyboard.SPACE_ROW
 import com.aether.launcher.ui.keyboard.STRIP
 import com.aether.launcher.ui.keyboard.STRIP_SIDEWAYS
 import com.aether.launcher.ui.keyboard.keyScale
+import com.aether.launcher.ui.keyboard.panelLift
 import com.aether.launcher.ui.keyboard.posePress
 import com.aether.launcher.ui.keyboard.riseIn
+import com.aether.launcher.ui.keyboard.toolEdge
 import com.aether.launcher.ui.keyboard.typingAmp
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
@@ -134,6 +139,28 @@ class KeyMotionTest {
         assertEquals(54f, LETTER_ROW, 0f)
         assertEquals(44f, LETTER_ROW - 2 * KEY_GAP_Y, 0f)
         assertEquals(44f, STRIP, 0f)
+    }
+
+    @Test
+    fun theToolsLineUpOverTheKeysLikeThePhoneKeyboards() {
+        // The first tool over the first key and the mic over the last: half a key in, less half a tool.
+        assertEquals(0.55f, toolEdge(411.dp).value, 0.01f)
+        assertEquals(20f, toolEdge(800.dp).value, 0.01f)
+        assertEquals("never past the edge", 0f, toolEdge(300.dp).value, 0f)
+    }
+
+    @Test
+    fun emojiAndGifsStandTallerThanTheKeysHeldUpright() {
+        val keyboard = STRIP + 4 * LETTER_ROW + PAD_BOTTOM
+        // Like the phone keyboard's: about 106dp taller than the keys.
+        assertEquals(PANEL_LIFT, panelLift(keyboard, 411f, 914f), 0f)
+        assertEquals("bigger keys, a bigger lift", PANEL_LIFT * 1.2f, panelLift(keyboard, 411f, 914f, 1.2f), 0.01f)
+        // A short screen keeps the message in view.
+        val short = panelLift(keyboard, 360f, 560f)
+        assertTrue(short < PANEL_LIFT)
+        assertTrue(keyboard + short <= 560f * PANEL_SHARE + 0.01f)
+        assertEquals("sideways there's no room to spare", 0f, panelLift(keyboard, 914f, 411f), 0f)
+        assertEquals("never below the keys", 0f, panelLift(500f, 411f, 600f), 0f)
     }
 
     @Test

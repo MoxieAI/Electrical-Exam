@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -99,73 +101,99 @@ private fun Suggestions(list: List<Suggestion>, skin: KeySkin, onPick: (Suggesti
 /** How recent a copy must be to be offered for pasting on the toolbar, ms. */
 private const val FRESH_CLIP = 60_000L
 
+/** Each tool's place on the toolbar: what you touch. */
+private val TOOL = 40.dp
+
+/** How big each tool's picture is: the phone keyboard's size. */
+private val TOOL_ICON = 14.dp
+
+/** Keys across the top row of letters, which the tools line up over. */
+private const val KEYS_ACROSS = 10
+
+/**
+ * Where the tools sit on a toolbar [width] across, as on the phone keyboard: the first over the
+ * first key, the mic over the last, the rest evenly between. This is how far in from each side
+ * the first and last places start.
+ */
+internal fun toolEdge(width: Dp): Dp = (width / (KEYS_ACROSS * 2) - TOOL / 2).coerceAtLeast(0.dp)
+
 @Composable
 private fun Toolbar(state: KeyboardState, typing: Typing, skin: KeySkin) {
     val ink = skin.stripText
     val fresh = state.clips.firstOrNull()?.takeIf { !it.hidden && !state.private && System.currentTimeMillis() - it.at < FRESH_CLIP && it.at != state.pasted }
-    Row(Modifier.fillMaxSize().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        ToolIcon("All tools", ink, Modifier.weight(1f)) { state.panel = Panel.TOOLS }
-        if (fresh != null) {
-            // Something you just copied, ready to paste.
-            Row(
-                Modifier
-                    .weight(5f)
-                    .height(34.dp)
-                    .clip(RoundedCornerShape(17.dp))
-                    .background(ink.copy(alpha = 0.1f))
-                    .semantics { contentDescription = "Paste ${fresh.text.take(40)}" }
-                    .clickable {
-                        state.pasted = fresh.at
-                        typing.insert(fresh.text)
-                    }
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Canvas(Modifier.size(16.dp)) { drawClipboard(ink) }
-                Spacer(Modifier.width(8.dp))
-                BasicText(fresh.text.replace('\n', ' '), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), style = TextStyle(color = ink, fontSize = 14.sp, fontFamily = skin.family))
-                Box(Modifier.size(28.dp).semantics { contentDescription = "Not now" }.clickable { state.pasted = fresh.at }, contentAlignment = Alignment.Center) {
-                    Canvas(Modifier.size(10.dp)) { drawClose(ink.copy(alpha = 0.7f)) }
-                }
-            }
-        } else {
-            ToolIcon("Stickers", ink, Modifier.weight(1f)) { state.panel = Panel.STICKERS }
-            ToolText("GIFs", "GIF", ink, skin, Modifier.weight(1f), boxed = true) { state.panel = Panel.GIFS }
-            if (state.private || state.field.incognito) {
-                ToolIcon("Private: nothing learned", ink.copy(alpha = 0.7f), Modifier.weight(1f)) { state.notice = "Private: nothing you type here is learned or shown" }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = toolEdge(maxWidth)),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ToolIcon("All tools", ink) { state.panel = Panel.TOOLS }
+            if (fresh != null) {
+                PasteChip(fresh, state, typing, skin, Modifier.weight(1f))
             } else {
-                val style = state.style
-                ToolText("Letter styles", if (style == LetterStyle.NORMAL) "Aa" else style.apply("Aa"), ink, skin, Modifier.weight(1f)) { state.styling = true }
+                ToolIcon("Stickers", ink) { state.panel = Panel.STICKERS }
+                ToolText("GIFs", "GIF", TextStyle(color = ink, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 0.5.sp)) { state.panel = Panel.GIFS }
+                if (state.private || state.field.incognito) {
+                    ToolIcon("Private: nothing learned", ink.copy(alpha = 0.7f)) { state.notice = "Private: nothing you type here is learned or shown" }
+                } else {
+                    val style = state.style
+                    val aa = if (style == LetterStyle.NORMAL) "Aa" else style.apply("Aa")
+                    ToolText("Letter styles", aa, TextStyle(color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = skin.family)) { state.styling = true }
+                }
+                ToolIcon("Keyboard settings", ink) { typing.openSettings() }
+                ToolIcon("Clipboard", ink) { state.panel = Panel.CLIPBOARD }
             }
-            ToolIcon("Keyboard settings", ink, Modifier.weight(1f)) { typing.openSettings() }
-            ToolIcon("Clipboard", ink, Modifier.weight(1f)) { state.panel = Panel.CLIPBOARD }
-        }
-        // The mic sits in its own circle at the end, like on the phone's keyboard.
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            // The mic sits in its own small circle at the end, like on the phone's keyboard.
             Box(
                 Modifier
-                    .size(38.dp)
+                    .size(TOOL)
                     .clip(CircleShape)
-                    .background(ink.copy(alpha = 0.12f))
                     .semantics { contentDescription = "Voice typing" }
                     .clickable { if (!typing.voice()) state.notice = "Turn on a voice typing keyboard in Settings > System > Keyboard, and the mic switches to it" },
                 contentAlignment = Alignment.Center,
             ) {
-                Canvas(Modifier.size(20.dp)) { drawMic(ink) }
+                Box(Modifier.size(30.dp).clip(CircleShape).background(ink.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.size(16.dp)) { drawMic(ink) }
+                }
             }
         }
     }
 }
 
+/** Something you just copied, ready to paste, in place of the middle tools. */
 @Composable
-private fun ToolIcon(description: String, ink: Color, modifier: Modifier, onClick: () -> Unit) {
-    Box(modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier.size(40.dp).clip(CircleShape).semantics { contentDescription = description }.clickable(onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(Modifier.size(20.dp)) { toolIcon(description, ink) }
+private fun PasteChip(fresh: Clip, state: KeyboardState, typing: Typing, skin: KeySkin, modifier: Modifier) {
+    val ink = skin.stripText
+    Row(
+        modifier
+            .padding(horizontal = 6.dp)
+            .height(34.dp)
+            .clip(RoundedCornerShape(17.dp))
+            .background(ink.copy(alpha = 0.1f))
+            .semantics { contentDescription = "Paste ${fresh.text.take(40)}" }
+            .clickable {
+                state.pasted = fresh.at
+                typing.insert(fresh.text)
+            }
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Canvas(Modifier.size(16.dp)) { drawClipboard(ink) }
+        Spacer(Modifier.width(8.dp))
+        BasicText(fresh.text.replace('\n', ' '), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), style = TextStyle(color = ink, fontSize = 14.sp, fontFamily = skin.family))
+        Box(Modifier.size(28.dp).semantics { contentDescription = "Not now" }.clickable { state.pasted = fresh.at }, contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(10.dp)) { drawClose(ink.copy(alpha = 0.7f)) }
         }
+    }
+}
+
+@Composable
+private fun ToolIcon(description: String, ink: Color, onClick: () -> Unit) {
+    Box(
+        Modifier.size(TOOL).clip(CircleShape).semantics { contentDescription = description }.clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(TOOL_ICON)) { toolIcon(description, ink) }
     }
 }
 
@@ -178,27 +206,20 @@ private fun DrawScope.toolIcon(description: String, ink: Color) = when (descript
     else -> drawGlobe(ink)
 }
 
+/** A tool that's a word, like GIF; as wide as it needs, if that's more than the others. */
 @Composable
-private fun ToolText(description: String, text: String, ink: Color, skin: KeySkin, modifier: Modifier, boxed: Boolean = false, onClick: () -> Unit) {
-    Box(modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .height(40.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .semantics { contentDescription = description }
-                .clickable(onClick = onClick)
-                .padding(horizontal = 8.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            val label = TextStyle(color = ink, fontSize = if (boxed) 12.sp else 16.sp, fontWeight = FontWeight.Bold, fontFamily = if (boxed) null else skin.family, letterSpacing = if (boxed) 1.sp else 0.sp)
-            if (boxed) {
-                Box(Modifier.clip(RoundedCornerShape(4.dp)).background(ink.copy(alpha = 0.16f)).padding(horizontal = 4.dp, vertical = 1.dp)) {
-                    BasicText(text, maxLines = 1, style = label)
-                }
-            } else {
-                BasicText(text, maxLines = 1, style = label)
-            }
-        }
+private fun ToolText(description: String, text: String, style: TextStyle, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .widthIn(min = TOOL)
+            .height(TOOL)
+            .clip(RoundedCornerShape(TOOL / 2))
+            .semantics { contentDescription = description }
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(text, maxLines = 1, softWrap = false, style = style)
     }
 }
 

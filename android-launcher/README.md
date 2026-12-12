@@ -52,6 +52,12 @@ liquid-chrome board.
 |---|
 | ![](docs/settings-buddy.jpg) |
 
+**New in 0.14.1: the keyboard checked against the phone's own, side by side**
+
+| Letters, the tools over the keys | Emoji, standing taller | GIFs | Emoticons |
+|---|---|---|---|
+| ![](docs/keyboard-phone-layout.jpg) | ![](docs/keyboard-emoji.jpg) | ![](docs/keyboard-gifs.jpg) | ![](docs/keyboard-emoticons.jpg) |
+
 **New in 0.14: a keyboard laid out like the phone's own, with emoji, GIFs, stickers and a clipboard; a control center you can rearrange**
 
 | Letters: the phone keyboard's layout and sizes | Symbols | More symbols | Number pad |
@@ -216,6 +222,25 @@ Honk (the Molten clock) without their color layers; phones on Android 13+ show t
 full color.
 
 ## What's in it
+
+### New in 0.14.1: checked against the phone keyboard, side by side
+
+Chrome Keys was measured against screenshots of the phone's own keyboard and brought into
+line where it was off:
+
+- **The tool row** now sits where the phone keyboard's does: the first tool over the first
+  key, the mic over the last, the rest evenly between. The pictures are the phone
+  keyboard's size (they were half again bigger), the mic sits in a smaller circle, and GIF
+  is a plain word, not a box.
+- **Emoji, GIFs, stickers and emoticons stand taller than the keys** (about 106dp, held
+  upright), as they do on the phone keyboard, so you see more at once. The app above moves
+  up to make room and comes back down when you tap ABC. Sideways, and on very short
+  screens, they stay as tall as the keys, so the message stays in view.
+- **Their bars are slimmer**, like the phone keyboard's: the back button, search and tabs
+  along the top are 32dp, and the tabs along the bottom are 32dp pills, about 71dp wide,
+  with ABC on the left and delete on the right. Emoji rows sit a little closer together.
+- The letter keys were already within a few dp of the phone keyboard's: 44dp keys on 54dp
+  rows, 48dp from the top of the keyboard to the first row.
 
 ### New in 0.14: the phone keyboard's layout, emoji, GIFs and stickers, and your own control center
 

@@ -251,6 +251,8 @@ fun ChromeKeyboard(
     val stripH = (if (state.search != null) strip * 2f else strip).dp
     val padTop = PAD_TOP.dp
     val keysH = heights.fold(0.dp) { a, b -> a + b } + padTop + PAD_BOTTOM.dp
+    // Emoji, GIFs, stickers and emoticons stand taller than the keys, like the phone keyboard's.
+    val lift = if (state.panel in TABS && state.search == null) panelLift((stripH + keysH).value, screenWidth, screenHeight, scale).dp else 0.dp
     val upper = state.shift != ShiftState.OFF && !state.symbols
     SideEffect { visuals.caseIs(upper, time.value) }
 
@@ -262,7 +264,7 @@ fun ChromeKeyboard(
     ) {
         Backdrop(kb, settings, palette, material, screenHeight.dp, time)
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
-            BoxWithConstraints(Modifier.fillMaxWidth().height(stripH + keysH)) {
+            BoxWithConstraints(Modifier.fillMaxWidth().height(stripH + keysH + lift)) {
                 val width = constraints.maxWidth.toFloat()
                 val stripPx = with(density) { stripH.toPx() }
                 // One-handed: the keys squeeze to one side, with buttons on the other.
