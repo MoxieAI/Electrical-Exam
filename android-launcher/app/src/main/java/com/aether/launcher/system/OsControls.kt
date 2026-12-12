@@ -90,6 +90,12 @@ data class DeviceStatus(
     /** Bytes free and in all on the phone's own storage; 0 when unknown. */
     val storageFree: Long = 0L,
     val storageTotal: Long = 0L,
+    /** Wi-Fi switched on (connected or not); null when the phone won't say. */
+    val wifi: Boolean? = null,
+    /** Mobile data switched on; null when the phone won't say. */
+    val mobileData: Boolean? = null,
+    /** Power mode has a shell, so the radio tiles flip in place instead of opening panels. */
+    val power: Boolean = false,
 )
 
 /**
@@ -100,6 +106,7 @@ data class DeviceStatus(
  */
 object OsControls {
     private const val TETHER_SETTINGS = "android.settings.TETHER_SETTINGS"
+    private const val MOBILE_DATA = "mobile_data"
 
     @Volatile
     private var torchOn = false
@@ -187,6 +194,9 @@ object OsControls {
             alarm = nextAlarm(context),
             storageFree = disk?.availableBytes ?: 0L,
             storageTotal = disk?.totalBytes ?: 0L,
+            wifi = runCatching { context.applicationContext.getSystemService(WifiManager::class.java)?.isWifiEnabled }.getOrNull(),
+            mobileData = runCatching { Settings.Global.getInt(cr, MOBILE_DATA) == 1 }.getOrNull(),
+            power = runCatching { Power.shell(context) != null }.getOrDefault(false),
         )
     }
 

@@ -130,14 +130,25 @@ data class TileState(val on: Boolean, val detail: String, val glyph: GlyphType)
 
 /** Pure, so tests can check every tile against a status. */
 fun tileState(tile: OsTile, s: DeviceStatus, systemActions: Boolean): TileState = when (tile) {
-    OsTile.WIFI -> TileState(s.net == Net.WIFI, if (s.net == Net.WIFI) "Connected" else "Tap for networks", tile.glyph)
+    OsTile.WIFI -> TileState(
+        s.wifi ?: (s.net == Net.WIFI),
+        when {
+            s.net == Net.WIFI -> "Connected"
+            s.wifi == true -> "On"
+            s.wifi == false && s.power -> "Off"
+            else -> "Tap for networks"
+        },
+        tile.glyph,
+    )
     OsTile.INTERNET -> TileState(
         s.net != Net.NONE,
-        when (s.net) {
-            Net.WIFI -> "Wi-Fi"
-            Net.CELL -> "Mobile data"
-            Net.ETHERNET -> "Ethernet"
-            Net.NONE -> "Offline"
+        when {
+            // With Power mode this tile flips mobile data, so it says when that's off.
+            s.power && s.mobileData == false && s.net != Net.WIFI -> "Data off"
+            s.net == Net.WIFI -> "Wi-Fi"
+            s.net == Net.CELL -> "Mobile data"
+            s.net == Net.ETHERNET -> "Ethernet"
+            else -> "Offline"
         },
         tile.glyph,
     )

@@ -153,6 +153,14 @@ import com.aether.launcher.ui.overlay.QuickActionsOverlay
 import com.aether.launcher.ui.overlay.QuickTarget
 import com.aether.launcher.ui.overlay.SettingsSheet
 import com.aether.launcher.ui.overlay.KeyboardStudioPage
+import com.aether.launcher.ui.overlay.PowerPage
+import com.aether.launcher.data.Prefs
+import com.aether.launcher.system.Net
+import com.aether.launcher.system.PhoneLook
+import com.aether.launcher.system.PhoneSwitch
+import com.aether.launcher.system.Power
+import com.aether.launcher.system.PowerActions
+import androidx.compose.ui.graphics.toArgb
 import com.aether.launcher.ui.keyboard.KeyboardStudio
 import com.aether.launcher.ui.theme.IconLook
 import com.aether.launcher.ui.theme.LocalAppMaterials
@@ -265,6 +273,16 @@ fun LauncherScreen(vm: LauncherModel) {
     // What's on the glass and what the buddies dress for: the real sky, the one you picked, or none.
     val skyNow = shownWeather(settings, weather, hour.toInt())
     val palette = rememberAnimatedPalette(paletteFor(settings.theme, hour).let { if (songColor != null) it.tintedBy(songColor) else it })
+    // Power mode: the world's own color, which the whole phone takes on while painting is on.
+    val worldColor = remember(settings.theme) { paletteFor(settings.theme, 12f).accent }
+    LaunchedEffect(worldColor) {
+        val prefs = Prefs(context)
+        val argb = worldColor.toArgb() or 0xFF000000.toInt()
+        if (prefs.paintPhone && prefs.paintedColor != argb && Power.canWriteSecure(context)) {
+            val style = PhoneLook.Style.entries.firstOrNull { it.name == prefs.paintStyle } ?: PhoneLook.Style.TONAL
+            withContext(Dispatchers.IO) { PhoneLook.paint(context, argb, style) }
+        }
+    }
     val battery = rememberBattery()
     val life = rememberBuddyLife()
     val buddy = life.states[0]
@@ -296,6 +314,7 @@ fun LauncherScreen(vm: LauncherModel) {
     var switcherOpen by remember { mutableStateOf(false) }
     var hubOpen by remember { mutableStateOf(false) }
     var keyboardOpen by remember { mutableStateOf(false) }
+    var powerOpen by remember { mutableStateOf(false) }
     var accessAsk by remember { mutableStateOf<SystemAction?>(null) }
     var booting by remember { mutableStateOf(settings.bootIntro && !BootState.played) }
     val recents by vm.recents.collectAsStateWithLifecycle()
@@ -393,15 +412,34 @@ fun LauncherScreen(vm: LauncherModel) {
         }
     }
 
+    /**
+     * Flips a radio in place through Power mode's shell; false (doing nothing) without one, so
+     * the tile opens the system's panel as before. A refusal opens the panel too.
+     */
+    fun powerSwitch(which: PhoneSwitch, on: Boolean): Boolean {
+        val shell = Power.shell(context) ?: return false
+        scope.launch {
+            val r = withContext(Dispatchers.IO) { PowerActions.switch(shell, which, on) }
+            if (!r.ok) {
+                toast("${which.label} didn't switch: ${r.line.ifBlank { "the phone said no" }}")
+                OsControls.openPanel(context, OsControls.Panel.entries.firstOrNull { it.name == which.name } ?: OsControls.Panel.INTERNET)
+            }
+            // Radios take a moment to settle.
+            delay(700)
+            deviceStatus.refresh()
+        }
+        return true
+    }
+
     fun osTile(tile: OsTile, at: Offset) {
         val s = deviceStatus.value
         fx.burst(at, palette.value.accent, 0.7f, poke = false)
         view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
         when (tile) {
-            OsTile.WIFI -> OsControls.toggleWifi(context, s)
-            OsTile.INTERNET -> OsControls.openPanel(context, OsControls.Panel.INTERNET)
-            OsTile.BLUETOOTH -> OsControls.openPanel(context, OsControls.Panel.BLUETOOTH)
-            OsTile.AIRPLANE -> OsControls.openPanel(context, OsControls.Panel.AIRPLANE)
+            OsTile.WIFI -> if (!powerSwitch(PhoneSwitch.WIFI, !(s.wifi ?: (s.net == Net.WIFI)))) OsControls.toggleWifi(context, s)
+            OsTile.INTERNET -> if (!powerSwitch(PhoneSwitch.MOBILE_DATA, s.mobileData == false)) OsControls.openPanel(context, OsControls.Panel.INTERNET)
+            OsTile.BLUETOOTH -> if (!powerSwitch(PhoneSwitch.BLUETOOTH, s.bluetooth != true)) OsControls.openPanel(context, OsControls.Panel.BLUETOOTH)
+            OsTile.AIRPLANE -> if (!powerSwitch(PhoneSwitch.AIRPLANE, !s.airplane)) OsControls.openPanel(context, OsControls.Panel.AIRPLANE)
             OsTile.TORCH -> if (!s.hasTorch || !OsControls.setTorch(context, !s.torch)) toast("This phone's torch can't be reached")
             OsTile.DND -> if (!OsControls.setDnd(context, !s.dnd)) toast("Allow Do Not Disturb access for Aether, then tap again")
             OsTile.SOUND -> {
@@ -413,7 +451,7 @@ fun LauncherScreen(vm: LauncherModel) {
                     else -> Unit
                 }
             }
-            OsTile.LOCATION -> OsControls.openPanel(context, OsControls.Panel.LOCATION)
+            OsTile.LOCATION -> if (!powerSwitch(PhoneSwitch.LOCATION, !s.location)) OsControls.openPanel(context, OsControls.Panel.LOCATION)
             OsTile.ROTATE -> if (!OsControls.setAutoRotate(context, !s.autoRotate)) {
                 toast("Allow \"Modify system settings\" for Aether, then tap again")
                 OsControls.openWriteSettings(context)
@@ -431,7 +469,10 @@ fun LauncherScreen(vm: LauncherModel) {
                 }
             }
             OsTile.SAVER -> OsControls.openPanel(context, OsControls.Panel.SAVER)
-            OsTile.NFC -> if (s.nfc == null) toast("This phone has no NFC") else OsControls.openPanel(context, OsControls.Panel.NFC)
+            OsTile.NFC -> when {
+                s.nfc == null -> toast("This phone has no NFC")
+                !powerSwitch(PhoneSwitch.NFC, s.nfc != true) -> OsControls.openPanel(context, OsControls.Panel.NFC)
+            }
             OsTile.HOTSPOT -> OsControls.openPanel(context, OsControls.Panel.HOTSPOT)
             OsTile.CAST -> OsControls.openPanel(context, OsControls.Panel.CAST)
             OsTile.ALARM -> if (!OsControls.openAlarms(context)) toast("No clock app answered")
@@ -628,8 +669,9 @@ fun LauncherScreen(vm: LauncherModel) {
     }
     LaunchedEffect(vm) {
         vm.homePresses.collect {
-            if (keyboardOpen) {
+            if (keyboardOpen || powerOpen) {
                 keyboardOpen = false
+                powerOpen = false
             } else if (quick != null || settingsOpen || notifOpen || controlOpen || switcherOpen || hubOpen || drawer.isOpen || drawer.value > 0.01f) {
                 quick = null
                 settingsOpen = false
@@ -1159,6 +1201,10 @@ fun LauncherScreen(vm: LauncherModel) {
                     settingsOpen = false
                     keyboardOpen = true
                 },
+                onPower = {
+                    settingsOpen = false
+                    powerOpen = true
+                },
             )
 
             KeyboardStudioPage(
@@ -1333,6 +1379,18 @@ fun LauncherScreen(vm: LauncherModel) {
                 },
                 onAndroidSettings = { OsControls.openSettings(context) },
                 onClose = { hubOpen = false },
+                onPower = { powerOpen = true },
+            )
+
+            PowerPage(
+                open = powerOpen,
+                apps = apps,
+                worldColor = worldColor,
+                accent = palette.value.accent,
+                onDismiss = {
+                    powerOpen = false
+                    deviceStatus.refresh()
+                },
             )
 
             // Aether's status bar rides on top of everything but the boot screen.

@@ -120,6 +120,8 @@ import java.io.File
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.After
@@ -799,6 +801,97 @@ class LauncherScreenshotTest {
         assertEquals(com.aether.launcher.data.KeyShape.PILL, saved.shape)
         assertEquals(com.aether.launcher.data.KeyColors.CANDY, saved.colors)
         assertEquals(LetterStyle.SCRIPT, saved.letterStyle)
+    }
+
+    /** Steps the clock until [done] holds; Power mode's work runs on background threads. */
+    private fun settle(done: () -> Boolean) {
+        repeat(150) {
+            if (done()) return
+            advance(40)
+            Thread.sleep(15)
+        }
+        assertTrue("timed out waiting", done())
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1500dp-xhdpi")
+    fun powerPageLocked() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        org.robolectric.Shadows.shadowOf(app).denyPermissions(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+        com.aether.launcher.system.Power.testShell = null
+        val settings = Preset.entries.first().applyTo(LauncherSettings())
+        compose.setContent {
+            AetherLook(settings) {
+                com.aether.launcher.ui.overlay.PowerPage(open = true, apps = FakeApps.all(), worldColor = Color(0xFFFF4FD8), accent = Color(0xFF7CF6FF), onDismiss = {})
+            }
+        }
+        settle { compose.onAllNodesWithText("Shizuku isn't installed yet.").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Locked: Aether has an app's usual rights").assertExists()
+        compose.onNodeWithText("Get Shizuku").assertExists()
+        compose.onNodeWithText("adb shell pm grant ${app.packageName} android.permission.WRITE_SECURE_SETTINGS").assertExists()
+        compose.onNodeWithText("Use root").assertExists()
+        advance(600)
+        snap("46-power-locked")
+        // Locked parts say so and change nothing.
+        compose.onNodeWithText("Paint the phone with my world").performClick()
+        advance(200)
+        compose.onNodeWithContentDescription("Power message").assertExists()
+        assertNull(android.provider.Settings.Secure.getString(app.contentResolver, com.aether.launcher.system.PhoneLook.THEME))
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h3300dp-xhdpi")
+    fun powerPageUnlocked() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+        val shell = FakeShell(app) {
+            if (it == com.aether.launcher.system.PowerCommands.FROZEN) com.aether.launcher.system.ShellResult(0, "package:com.zorblax.game") else com.aether.launcher.system.ShellResult(0, "")
+        }
+        com.aether.launcher.system.Power.testShell = shell
+        try {
+            val settings = Preset.entries.first().applyTo(LauncherSettings())
+            compose.setContent {
+                AetherLook(settings) {
+                    com.aether.launcher.ui.overlay.PowerPage(open = true, apps = FakeApps.all(), worldColor = Color(0xFFFF4FD8), accent = Color(0xFF7CF6FF), onDismiss = {})
+                }
+            }
+            settle { compose.onAllNodesWithText("Full control through Shizuku").fetchSemanticsNodes().isNotEmpty() }
+            settle { compose.onAllNodesWithText("Unfreeze").fetchSemanticsNodes().isNotEmpty() }
+
+            // Paint the whole phone with the world's color.
+            compose.onNodeWithText("Paint the phone with my world").performClick()
+            val cr = app.contentResolver
+            settle { com.aether.launcher.system.PhoneLook.paintedColor(android.provider.Settings.Secure.getString(cr, com.aether.launcher.system.PhoneLook.THEME)) == 0xFFFF4FD8.toInt() }
+            settle { compose.onAllNodesWithText("Expressive").fetchSemanticsNodes().isNotEmpty() }
+            // Hide the alarm icon from Android's status bar.
+            compose.onNodeWithText("Alarm").performClick()
+            settle { com.aether.launcher.system.PhoneLook.BarIcon.ALARM in com.aether.launcher.system.PhoneLook.hiddenIcons(app) }
+            // One-tap setup runs every step.
+            compose.onNodeWithText("Set it all up").performClick()
+            settle { compose.onAllNodesWithText("All set").fetchSemanticsNodes().isNotEmpty() }
+            assertTrue(shell.ran.contains("appops set ${app.packageName} GET_USAGE_STATS allow"))
+            // Find an app to stop or freeze.
+            compose.onNodeWithContentDescription("Find an app").performTextInput("Gam")
+            advance(300)
+            compose.onNodeWithText("Freeze").assertExists()
+            advance(600)
+            snap("46a-power-unlocked")
+
+            // Restarting asks first, and Cancel means nothing happens.
+            compose.onNodeWithText("Restart").performClick()
+            advance(300)
+            compose.onNodeWithText("Restart?").assertExists()
+            compose.onNodeWithText("Cancel").performClick()
+            advance(300)
+            assertFalse(shell.ran.any { it.startsWith("svc power") })
+            // Radios flip in place through the shell.
+            // (The last "Bluetooth" is the switch; the first is its status bar icon.)
+            compose.onAllNodesWithText("Bluetooth").onLast().performClick()
+            settle { shell.ran.any { it.startsWith("cmd bluetooth_manager") } }
+        } finally {
+            com.aether.launcher.system.Power.testShell = null
+            com.aether.launcher.data.Prefs(app).paintPhone = false
+        }
     }
 
     @Test

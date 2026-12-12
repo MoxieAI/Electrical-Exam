@@ -115,6 +115,7 @@ fun SystemHub(
     onReplayBoot: () -> Unit,
     onAndroidSettings: () -> Unit,
     onClose: () -> Unit,
+    onPower: () -> Unit = {},
 ) {
     BackHandler(enabled = open, onBack = onClose)
     AnimatedVisibility(
@@ -157,6 +158,7 @@ fun SystemHub(
                         style = TextStyle(color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp).themed,
                     )
                 }
+                PowerCard(accent, onPower)
                 SectionTitle("System access")
                 val granted = access.count { it.value }
                 BasicText(
@@ -186,6 +188,35 @@ fun SystemHub(
                 Spacer(Modifier.height(40.dp))
             }
         }
+    }
+}
+
+/** The way into Power mode, at the top of the hub. */
+@Composable
+private fun PowerCard(accent: Color, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+            .clip(shape)
+            .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.3f), Color.White.copy(alpha = 0.05f))))
+            .border(1.dp, accent.copy(alpha = 0.7f), shape)
+            .clickable(onClick = onClick)
+            .padding(16.dp)
+            .semantics(mergeDescendants = true) { role = Role.Button },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            BasicText("Power mode", style = TextStyle(color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold).themed)
+            Spacer(Modifier.height(2.dp))
+            BasicText(
+                "Control the whole phone, not just the home screen: its colors, status bar, motion, screen, Wi-Fi and the rest, apps and restart.",
+                style = TextStyle(color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp).themed,
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        BasicText("›", style = TextStyle(color = accent, fontSize = 28.sp, fontWeight = FontWeight.Bold))
     }
 }
 

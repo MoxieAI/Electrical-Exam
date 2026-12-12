@@ -176,6 +176,7 @@ fun SettingsSheet(
     onSaveChime: () -> Unit = {},
     onOpenOs: () -> Unit = {},
     onKeyboard: () -> Unit = {},
+    onPower: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val progress = remember { Animatable(0f) }
@@ -508,6 +509,16 @@ fun SettingsSheet(
                 )
                 Spacer(Modifier.width(10.dp))
                 SmallButton("Open", accent, onOpenOs)
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(
+                    "Power mode: the whole phone's colors, status bar icons, motion, screen, Private DNS, radio switches, apps and restart, after a one-time unlock.",
+                    style = HintStyle.themed,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(10.dp))
+                SmallButton("Power", accent, onPower)
             }
             Spacer(Modifier.height(8.dp))
             Toggle("Aether status bar", "Time, alerts, network and battery in the world's font", settings.statusBar, accent) { onChange(settings.copy(statusBar = it)) }
