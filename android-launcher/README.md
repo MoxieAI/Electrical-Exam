@@ -52,6 +52,16 @@ liquid-chrome board.
 |---|
 | ![](docs/settings-buddy.jpg) |
 
+**New in 0.13: bigger keys sized to your screen, sitting flush at the bottom, and every keyboard in motion**
+
+| Pop up: the key jumps toward your finger | Jelly: it squashes under your finger | Light up: it glows onto its neighbors | Wave: it rolls across the keys |
+|---|---|---|---|
+| ![](docs/keyboard-pop.jpg) | ![](docs/keyboard-jelly.jpg) | ![](docs/keyboard-light-up.jpg) | ![](docs/keyboard-wave.jpg) |
+
+| Opening: the keys rise in, row by row | Typing fast: the light behind the keys livens up | Sideways: the app stays in view | Key motion, living background and position |
+|---|---|---|---|
+| ![](docs/keyboard-rise-in.jpg) | ![](docs/keyboard-living-light.jpg) | ![](docs/keyboard-sideways.jpg) | ![](docs/keyboard-studio-motion.jpg) |
+
 **New in 0.12: Chrome Keys looks, your own colors and photo, and sizes up to giant**
 
 | The looks: 36 designed, plus every world | Your own colors: keys, letters, edges, background | Synthwave: night sky, outline keys, portals |
@@ -188,6 +198,37 @@ Honk (the Molten clock) without their color layers; phones on Android 13+ show t
 full color.
 
 ## What's in it
+
+### New in 0.13: bigger keys, the right place, and keys that move
+
+- **Bigger keys, sized to your screen.** Rows are taller (58dp at Normal, up from 52),
+  letters are bigger, and the gaps are smaller, so the keys themselves grow. The keyboard
+  also fits itself to your phone: a bit bigger on tall phones, a bit smaller on small
+  ones, so every size choice feels the same under your thumb.
+- **In the right place.** Turned sideways, Chrome Keys no longer takes over the screen
+  with a big typing box: the app stays in view above the keys, which fit themselves into
+  the lower part of the screen with a slimmer strip.
+  What's behind the keys (your world, color, photo or sky) now reaches all the way down
+  under the phone's navigation bar, so the keyboard sits flush at the bottom with no
+  dark band under it, and the bar's buttons turn dark on a light keyboard. **Position**
+  lifts the keys up off the bottom edge if you'd like them higher.
+- **Every keyboard moves.** Each look has its own key motion, and worlds take theirs from
+  how your icons move: **Spring** pushes in and bounces back, **Jelly** squashes wide and
+  wobbles, **Pop up** jumps the key up toward your finger over the keys around it (so it
+  needs no bubble), **Light up** glows and spills light onto its neighbors, **Wave** sends
+  a ripple across the board, and **Still keys** barely move. Pick any of them for any look.
+- **It reacts to how you type.** Type fast and the keys move less, so quick typing stays
+  crisp; slow down and they get bouncier. The keys rise in row by row when the keyboard
+  opens, and the letters flip over when they change to capitals and back.
+- **A living background** (on by default): soft light drifts behind the keys in their
+  glow color, lights up where your finger lands and follows a glide, and gets brighter
+  and livelier the faster you type. Leave the keyboard alone for a moment and the keys
+  breathe in a slow wave, with a shine sweeping across them every few seconds.
+- **The looks gallery moves too**: each little keyboard types a word in its own motion.
+- If your phone's animations are off (Accessibility, Remove animations), the keys stay
+  still and the background stops drifting.
+- The keyword reactions ("love", "congrats", ...) are smaller, so they no longer cover
+  the keys.
 
 ### New in 0.12: Chrome Keys looks, colors, photos and sizes
 
@@ -1162,6 +1203,7 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | `ui/keyboard/LetterStyle.kt`, `data/KeyboardSettings.kt`, `ui/overlay/KeyboardStudioPage.kt` | Letter styles, keyboard settings and the Chrome Keys page |
 | `data/KeyLooks.kt`, `ui/overlay/KeyLookCards.kt` | The 36 keyboard looks, wearing a world on the keys, the looks gallery and the color maker |
 | `ui/keyboard/KeySounds.kt`, `system/KeyPhoto.kt` | Key sounds made in code, and the photo kept for behind the keys |
+| `ui/keyboard/KeyMoves.kt` | How each key motion moves a key, how fast typing calms them, the rise-in, and key sizes fitted to the screen |
 | `ui/nightstand/Nightstand.kt`, `system/NightstandDream.kt` | Nightstand |
 | `ui/fx/TouchFx.kt` | Particle system: tap styles, click packs, finger-trail ribbons, whole-screen moments |
 | `ui/fx/DynamicBackground.kt` | Animated sky |

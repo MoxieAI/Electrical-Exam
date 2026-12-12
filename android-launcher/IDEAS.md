@@ -3,7 +3,22 @@
 These ideas build on your *Chrome Launcher* idea book; I left out what it already covers.
 Each one is rated by how hard it is to build on top of this code.
 
-## Status: what's built (version 0.12)
+## Status: what's built (version 0.13)
+
+New in 0.13, a keyboard that's big enough, in the right place, and alive:
+- **Done:**
+  - Bigger rows and letters, fitted to the screen's height; sideways, no full-screen
+    takeover and the keys fit the lower part of the screen.
+  - The backdrop reaches under the navigation bar so the keys sit flush; a Position
+    setting lifts them higher.
+  - Six key motions (spring, jelly, pop up, light up, wave, still), one per look and from
+    a world's icon motion, calmer when you type fast.
+  - Keys rise in on opening, letters flip on case changes, idle keys breathe and shine.
+  - A living background that follows your finger and your typing speed.
+  - Animated gallery cards; reduced motion respected.
+- **Next, if wanted:**
+  - A floating keyboard you can drag anywhere, and a split keyboard for tablets.
+  - Key motion that follows the beat of the music playing.
 
 New in 0.12, a keyboard that looks the way you want:
 - **Done:**

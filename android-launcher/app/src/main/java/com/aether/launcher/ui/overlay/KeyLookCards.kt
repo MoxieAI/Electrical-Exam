@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,10 +36,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
@@ -52,11 +55,17 @@ import com.aether.launcher.data.KeyBackdrop
 import com.aether.launcher.data.KeyColors
 import com.aether.launcher.data.KeyCustom
 import com.aether.launcher.data.KeyLook
+import com.aether.launcher.data.KeyMotion
 import com.aether.launcher.data.KeyShape
 import com.aether.launcher.data.KeyboardSettings
 import com.aether.launcher.data.Preset
+import com.aether.launcher.data.motionFor
 import com.aether.launcher.ui.components.Pressable
+import com.aether.launcher.ui.keyboard.KeyPose
 import com.aether.launcher.ui.keyboard.keyCorner
+import com.aether.launcher.ui.keyboard.posePress
+import com.aether.launcher.ui.keyboard.reducedMotion
+import com.aether.launcher.ui.motion.LocalAnimTime
 import com.aether.launcher.ui.theme.Materials
 import com.aether.launcher.ui.theme.materialFor
 import com.aether.launcher.ui.theme.paletteFor
@@ -72,7 +81,7 @@ private const val CARD_HOUR = 20f
 @Composable
 internal fun KeyLookCard(look: KeyLook, selected: Boolean, accent: Color, onClick: () -> Unit) {
     val family = remember(look) { textFamily(look.font) }
-    LookCard(look.label, selected, accent, onClick) { m ->
+    LookCard(look.label, selected, accent, onClick) { m, t ->
         val c = look.colors
         val back = Color(c.back)
         when (look.backdrop) {
@@ -93,7 +102,9 @@ internal fun KeyLookCard(look: KeyLook, selected: Boolean, accent: Color, onClic
         val bottom = lerp(top, Color.Black.copy(alpha = top.alpha), 0.16f)
         val rim = Color(c.rim)
         val text = Color(c.text)
-        miniBoard(m, TextStyle(color = text, fontSize = 7.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = family)) { r ->
+        val glow = if (rim.alpha > 0.4f) rim.copy(alpha = 1f) else text
+        val demo = Demo(look.motion, t, look.ordinal, glow)
+        miniBoard(m, TextStyle(color = text, fontSize = 7.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = family), demo) { r ->
             val corner = CornerRadius(miniCorner(look.shape, r))
             when (look.shape) {
                 KeyShape.FLAT -> Unit
@@ -116,12 +127,13 @@ internal fun WorldLookCard(world: Preset, selected: Boolean, accent: Color, onCl
     val palette = remember(world) { paletteFor(world.theme, CARD_HOUR) }
     val material = remember(world) { materialFor(world.material) ?: Materials.LiquidChrome }
     val family = remember(world) { textFamily(world.textFont) }
-    LookCard(world.label, selected, accent, onClick) { m ->
+    LookCard(world.label, selected, accent, onClick) { m, t ->
         drawRect(Brush.verticalGradient(listOf(palette.skyTop, palette.skyBottom)))
         drawCircle(Brush.radialGradient(listOf(palette.glow1.copy(alpha = 0.55f), Color.Transparent), center = Offset(size.width * 0.25f, size.height), radius = size.width * 0.6f), radius = size.width * 0.6f, center = Offset(size.width * 0.25f, size.height))
         drawRect(Color.Black, alpha = 0.3f)
         val rim = lerp(material.light, palette.accent, 0.35f).copy(alpha = 0.65f)
-        miniBoard(m, TextStyle(color = material.label, fontSize = 7.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = family)) { r ->
+        val demo = Demo(motionFor(world.motion), t, world.ordinal + 7, lerp(palette.accent, Color.White, 0.2f))
+        miniBoard(m, TextStyle(color = material.label, fontSize = 7.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = family), demo) { r ->
             val corner = CornerRadius((keyCorner(world.shape).value * density * 0.45f).coerceAtMost(r.minDimension / 2f))
             drawRoundRect(Brush.verticalGradient(listOf(material.tileTop.copy(alpha = 0.8f), material.tileBottom.copy(alpha = 0.8f)), startY = r.top, endY = r.bottom), r.topLeft, r.size, corner)
             drawRoundRect(rim, r.topLeft, r.size, corner, style = Stroke(0.8f * density))
@@ -129,10 +141,18 @@ internal fun WorldLookCard(world: Preset, selected: Boolean, accent: Color, onCl
     }
 }
 
-/** A card in the looks gallery: the little keyboard, ringed when it's the one you're wearing, and its name. */
+/**
+ * A card in the looks gallery: the little keyboard typing a word to show how its keys move,
+ * ringed when it's the one you're wearing, and its name.
+ */
 @Composable
-private fun LookCard(label: String, selected: Boolean, accent: Color, onClick: () -> Unit, draw: DrawScope.(TextMeasurer) -> Unit) {
+private fun LookCard(label: String, selected: Boolean, accent: Color, onClick: () -> Unit, draw: DrawScope.(TextMeasurer, Float) -> Unit) {
     val measurer = rememberTextMeasurer(cacheSize = 24)
+    val time = LocalAnimTime.current
+    val context = LocalContext.current
+    val still = remember(context) { reducedMotion(context) }
+    // Twelve frames a second is plenty for a card this small.
+    val frame = remember(still) { derivedStateOf { if (still) 0 else (time.value * 12f).toInt() } }
     val shape = RoundedCornerShape(14.dp)
     Pressable(onClick = onClick, burstColor = accent, pressedScale = 0.95f) {
         Column(Modifier.width(CARD_W.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -141,7 +161,7 @@ private fun LookCard(label: String, selected: Boolean, accent: Color, onClick: (
                     .size(CARD_W.dp, CARD_H.dp)
                     .clip(shape)
                     .border(if (selected) 2.dp else 1.dp, if (selected) accent else Color.White.copy(alpha = 0.14f), shape),
-            ) { draw(measurer) }
+            ) { draw(measurer, frame.value / 12f) }
             Spacer(Modifier.height(6.dp))
             BasicText(
                 label,
@@ -162,30 +182,84 @@ private fun DrawScope.miniCorner(shape: KeyShape, r: Rect): Float = when (shape)
     else -> 3.5f * density
 }.coerceAtMost(r.minDimension / 2f)
 
-/** A little keyboard: three rows of keys and a space row, each cap drawn by [cap], the top row lettered. */
-private fun DrawScope.miniBoard(measurer: TextMeasurer, letters: TextStyle, cap: DrawScope.(Rect) -> Unit) {
+/** A little keyboard typing [word] over and over in [motion], from [t] seconds; [glow] is the light lit keys give off. */
+private class Demo(val motion: KeyMotion, val t: Float, seed: Int, val glow: Color) {
+    val word: String = DEMO_WORDS[(seed % DEMO_WORDS.size + DEMO_WORDS.size) % DEMO_WORDS.size]
+    val start: Float = seed * 0.37f
+}
+
+private val DEMO_WORDS = listOf("hey", "wow", "yes", "fun", "cool", "hi", "omg", "nice")
+
+/** The little keyboard's letters, row by row, matching the caps [miniBoard] draws. */
+private const val MINI_KEYS = "qwertyuiopasdfghjklzxcvbnm"
+
+/** How long each letter of a demo word takes, and how long a key stays down, seconds. */
+private const val DEMO_STEP = 0.34f
+private const val DEMO_HOLD = 0.14f
+
+/** How key [index] (of [MINI_KEYS]) is moving in [demo] right now. */
+private fun demoPose(demo: Demo, index: Int, capH: Float, out: KeyPose) {
+    val period = demo.word.length * DEMO_STEP + 1.1f
+    val at = ((demo.t + demo.start) % period + period) % period
+    var pressedAt = -10f
+    demo.word.forEachIndexed { i, ch ->
+        val s = i * DEMO_STEP
+        if (MINI_KEYS.indexOf(ch) == index && s <= at) pressedAt = s
+    }
+    val held = at - pressedAt < DEMO_HOLD
+    posePress(demo.motion, held, at - pressedAt, at - pressedAt - DEMO_HOLD, 1f, capH, out)
+}
+
+/**
+ * A little keyboard: three rows of keys and a space row, each cap drawn by [cap], the top row
+ * lettered, typing a word in the look's motion (pressed keys pop over the rest).
+ */
+private fun DrawScope.miniBoard(measurer: TextMeasurer, letters: TextStyle, demo: Demo, cap: DrawScope.(Rect) -> Unit) {
     val d = density
     val pad = 6f * d
     val gap = 2.2f * d
     val rowH = (size.height - pad * 2f - gap * 3f) / 4f
     val unit = (size.width - pad * 2f) / 10f
-    val top = "qwertyuiop"
-    intArrayOf(10, 9, 7).forEachIndexed { row, n ->
+    val pose = KeyPose()
+    val over = ArrayList<Int>(2)
+    fun rect(index: Int): Rect {
+        val row = if (index < 10) 0 else if (index < 19) 1 else 2
+        val n = intArrayOf(10, 9, 7)[row]
+        val first = intArrayOf(0, 10, 19)[row]
         val left = pad + (10 - n) * unit / 2f
         val y = pad + row * (rowH + gap)
-        for (i in 0 until n) {
-            val r = Rect(left + i * unit + gap / 2f, y, left + (i + 1) * unit - gap / 2f, y + rowH)
+        val i = index - first
+        return Rect(left + i * unit + gap / 2f, y, left + (i + 1) * unit - gap / 2f, y + rowH)
+    }
+    fun key(index: Int) {
+        val r = rect(index)
+        withTransform({
+            translate(0f, pose.dy)
+            scale(pose.sx, pose.sy, pivot = r.center)
+        }) {
+            if (pose.glow > 0.01f) {
+                drawCircle(Brush.radialGradient(listOf(demo.glow.copy(alpha = 0.55f * pose.glow), Color.Transparent), center = r.center, radius = r.maxDimension), radius = r.maxDimension, center = r.center)
+            }
             cap(r)
-            if (row == 0) {
-                val t = measurer.measure(top[i].toString(), letters, maxLines = 1)
+            if (pose.glow > 0.01f) drawRoundRect(demo.glow.copy(alpha = 0.35f * pose.glow), r.topLeft, r.size, CornerRadius(2f * d))
+            if (index < 10) {
+                val t = measurer.measure(MINI_KEYS[index].toString(), letters, maxLines = 1)
                 drawText(t, topLeft = Offset(r.center.x - t.size.width / 2f, r.center.y - t.size.height / 2f))
             }
         }
+    }
+    for (index in MINI_KEYS.indices) {
+        demoPose(demo, index, rowH, pose)
+        if (pose.over) over += index else key(index)
     }
     val y = pad + 3f * (rowH + gap)
     cap(Rect(pad + gap / 2f, y, pad + unit * 1.5f - gap / 2f, y + rowH))
     cap(Rect(pad + unit * 1.5f + gap / 2f, y, pad + unit * 8.5f - gap / 2f, y + rowH))
     cap(Rect(pad + unit * 8.5f + gap / 2f, y, size.width - pad - gap / 2f, y + rowH))
+    for (index in over) {
+        demoPose(demo, index, rowH, pose)
+        key(index)
+    }
 }
 
 /** Which of your colors is being changed. */

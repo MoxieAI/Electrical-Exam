@@ -70,6 +70,7 @@ import com.aether.launcher.data.KeyBackdrop
 import com.aether.launcher.data.KeyColors
 import com.aether.launcher.data.KeyHand
 import com.aether.launcher.data.KeyLook
+import com.aether.launcher.data.KeyMotion
 import com.aether.launcher.data.KeyShape
 import com.aether.launcher.data.KeySound
 import com.aether.launcher.data.KeyboardSettings
@@ -81,6 +82,7 @@ import com.aether.launcher.data.TextFont
 import com.aether.launcher.data.TouchFx
 import com.aether.launcher.data.TrailFx
 import com.aether.launcher.data.keysFor
+import com.aether.launcher.data.motionFor
 import com.aether.launcher.data.shuffled
 import com.aether.launcher.system.Dictionary
 import com.aether.launcher.system.KeyPhoto
@@ -93,6 +95,7 @@ import com.aether.launcher.ui.keyboard.LetterStyle
 import com.aether.launcher.ui.keyboard.PracticeField
 import com.aether.launcher.ui.keyboard.Speller
 import com.aether.launcher.ui.keyboard.Typing
+import com.aether.launcher.ui.keyboard.reducedMotion
 import com.aether.launcher.ui.theme.textFamily
 import com.aether.launcher.ui.theme.themed
 import kotlinx.coroutines.Dispatchers
@@ -110,6 +113,9 @@ private val Heights = listOf(70 to "Mini", 80 to "Compact", 90 to "Short", 100 t
 private val LetterSizes = listOf(85 to "Smaller letters", 100 to "Regular letters", 120 to "Bigger letters", 140 to "Giant letters")
 
 /** How much a photo behind the keys is shaded, percent. */
+/** How far up off the bottom the keyboard sits, dp. */
+private val Lifts = listOf(0 to "At the bottom", 12 to "A little higher", 24 to "Higher", 40 to "Highest")
+
 private val Shades = listOf(0 to "No shade", 20 to "Light shade", 35 to "Medium shade", 60 to "Heavy shade")
 
 /**
@@ -303,11 +309,42 @@ fun KeyboardStudioPage(open: Boolean, settings: LauncherSettings, accent: Color,
                 }
             }
 
+            Section("MOTION")
+            BasicText("Key motion", style = StudioBody.themed)
+            Spacer(Modifier.height(2.dp))
+            BasicText("How the keys move under your finger. They calm down when you type fast, so quick typing stays crisp", style = StudioHint.themed)
+            Spacer(Modifier.height(8.dp))
+            Chips {
+                val world = keys.world?.motion ?: settings.iconMotion
+                Chip("Like my world (${motionFor(world).label})", keys.motion == null, accent) { change(keys.copy(motion = null)) }
+                KeyMotion.entries.forEach { m -> Chip(m.label, keys.motion == m, accent) { change(keys.copy(motion = m)) } }
+            }
+            Spacer(Modifier.height(8.dp))
+            Toggle(
+                "Living background",
+                "Soft light drifts behind the keys, glows where you touch and gets livelier the faster you type. The keys breathe when you stop",
+                keys.living,
+                accent,
+            ) { change(keys.copy(living = it)) }
+            if (remember(context) { reducedMotion(context) }) {
+                BasicText("Your phone's animations are off (Accessibility, Remove animations), so the keys stay still.", style = StudioHint.themed)
+            }
+
             Section("SIZE")
             BasicText("Keyboard size", style = StudioBody.themed)
+            Spacer(Modifier.height(2.dp))
+            BasicText("Sized to your screen: bigger keys on taller phones. Sideways, they fit below the app so it stays in view", style = StudioHint.themed)
             Spacer(Modifier.height(8.dp))
             Chips {
                 Heights.forEach { (h, label) -> Chip(label, keys.height == h, accent) { change(keys.copy(height = h)) } }
+            }
+            Spacer(Modifier.height(14.dp))
+            BasicText("Position", style = StudioBody.themed)
+            Spacer(Modifier.height(2.dp))
+            BasicText("Lift the keys up off the bottom edge of the screen", style = StudioHint.themed)
+            Spacer(Modifier.height(8.dp))
+            Chips {
+                Lifts.forEach { (lift, label) -> Chip(label, keys.lift == lift, accent) { change(keys.copy(lift = lift)) } }
             }
             Spacer(Modifier.height(14.dp))
             BasicText("Letter size", style = StudioBody.themed)

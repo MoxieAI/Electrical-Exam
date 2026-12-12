@@ -966,6 +966,116 @@ class LauncherScreenshotTest {
         com.aether.launcher.system.KeyPhoto.clear(context)
     }
 
+    @Test
+    fun chromeKeysMoveTheirOwnWay() {
+        val state = KeyboardState().apply {
+            settings = Preset.HOLO_Y2K.applyTo(LauncherSettings())
+            keys = com.aether.launcher.data.KeyLook.ARCADE_CABINET.applyTo(com.aether.launcher.data.KeyboardSettings())
+        }
+        val field = chromeKeys(state, FieldKind(caps = Caps.NONE))
+        val g = compose.onNodeWithContentDescription("g")
+        fun hold(ms: Long, name: String) {
+            g.performTouchInput { down(center) }
+            advance(ms)
+            snap(name)
+            g.performTouchInput { up() }
+            advance(900)
+        }
+        // Pop up: the key jumps toward your finger, bigger, over the keys around it.
+        hold(120, "57-chrome-keys-pop")
+        // Jelly: it squashes wide and low under your finger.
+        state.keys = com.aether.launcher.data.KeyLook.LAVENDER.applyTo(com.aether.launcher.data.KeyboardSettings())
+        advance(200)
+        hold(70, "57a-chrome-keys-jelly")
+        // Light up: it glows, and the light spills onto the keys around it.
+        state.keys = com.aether.launcher.data.KeyLook.SYNTHWAVE.applyTo(com.aether.launcher.data.KeyboardSettings())
+        advance(200)
+        hold(120, "57b-chrome-keys-light-up")
+        // Wave: a wave rolls out across the keys.
+        state.keys = com.aether.launcher.data.KeyLook.OCEAN_BREEZE.applyTo(com.aether.launcher.data.KeyboardSettings())
+        advance(200)
+        tapKeys("g", gap = 140)
+        snap("57c-chrome-keys-wave")
+        assertEquals("gggg", field.text)
+    }
+
+    @Test
+    fun chromeKeysRiseInAndLightUpAsYouType() {
+        val state = KeyboardState().apply {
+            settings = Preset.REEF.applyTo(LauncherSettings())
+            keys = com.aether.launcher.data.KeyLook.MOONLIT.applyTo(com.aether.launcher.data.KeyboardSettings())
+        }
+        val field = chromeKeys(state, FieldKind(caps = Caps.NONE))
+        // The keyboard comes up: the keys rise in, row by row.
+        state.opened++
+        advance(150)
+        snap("58-chrome-keys-rise-in")
+        advance(1000)
+        // Typing fast, the light behind the keys follows your finger and livens up.
+        tapKeys("n", "i", "g", "h", "t", "s", gap = 70)
+        assertEquals("nights", field.text)
+        snap("58a-chrome-keys-living-light")
+    }
+
+    @Test
+    fun chromeKeysAreBiggerAndCanSitHigher() {
+        val state = KeyboardState().apply { settings = Preset.HOLO_Y2K.applyTo(LauncherSettings()) }
+        chromeKeys(state, FieldKind(caps = Caps.NONE))
+        val dp = compose.density.density
+        val q = compose.onNodeWithContentDescription("q").fetchSemanticsNode().boundsInRoot
+        assertTrue("letter keys are over 50dp tall: ${q.height / dp}", q.height / dp > 50f)
+        fun spaceBottom() = compose.onNodeWithContentDescription("Space").fetchSemanticsNode().boundsInRoot.bottom
+        val low = spaceBottom()
+        state.keys = state.keys.copy(lift = 24)
+        advance(300)
+        assertEquals(24f, (low - spaceBottom()) / dp, 1f)
+    }
+
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-xhdpi")
+    fun chromeKeysLeaveTheAppInViewSideways() {
+        val state = KeyboardState().apply {
+            settings = Preset.HOLO_Y2K.applyTo(LauncherSettings())
+            keys = com.aether.launcher.data.KeyboardSettings(height = 150)
+        }
+        val field = chromeKeys(state, FieldKind(caps = Caps.NONE))
+        tapKeys("o", "k", gap = 90)
+        assertEquals("ok", field.text)
+        // Even at Giant, the keys and the strip leave the app in view on a sideways phone.
+        val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        val dp = compose.density.density
+        val strip = com.aether.launcher.ui.keyboard.STRIP_SIDEWAYS * dp
+        val q = compose.onNodeWithContentDescription("q").fetchSemanticsNode().boundsInRoot
+        val share = com.aether.launcher.ui.keyboard.SIDEWAYS_SHARE
+        assertTrue("keyboard starts low enough: ${q.top - strip} of ${root.height}", q.top - strip >= root.height * (1f - share) - 2f * dp)
+        assertTrue("keys big enough to hit: ${q.height / dp}dp", q.height / dp > 32f)
+        snap("59-chrome-keys-sideways")
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1400dp-xhdpi")
+    fun keyboardStudioMotionAndPosition() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val settings = Preset.HOLO_Y2K.applyTo(LauncherSettings())
+        compose.setContent {
+            AetherLook(settings) { KeyboardStudioPage(open = true, settings = settings, accent = Color(0xFF7CF6FF), onDismiss = {}) }
+        }
+        advance(900)
+        compose.onNodeWithText("Pop up").reveal().performClick()
+        advance(300)
+        compose.onNodeWithText("A little higher").reveal().performClick()
+        advance(300)
+        compose.onNodeWithText("Key motion").reveal()
+        advance(300)
+        snap("57d-keyboard-studio-motion")
+        compose.onNodeWithText("Living background").reveal().performClick()
+        advance(300)
+        val saved = com.aether.launcher.data.Prefs(context).keyboard()
+        assertEquals(com.aether.launcher.data.KeyMotion.POP, saved.motion)
+        assertEquals(12, saved.lift)
+        assertFalse(saved.living)
+    }
+
     /**
      * Scrolls the page until this node is in the middle of it. (performScrollTo waits on a
      * running clock; here the clock is stepped by hand.)

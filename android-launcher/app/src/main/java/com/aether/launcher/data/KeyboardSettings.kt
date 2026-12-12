@@ -64,6 +64,38 @@ enum class KeySound(val label: String) {
     ARCADE("Arcade"),
 }
 
+/**
+ * How the keys move when you press them. Every look has one; you can pick your own.
+ */
+enum class KeyMotion(val label: String) {
+    /** Pushed in, then a little bounce back. */
+    SPRING("Spring"),
+
+    /** Squashes under your finger and wobbles back. */
+    JELLY("Jelly"),
+
+    /** Jumps up toward your finger, bigger, and drops back. */
+    POP("Pop up"),
+
+    /** Lights up, and the light spills onto the keys around it. */
+    GLOW("Light up"),
+
+    /** Sends a wave across the keys. */
+    WAVE("Wave"),
+
+    /** Barely moves. */
+    STILL("Still keys"),
+}
+
+/** The key motion that suits how your icons move at home. */
+fun motionFor(icons: IconMotion): KeyMotion = when (icons) {
+    IconMotion.JELLY, IconMotion.WOBBLE, IconMotion.MELT -> KeyMotion.JELLY
+    IconMotion.WAVE, IconMotion.FLOAT, IconMotion.SWING, IconMotion.ORBIT -> KeyMotion.WAVE
+    IconMotion.BREATHE, IconMotion.HEARTBEAT, IconMotion.GLITCH -> KeyMotion.GLOW
+    IconMotion.BOUNCE, IconMotion.DANCE, IconMotion.SPIN, IconMotion.SHAKE -> KeyMotion.POP
+    IconMotion.TILT, IconMotion.NONE -> KeyMotion.SPRING
+}
+
 /** One-handed: the keys squeeze toward one side, with the other side left for your thumb's reach. */
 enum class KeyHand(val label: String) {
     BOTH("Both hands"),
@@ -127,6 +159,12 @@ data class KeyboardSettings(
     val photoDim: Int = 35,
     /** When the photo was last picked, so the keyboard loads the new one. */
     val photoStamp: Long = 0L,
+    /** How the keys move; null moves like your world (or the look you're wearing sets it). */
+    val motion: KeyMotion? = null,
+    /** Soft light drifting behind the keys, glowing where you touch, livelier the faster you type. */
+    val living: Boolean = true,
+    /** How far the keyboard sits up from the bottom of the screen, dp. */
+    val lift: Int = 0,
 ) {
     fun encode(): String = listOf(
         "shape" to shape.name, "colors" to colors.name, "backdrop" to backdrop.name, "font" to (font?.name ?: ""),
@@ -139,6 +177,7 @@ data class KeyboardSettings(
         "world" to (world?.name ?: ""), "custom" to custom.encode(), "keyEffect" to (keyEffect?.name ?: ""),
         "soundPack" to soundPack.name, "letterSize" to letterSize.toString(), "hand" to hand.name,
         "photoDim" to photoDim.toString(), "photoStamp" to photoStamp.toString(),
+        "motion" to (motion?.name ?: ""), "living" to living.toString(), "lift" to lift.toString(),
     ).joinToString(";") { (k, v) -> "$k=$v" }
 
     companion object {
@@ -147,6 +186,7 @@ data class KeyboardSettings(
         const val MIN_LETTERS = 80
         const val MAX_LETTERS = 140
         const val MAX_DIM = 80
+        const val MAX_LIFT = 40
 
         fun decode(raw: String?): KeyboardSettings {
             if (raw.isNullOrBlank()) return KeyboardSettings()
@@ -185,6 +225,9 @@ data class KeyboardSettings(
                 hand = enumOr(m["hand"], d.hand),
                 photoDim = (m["photoDim"]?.toIntOrNull() ?: d.photoDim).coerceIn(0, MAX_DIM),
                 photoStamp = m["photoStamp"]?.toLongOrNull() ?: d.photoStamp,
+                motion = m["motion"]?.takeIf { it.isNotEmpty() }?.let { n -> KeyMotion.entries.firstOrNull { it.name == n } },
+                living = bool("living", d.living),
+                lift = (m["lift"]?.toIntOrNull() ?: d.lift).coerceIn(0, MAX_LIFT),
             )
         }
 

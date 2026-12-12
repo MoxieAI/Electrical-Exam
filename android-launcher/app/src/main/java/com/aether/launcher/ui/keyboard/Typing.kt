@@ -91,6 +91,9 @@ class KeyboardState {
     /** Bumped when a word is fixed for you, so the buddy can react. */
     var fixes by mutableIntStateOf(0)
 
+    /** Bumped each time the keyboard comes up, so the keys can rise in. */
+    var opened by mutableIntStateOf(0)
+
     /** The style letters are typed in; never in password fields. */
     val style: LetterStyle get() = if (private) LetterStyle.NORMAL else keys.letterStyle
 }

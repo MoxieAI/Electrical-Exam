@@ -2,13 +2,16 @@ package com.aether.launcher.system
 
 import android.content.Intent
 import android.inputmethodservice.InputMethodService
+import android.os.Build
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.ComposeView
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -29,6 +32,7 @@ import com.aether.launcher.ui.keyboard.KeyboardState
 import com.aether.launcher.ui.keyboard.ShiftState
 import com.aether.launcher.ui.keyboard.Speller
 import com.aether.launcher.ui.keyboard.Typing
+import com.aether.launcher.ui.keyboard.backdropIsLight
 import kotlin.math.abs
 
 /**
@@ -128,15 +132,26 @@ class ChromeKeysService : InputMethodService(), LifecycleOwner, SavedStateRegist
         }
     }
 
+    /**
+     * Never the full-screen typing box, even sideways: the app stays in view above the keys,
+     * which size themselves to fit.
+     */
+    override fun onEvaluateFullscreenMode(): Boolean = false
+
     override fun onCreateInputView(): View {
-        window?.window?.decorView?.let {
-            it.setViewTreeLifecycleOwner(this)
-            it.setViewTreeSavedStateRegistryOwner(this)
+        window?.window?.let { w ->
+            w.decorView.setViewTreeLifecycleOwner(this)
+            w.decorView.setViewTreeSavedStateRegistryOwner(this)
+            // The keyboard draws its own background down under the navigation bar, so it sits flush at the bottom.
+            WindowCompat.setDecorFitsSystemWindows(w, false)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) w.isNavigationBarContrastEnforced = false
         }
         return ComposeView(this).apply {
             setViewTreeLifecycleOwner(this@ChromeKeysService)
             setViewTreeSavedStateRegistryOwner(this@ChromeKeysService)
             setContent {
+                val light = backdropIsLight(state.keys)
+                SideEffect { navigationIcons(light) }
                 AetherLook(state.settings) {
                     ChromeKeyboard(state, typing, onKeys = { keys ->
                         Prefs(this@ChromeKeysService).setKeyboard(keys)
@@ -146,6 +161,12 @@ class ChromeKeysService : InputMethodService(), LifecycleOwner, SavedStateRegist
                 }
             }
         }
+    }
+
+    /** The phone's buttons under the keys go dark on a light keyboard, so they still show. */
+    private fun navigationIcons(light: Boolean) {
+        val w = window?.window ?: return
+        WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightNavigationBars = light
     }
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
@@ -168,6 +189,7 @@ class ChromeKeysService : InputMethodService(), LifecycleOwner, SavedStateRegist
         state.private = password
         state.enterLabel = enterLabel(info)
         state.shift = ShiftState.OFF
+        if (!restarting) state.opened++
         typing.start(
             if (raw) null else currentInputConnection?.getTextBeforeCursor(120, 0),
             info.initialSelStart,
