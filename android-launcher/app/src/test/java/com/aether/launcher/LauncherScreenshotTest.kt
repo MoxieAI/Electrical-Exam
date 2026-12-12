@@ -1018,17 +1018,185 @@ class LauncherScreenshotTest {
     }
 
     @Test
-    fun chromeKeysAreBiggerAndCanSitHigher() {
+    fun chromeKeysSitLikeThePhoneKeyboard() {
         val state = KeyboardState().apply { settings = Preset.HOLO_Y2K.applyTo(LauncherSettings()) }
-        chromeKeys(state, FieldKind(caps = Caps.NONE))
+        val field = chromeKeys(state, FieldKind(caps = Caps.NONE))
         val dp = compose.density.density
-        val q = compose.onNodeWithContentDescription("q").fetchSemanticsNode().boundsInRoot
-        assertTrue("letter keys are over 50dp tall: ${q.height / dp}", q.height / dp > 50f)
-        fun spaceBottom() = compose.onNodeWithContentDescription("Space").fetchSemanticsNode().boundsInRoot.bottom
-        val low = spaceBottom()
+        fun box(name: String) = compose.onNodeWithContentDescription(name).fetchSemanticsNode().boundsInRoot
+        // The phone keyboard's measures: 44dp keys on 54dp rows, and no number row: the digits wait on the top row.
+        val q = box("q")
+        assertEquals(44f, q.height / dp, 1.5f)
+        assertEquals(54f, (box("a").top - q.top) / dp, 1f)
+        assertTrue("the middle row sits in half a key", box("a").left - q.left > q.width * 0.3f)
+        compose.onNodeWithContentDescription("1").assertDoesNotExist()
+        // Along the bottom: ?123, comma, emoji, a wide space, period, enter.
+        val bottom = listOf("Symbols", ",", "Emoji", "Space", ".", "Enter").map { box(it) }
+        assertEquals(bottom.sortedBy { it.left }, bottom)
+        assertTrue("a wide space bar", bottom[3].width > bottom[1].width * 3.5f)
+        snap("66-chrome-keys-phone-layout")
+        // The phone's two pages of symbols, digits along the top of the first.
+        tapKeys("Symbols")
+        snap("66a-chrome-keys-symbols")
+        tapKeys("1", "2", "More symbols")
+        snap("66b-chrome-keys-more-symbols")
+        tapKeys("π", "Back to symbols", "7")
+        // A space after symbols goes back to the letters, like the phone keyboard.
+        tapKeys("Space", "h", "i")
+        assertEquals("12π7 hi", field.text)
+        // A number field opens on the number pad.
+        state.page = com.aether.launcher.ui.keyboard.KeyPage.NUMBERS
+        advance(300)
+        tapKeys("4", "2")
+        assertEquals("12π7 hi42", field.text)
+        snap("66c-chrome-keys-number-pad")
+        // An email field puts @ next to the space; a web address, a slash.
+        state.page = com.aether.launcher.ui.keyboard.KeyPage.LETTERS
+        state.mode = com.aether.launcher.ui.keyboard.FieldMode.EMAIL
+        advance(300)
+        assertTrue(box("@").left < box("Space").left)
+        state.mode = com.aether.launcher.ui.keyboard.FieldMode.URL
+        advance(300)
+        compose.onNodeWithContentDescription("/").assertExists()
+        // Lifted higher when asked.
+        state.mode = com.aether.launcher.ui.keyboard.FieldMode.TEXT
+        val low = box("Space").bottom
         state.keys = state.keys.copy(lift = 24)
         advance(300)
-        assertEquals(24f, (low - spaceBottom()) / dp, 1f)
+        assertEquals(24f, (low - box("Space").bottom) / dp, 1f)
+    }
+
+    @Test
+    fun chromeKeysEmoji() {
+        val saved = mutableListOf<com.aether.launcher.ui.keyboard.EmojiMemory>()
+        val state = KeyboardState().apply {
+            settings = Preset.HOLO_Y2K.applyTo(LauncherSettings())
+            onEmoji = { saved += it }
+        }
+        val field = chromeKeys(state, FieldKind(caps = Caps.NONE))
+        tapKeys("h", "i", "Emoji", gap = 300)
+        assertEquals(com.aether.launcher.ui.keyboard.Panel.EMOJI, state.panel)
+        snap("67-chrome-keys-emoji")
+        compose.onNodeWithContentDescription("grinning face").performClick()
+        advance(200)
+        assertEquals("hi😀", field.text)
+        assertEquals(listOf("😀"), state.emoji.recents)
+        assertEquals(listOf("😀"), saved.last().recents)
+        // Hold one with skin tones for the choices; the pick is remembered for next time.
+        compose.onNodeWithContentDescription("People & Body").performClick()
+        advance(300)
+        val wave = compose.onNodeWithContentDescription("waving hand")
+        wave.performTouchInput { down(center) }
+        advance(700)
+        wave.performTouchInput { up() }
+        advance(300)
+        snap("67a-chrome-keys-skin-tones")
+        compose.onNodeWithContentDescription("waving hand, skin tone 3").performClick()
+        advance(300)
+        assertEquals("hi😀👋🏽", field.text)
+        assertEquals("👋🏽", state.emoji.tones["👋"])
+        assertEquals(listOf("👋🏽", "😀"), state.emoji.recents)
+        // Search: the keys come back to spell it, and what fits shows above them as you go.
+        compose.onNodeWithContentDescription("Search emoji").performClick()
+        advance(300)
+        tapKeys("c", "a", "t", gap = 90)
+        assertEquals("cat", state.search)
+        val strip = compose.onNodeWithContentDescription("Search for emoji").fetchSemanticsNode().boundsInRoot
+        assertTrue("the keys sit under the search", compose.onNodeWithContentDescription("t").fetchSemanticsNode().boundsInRoot.top > strip.bottom)
+        assertEquals("hi😀👋🏽", field.text)
+        snap("67b-chrome-keys-emoji-search")
+        compose.onNodeWithContentDescription("cat face").performClick()
+        advance(200)
+        assertEquals("hi😀👋🏽🐱", field.text)
+        // Enter shows them all.
+        tapKeys("Enter", gap = 300)
+        assertEquals("cat", state.filter)
+        assertEquals(com.aether.launcher.ui.keyboard.Panel.EMOJI, state.panel)
+        compose.onNodeWithContentDescription("Clear search").assertExists()
+        // ABC goes back to the letters.
+        compose.onNodeWithContentDescription("Letters").performClick()
+        advance(300)
+        assertEquals(com.aether.launcher.ui.keyboard.Panel.KEYS, state.panel)
+        tapKeys("Delete")
+        assertEquals("hi😀👋🏽", field.text)
+    }
+
+    @Test
+    fun chromeKeysGifsStickersAndEmoticons() {
+        val state = KeyboardState().apply { settings = Preset.REEF.applyTo(LauncherSettings()) }
+        val field = chromeKeys(state, FieldKind(caps = Caps.NONE))
+        val got = mutableListOf<Pair<File, String>>()
+        field.onImage = { file, mime ->
+            got += file to mime
+            com.aether.launcher.ui.keyboard.Sent.IN_APP
+        }
+        tapKeys("Emoji", gap = 300)
+        // The tabs along the bottom, like the phone keyboard's.
+        compose.onNodeWithContentDescription("GIFs").performClick()
+        advance(600)
+        snap("68-chrome-keys-gifs")
+        compose.onAllNodesWithContentDescription("Hi! GIF", substring = true)[0].performClick()
+        settle({ "notice ${state.notice}" }) { got.isNotEmpty() && state.notice == null }
+        val (gif, mime) = got.single()
+        assertEquals("image/gif", mime)
+        assertEquals("GIF89a", String(gif.readBytes().copyOfRange(0, 6), Charsets.US_ASCII))
+        compose.onNodeWithContentDescription("Stickers").performClick()
+        advance(600)
+        snap("68a-chrome-keys-stickers")
+        compose.onNodeWithContentDescription("Hi! sticker").performClick()
+        settle({ "notice ${state.notice}" }) { got.size == 2 && state.notice == null }
+        assertEquals("image/png", got[1].second)
+        // An app that won't take pictures: it's copied instead, and the keyboard says so.
+        field.onImage = { _, _ -> com.aether.launcher.ui.keyboard.Sent.COPIED }
+        compose.onNodeWithContentDescription("Hi! sticker").performClick()
+        settle({ "notice ${state.notice}" }) { state.notice?.startsWith("This app") == true }
+        compose.onNodeWithContentDescription("Emoticons").performClick()
+        advance(400)
+        snap("68b-chrome-keys-emoticons")
+        compose.onNodeWithContentDescription(":-D").performClick()
+        advance(200)
+        assertEquals(":-D", field.text)
+        assertEquals(":-D", state.emoji.faces.first())
+    }
+
+    @Test
+    fun chromeKeysClipboardAndTools() {
+        val state = KeyboardState().apply { settings = Preset.HOLO_Y2K.applyTo(LauncherSettings()) }
+        val field = chromeKeys(state, FieldKind(caps = Caps.NONE))
+        val now = System.currentTimeMillis()
+        state.clips = listOf(
+            com.aether.launcher.ui.keyboard.Clip("Meet at the Zorblax cafe at 7", now - 10_000L, hidden = false),
+            com.aether.launcher.ui.keyboard.Clip("hunter2", now - 120_000L, hidden = true),
+            com.aether.launcher.ui.keyboard.Clip("https://example.com/menu", now - 30 * 60_000L, hidden = false),
+        )
+        advance(300)
+        // Just copied: it waits on the tool row, ready to paste.
+        snap("69-chrome-keys-paste-chip")
+        compose.onNodeWithContentDescription("Paste Meet at the Zorblax cafe at 7").performClick()
+        advance(300)
+        assertEquals("Meet at the Zorblax cafe at 7", field.text)
+        compose.onNodeWithContentDescription("Paste Meet at the Zorblax cafe at 7").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Clipboard").performClick()
+        advance(400)
+        snap("69a-chrome-keys-clipboard")
+        compose.onNodeWithContentDescription("Paste https://example.com/menu").performClick()
+        advance(200)
+        assertEquals("Meet at the Zorblax cafe at 7https://example.com/menu", field.text)
+        compose.onAllNodesWithContentDescription("Remove copy")[1].performClick()
+        advance(200)
+        compose.onNodeWithContentDescription("Paste hidden copy").assertDoesNotExist()
+        assertEquals(2, state.clips.size)
+        // Every tool in one place: turning the number row on.
+        compose.onNodeWithContentDescription("Back to keys").performClick()
+        advance(300)
+        compose.onNodeWithContentDescription("All tools").performClick()
+        advance(400)
+        snap("69b-chrome-keys-all-tools")
+        compose.onNodeWithContentDescription("Number row, off").performClick()
+        advance(300)
+        assertTrue(state.keys.numberRow)
+        compose.onNodeWithContentDescription("Back to keys").performClick()
+        advance(400)
+        compose.onNodeWithContentDescription("1").assertExists()
     }
 
     @Test

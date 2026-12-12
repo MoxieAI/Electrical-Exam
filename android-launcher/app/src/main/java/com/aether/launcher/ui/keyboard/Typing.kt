@@ -3,10 +3,12 @@ package com.aether.launcher.ui.keyboard
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.aether.launcher.data.KeyboardSettings
 import com.aether.launcher.data.LauncherSettings
+import java.io.File
 
 enum class ShiftState { OFF, ONCE, LOCK }
 
@@ -45,7 +47,25 @@ interface Editor {
 
     /** Up to [length] characters before the cursor; asked only when the cursor moved on its own. */
     fun textBefore(length: Int): CharSequence?
+
+    /** Sends a picture (a GIF or a sticker) into the field: [file], of type [mime], described as [label]. */
+    fun sendImage(file: File, mime: String, label: String): Sent = Sent.NO
+
+    /** Switches to the phone's voice typing; false when none is turned on. */
+    fun voiceTyping(): Boolean = false
 }
+
+/** How a picture went: into the app, onto the clipboard for you to paste, or nowhere. */
+enum class Sent { IN_APP, COPIED, NO }
+
+/** What shows in place of the keys: the emoji, GIFs, stickers, emoticons, the clipboard or every tool. */
+enum class Panel { KEYS, EMOJI, GIFS, STICKERS, EMOTICONS, CLIPBOARD, TOOLS }
+
+/** Something you copied: kept for an hour, in memory only, never saved. [hidden] when it came from a password. */
+data class Clip(val text: String, val at: Long, val hidden: Boolean = false)
+
+/** Emoji you've used lately (newest first), the skin tone you last picked for each, and your recent emoticons. */
+data class EmojiMemory(val recents: List<String> = emptyList(), val tones: Map<String, String> = emptyMap(), val faces: List<String> = emptyList())
 
 /** Which capitals a field asks for. */
 enum class Caps { NONE, SENTENCES, WORDS, ALL }
@@ -72,7 +92,41 @@ class KeyboardState {
     var settings by mutableStateOf(LauncherSettings())
     var keys by mutableStateOf(KeyboardSettings())
     var shift by mutableStateOf(ShiftState.OFF)
-    var symbols by mutableStateOf(false)
+
+    /** Letters, one of the two pages of symbols, or the number pad. */
+    var page by mutableStateOf(KeyPage.LETTERS)
+
+    /** Any page but the letters. */
+    val symbols: Boolean get() = page != KeyPage.LETTERS
+
+    /** An address or link field: the comma's place has an @ or a /. */
+    var mode by mutableStateOf(FieldMode.TEXT)
+
+    /** The keys, or what's shown in their place. */
+    var panel by mutableStateOf(Panel.KEYS)
+
+    /** A search being typed (emoji, GIFs or stickers): the keys spell it here, not in the app. Null when not searching. */
+    var search by mutableStateOf<String?>(null)
+
+    /** What the panel shows results for; empty shows everything. */
+    var filter by mutableStateOf("")
+
+    /** Your copies from the last hour, newest first. */
+    var clips by mutableStateOf(emptyList<Clip>())
+
+    /** When the copy last offered on the toolbar was made: pasted or waved off, it isn't offered again. */
+    var pasted by mutableLongStateOf(0L)
+
+    var emoji by mutableStateOf(EmojiMemory())
+
+    /** Called when [emoji] changes, so it can be saved. */
+    var onEmoji: (EmojiMemory) -> Unit = {}
+
+    /** A short message over the keys ("Copied: paste it in"); the keyboard clears it after a moment. */
+    var notice by mutableStateOf<String?>(null)
+
+    /** A voice typing keyboard is turned on, for the mic to switch to. */
+    var voice by mutableStateOf(false)
 
     /** "Go", "Send", "Search", "Next", "Done", or the return arrow. */
     var enterLabel by mutableStateOf("⏎")
@@ -172,6 +226,7 @@ class Typing(private val state: KeyboardState, private val editor: Editor) {
     /** A key with text: letters, digits and apostrophes inside a word build it; anything else ends it. */
     fun type(text: String) {
         if (text.isEmpty()) return
+        if (searching { it + text.lowercase() }) return
         val c = text[0]
         val wordy = text.length == 1 && (c.isLetterOrDigit() || ((c == '\'' || c == '’') && word.isNotEmpty()))
         if (wordy) letter(text) else separator(text)
@@ -247,9 +302,20 @@ class Typing(private val state: KeyboardState, private val editor: Editor) {
         caps()
     }
 
-    fun space() = separator(" ")
+    fun space() {
+        if (searching { if (it.isEmpty() || it.endsWith(" ")) it else "$it " }) return
+        separator(" ")
+        // Like the phone keyboard, a space after symbols goes back to the letters.
+        if (state.page == KeyPage.SYMBOLS || state.page == KeyPage.MORE) state.page = KeyPage.LETTERS
+    }
 
     fun enter() {
+        state.search?.let { q ->
+            // Search: the panel shows what you spelled.
+            state.filter = q.trim()
+            state.search = null
+            return
+        }
         if (word.isNotEmpty()) {
             val typed = word.toString()
             val fix = if (!glided && typed != keep && canFix()) speller?.autocorrect(typed) else null
@@ -265,6 +331,7 @@ class Typing(private val state: KeyboardState, private val editor: Editor) {
     }
 
     fun backspace() {
+        if (searching { it.dropLast(1) }) return
         lastWasSpace = false
         if (selecting) {
             // The selection goes; the cursor stays where it started, after the same text.
@@ -436,6 +503,39 @@ class Typing(private val state: KeyboardState, private val editor: Editor) {
 
     fun pickKeyboard() = editor.pickKeyboard()
 
+    /**
+     * Puts [text] in just as it is: an emoji, an emoticon or a clip. A word being typed goes in as
+     * typed first, with a space after a glided one.
+     */
+    fun insert(text: String) {
+        if (text.isEmpty()) return
+        undo = null
+        keep = null
+        lastWasSpace = false
+        selecting = false
+        if (word.isNotEmpty()) {
+            val glide = glided
+            commitWord(word.toString())
+            if (glide) put(" ")
+        }
+        space = Space.NONE
+        put(text)
+        refresh()
+        caps()
+    }
+
+    /** Sends a picture into the field, after the word being typed. */
+    fun send(file: File, mime: String, label: String): Sent {
+        finish()
+        return editor.sendImage(file, mime, label)
+    }
+
+    /** Switches to the phone's voice typing; false when there's none. */
+    fun voice(): Boolean {
+        finish()
+        return editor.voiceTyping()
+    }
+
     /** The keyboard is going away: the word being typed stays as it is. */
     fun finish() {
         if (word.isNotEmpty()) {
@@ -477,6 +577,13 @@ class Typing(private val state: KeyboardState, private val editor: Editor) {
         glider?.blockRude = state.keys.blockRude
         if (word.isNotEmpty()) composeWord()
         refresh()
+    }
+
+    /** In a search, keys spell the search instead of typing in the app: true when [edit] went there. */
+    private fun searching(edit: (String) -> String): Boolean {
+        val q = state.search ?: return false
+        state.search = edit(q).take(SEARCH_MAX)
+        return true
     }
 
     // Field edits, with the mirror and the expected cursor kept in step.
@@ -614,6 +721,9 @@ class Typing(private val state: KeyboardState, private val editor: Editor) {
     companion object {
         /** How much text before the cursor is mirrored. */
         private const val MIRROR = 120
+
+        /** The longest search. */
+        private const val SEARCH_MAX = 32
 
         /** Punctuation that trades places with a space put after a picked word. */
         private val SWAPS = setOf(".", ",", "!", "?", ";", ":")

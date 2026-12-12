@@ -1,5 +1,8 @@
 package com.aether.launcher.system
 
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.content.Intent
 import android.inputmethodservice.InputMethodService
 import android.os.Build
@@ -8,10 +11,16 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputMethodInfo
 import android.view.inputmethod.InputMethodManager
+import android.view.inputmethod.InputMethodSubtype
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.ComposeView
+import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
+import androidx.core.view.inputmethod.EditorInfoCompat
+import androidx.core.view.inputmethod.InputConnectionCompat
+import androidx.core.view.inputmethod.InputContentInfoCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -25,14 +34,23 @@ import com.aether.launcher.data.Prefs
 import com.aether.launcher.ui.AetherLook
 import com.aether.launcher.ui.keyboard.Caps
 import com.aether.launcher.ui.keyboard.ChromeKeyboard
+import com.aether.launcher.ui.keyboard.Clip
 import com.aether.launcher.ui.keyboard.Editor
+import com.aether.launcher.ui.keyboard.EmojiBook
+import com.aether.launcher.ui.keyboard.EmojiMemory
 import com.aether.launcher.ui.keyboard.FieldKind
+import com.aether.launcher.ui.keyboard.FieldMode
 import com.aether.launcher.ui.keyboard.GlideTyping
+import com.aether.launcher.ui.keyboard.KeyPage
 import com.aether.launcher.ui.keyboard.KeyboardState
+import com.aether.launcher.ui.keyboard.Panel
+import com.aether.launcher.ui.keyboard.Sent
 import com.aether.launcher.ui.keyboard.ShiftState
 import com.aether.launcher.ui.keyboard.Speller
 import com.aether.launcher.ui.keyboard.Typing
 import com.aether.launcher.ui.keyboard.backdropIsLight
+import java.io.File
+import kotlin.concurrent.thread
 import kotlin.math.abs
 
 /**
@@ -110,6 +128,58 @@ class ChromeKeysService : InputMethodService(), LifecycleOwner, SavedStateRegist
         }
 
         override fun textBefore(length: Int): CharSequence? = ic?.getTextBeforeCursor(length, 0)
+
+        override fun sendImage(file: File, mime: String, label: String): Sent {
+            val info = currentInputEditorInfo ?: return Sent.NO
+            val uri = runCatching { FileProvider.getUriForFile(this@ChromeKeysService, "$packageName.files", file) }.getOrNull() ?: return Sent.NO
+            val takes = EditorInfoCompat.getContentMimeTypes(info).any { ClipDescription.compareMimeTypes(mime, it) }
+            val connection = ic
+            if (takes && connection != null) {
+                val content = InputContentInfoCompat(uri, ClipDescription(label, arrayOf(mime)), null)
+                if (InputConnectionCompat.commitContent(connection, info, content, InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null)) return Sent.IN_APP
+            }
+            // The app doesn't take pictures here: it goes on the clipboard, to paste.
+            val clipboard = getSystemService(ClipboardManager::class.java) ?: return Sent.NO
+            return runCatching {
+                clipboard.setPrimaryClip(ClipData.newUri(contentResolver, label, uri))
+                Sent.COPIED
+            }.getOrDefault(Sent.NO)
+        }
+
+        override fun voiceTyping(): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
+            val (method, subtype) = voiceInput() ?: return false
+            return runCatching { switchInputMethod(method.id, subtype) }.isSuccess
+        }
+    }
+
+    /** A voice typing keyboard that's turned on, and its voice mode. */
+    private fun voiceInput(): Pair<InputMethodInfo, InputMethodSubtype>? {
+        val imm = getSystemService(InputMethodManager::class.java) ?: return null
+        return runCatching {
+            imm.enabledInputMethodList.filter { it.packageName != packageName }.firstNotNullOfOrNull { method ->
+                imm.getEnabledInputMethodSubtypeList(method, true).firstOrNull { it.mode == "voice" }?.let { method to it }
+            }
+        }.getOrNull()
+    }
+
+    private var clipboard: ClipboardManager? = null
+
+    private val copied = ClipboardManager.OnPrimaryClipChangedListener { takeClip() }
+
+    /**
+     * Something was copied: it joins the clipboard panel, in memory only, for an hour. Copies
+     * marked as passwords show as dots. As the phone's keyboard, Chrome Keys may read copies
+     * while you type elsewhere; turn it off in the clipboard panel.
+     */
+    private fun takeClip() {
+        if (!state.keys.clipboard) return
+        val clip = runCatching { clipboard?.primaryClip }.getOrNull() ?: return
+        if (clip.itemCount == 0 || !clip.description.hasMimeType("text/*")) return
+        val text = runCatching { clip.getItemAt(0).coerceToText(this).toString() }.getOrNull()?.take(MAX_CLIP)?.takeIf { it.isNotBlank() } ?: return
+        val hidden = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && clip.description.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) == true
+        val now = System.currentTimeMillis()
+        state.clips = (listOf(Clip(text, now, hidden)) + state.clips.filter { it.text != text && now - it.at < CLIP_LIFE }).take(MAX_CLIPS)
     }
 
     private val typing: Typing = Typing(state, editor)
@@ -123,6 +193,15 @@ class ChromeKeysService : InputMethodService(), LifecycleOwner, SavedStateRegist
         val prefs = Prefs(this)
         state.keys = prefs.keyboard()
         typing.onLearned = { prefs.setKeyboardWords(it) }
+        state.emoji = EmojiMemory(prefs.emojiRecents(), prefs.emojiTones(), prefs.recentFaces())
+        state.onEmoji = { m ->
+            prefs.setEmojiRecents(m.recents)
+            prefs.setEmojiTones(m.tones)
+            prefs.setRecentFaces(m.faces)
+        }
+        clipboard = getSystemService(ClipboardManager::class.java)?.also { it.addPrimaryClipChangedListener(copied) }
+        // The emoji list is read ahead, so the emoji open at once.
+        thread(name = "emoji", isDaemon = true) { EmojiBook.get(this) }
         Dictionary.get(this) { lexicon ->
             typing.speller = Speller(lexicon).apply {
                 blockRude = state.keys.blockRude
@@ -180,7 +259,15 @@ class ChromeKeysService : InputMethodService(), LifecycleOwner, SavedStateRegist
         val kind = type and InputType.TYPE_MASK_CLASS
         val variation = type and InputType.TYPE_MASK_VARIATION
         raw = type == InputType.TYPE_NULL
-        state.symbols = kind == InputType.TYPE_CLASS_NUMBER || kind == InputType.TYPE_CLASS_PHONE || kind == InputType.TYPE_CLASS_DATETIME
+        // Numbers and phone numbers get the number pad; addresses and links get @ or / by the space bar.
+        val numbers = kind == InputType.TYPE_CLASS_NUMBER || kind == InputType.TYPE_CLASS_PHONE || kind == InputType.TYPE_CLASS_DATETIME
+        state.page = if (numbers) KeyPage.NUMBERS else KeyPage.LETTERS
+        state.mode = when {
+            kind != InputType.TYPE_CLASS_TEXT -> FieldMode.TEXT
+            variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS -> FieldMode.EMAIL
+            variation == InputType.TYPE_TEXT_VARIATION_URI -> FieldMode.URL
+            else -> FieldMode.TEXT
+        }
         val password = kind == InputType.TYPE_CLASS_TEXT && (
             variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
                 variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
@@ -189,7 +276,16 @@ class ChromeKeysService : InputMethodService(), LifecycleOwner, SavedStateRegist
         state.private = password
         state.enterLabel = enterLabel(info)
         state.shift = ShiftState.OFF
-        if (!restarting) state.opened++
+        if (!restarting) {
+            state.opened++
+            // A new field starts on the keys.
+            state.panel = Panel.KEYS
+            state.search = null
+            state.filter = ""
+        }
+        val now = System.currentTimeMillis()
+        state.clips = state.clips.filter { now - it.at < CLIP_LIFE }
+        state.voice = voiceInput() != null
         typing.start(
             if (raw) null else currentInputConnection?.getTextBeforeCursor(120, 0),
             info.initialSelStart,
@@ -209,11 +305,19 @@ class ChromeKeysService : InputMethodService(), LifecycleOwner, SavedStateRegist
     }
 
     override fun onDestroy() {
+        clipboard?.removePrimaryClipChangedListener(copied)
         registry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
         super.onDestroy()
     }
 
     companion object {
+        /** How long a copy stays in the clipboard panel: an hour. */
+        private const val CLIP_LIFE = 60 * 60 * 1000L
+        private const val MAX_CLIPS = 12
+
+        /** The most of one copy that's kept. */
+        private const val MAX_CLIP = 5000
+
         /** What the field allows: suggestions and fixes only where words are words, capitals as asked. */
         fun fieldKind(info: EditorInfo, password: Boolean): FieldKind {
             val type = info.inputType

@@ -9,6 +9,7 @@ import com.aether.launcher.data.Preset
 import com.aether.launcher.data.keysFor
 import com.aether.launcher.data.motionFor
 import com.aether.launcher.system.ChromeKeysService
+import com.aether.launcher.ui.keyboard.KEY_GAP_Y
 import com.aether.launcher.ui.keyboard.KeyPose
 import com.aether.launcher.ui.keyboard.LETTER_ROW
 import com.aether.launcher.ui.keyboard.PAD_BOTTOM
@@ -114,20 +115,25 @@ class KeyMotionTest {
     }
 
     @Test
-    fun keysSizeThemselvesToTheScreen() {
-        val normal = keyScale(100, 411f, 860f, keysDp)
-        assertEquals(1f, normal, 0.001f)
-        assertTrue("Taller phones get bigger keys", keyScale(100, 411f, 920f, keysDp) > normal)
-        assertTrue("Small phones smaller ones", keyScale(100, 360f, 640f, keysDp) < normal)
-        assertTrue("but never tiny", keyScale(70, 360f, 640f, keysDp) >= 0.5f)
+    fun keysAreThePhoneKeyboardsSizeOnEveryPhone() {
+        // Like the phone's own keyboard, keys stay the same size from phone to phone: 54dp rows.
+        assertEquals(1f, keyScale(100, 411f, 860f, keysDp), 0.001f)
+        assertEquals(1f, keyScale(100, 411f, 920f, keysDp), 0.001f)
+        assertEquals(1f, keyScale(100, 360f, 740f, keysDp), 0.001f)
+        assertEquals("Bigger keys when asked", 1.3f, keyScale(130, 411f, 920f, keysDp), 0.001f)
+        // Only a very short screen shrinks them, so the app stays in view, and never tiny.
+        assertTrue(keyScale(100, 360f, 480f, keysDp) < 1f)
+        assertTrue("but never tiny", keyScale(70, 360f, 300f, keysDp) >= 0.5f)
         // Sideways, the keys and the strip leave the app in view, and the keys are still big enough to hit.
         val sideways = keyScale(150, 891f, 411f, keysDp, STRIP_SIDEWAYS)
         assertTrue(sideways * keysDp + STRIP_SIDEWAYS <= 411f * SIDEWAYS_SHARE + 0.5f)
-        assertTrue("letter rows over 44dp sideways", sideways * LETTER_ROW > 44f)
+        assertTrue("letter rows over 36dp sideways", sideways * LETTER_ROW > 36f)
         // Giant on a phone held upright still leaves room for the app.
         assertTrue(keyScale(150, 411f, 891f, keysDp) * keysDp + STRIP <= 891f * 0.52f + 0.5f)
-        // The default keyboard is bigger than before (52dp rows, 42dp strip).
-        assertTrue(LETTER_ROW > 52f && STRIP > 42f)
+        // The phone keyboard's measures: 54dp rows, 44dp keys (5dp apart up and down), a 44dp tool row.
+        assertEquals(54f, LETTER_ROW, 0f)
+        assertEquals(44f, LETTER_ROW - 2 * KEY_GAP_Y, 0f)
+        assertEquals(44f, STRIP, 0f)
     }
 
     @Test

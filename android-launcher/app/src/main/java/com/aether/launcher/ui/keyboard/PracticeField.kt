@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.File
 
 /**
  * A text field of the keyboard's own, for trying Chrome Keys out in its settings (and for
@@ -100,6 +101,11 @@ class PracticeField(initial: String = "") : Editor {
     override fun openSettings() = onSettings()
 
     override fun textBefore(length: Int): CharSequence = text.substring((cursor - length).coerceAtLeast(0), cursor)
+
+    /** Pictures sent from the keyboard: this field can't show them, so by default they don't go. */
+    var onImage: (File, String) -> Sent = { _, _ -> Sent.NO }
+
+    override fun sendImage(file: File, mime: String, label: String): Sent = onImage(file, mime)
 
     /** Starts over with [value], cursor at the end. */
     fun reset(value: String = "") {

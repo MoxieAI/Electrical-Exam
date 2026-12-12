@@ -235,23 +235,20 @@ fun ChromeKeyboard(
         if (state.fixes > 0) stage.happyUntil = time.value + 1.2f
     }
 
-    val numberRow = state.symbols || kb.numberRow
-    val rowDefs = remember(state.symbols, numberRow) { Board.rows(state.symbols, numberRow) }
-    val base = rowDefs.mapIndexed { i, row ->
-        when {
-            row.any { it.kind == Kind.SPACE } -> SPACE_ROW
-            numberRow && i == 0 -> NUMBER_ROW
-            else -> LETTER_ROW
-        }
-    }
-    // Your size, fitted to this screen: bigger on tall phones, never more than half the screen sideways.
+    val numberRow = kb.numberRow
+    val rowDefs = remember(state.page, numberRow, state.mode) { Board.rows(state.page, numberRow, state.mode) }
+    // Every page is as tall as the letters, so the keyboard never jumps when you switch.
+    val letterRows = (if (numberRow) listOf(NUMBER_ROW) else emptyList()) + List(3) { LETTER_ROW } + SPACE_ROW
+    val base = if (rowDefs.size == letterRows.size) letterRows else List(rowDefs.size) { letterRows.sum() / rowDefs.size }
+    // Your size: the phone keyboard's at Normal, and never more than the screen can spare sideways.
     val metrics = LocalResources.current.displayMetrics
     val screenWidth = metrics.widthPixels / metrics.density
     val screenHeight = metrics.heightPixels / metrics.density
     val strip = if (screenWidth > screenHeight) STRIP_SIDEWAYS else STRIP
     val scale = keyScale(kb.height, screenWidth, screenHeight, base.sum() + PAD_TOP + PAD_BOTTOM, strip)
     val heights = base.map { it.dp * scale }
-    val stripH = strip.dp
+    // Searching, the strip doubles: the search on top, what it finds under it.
+    val stripH = (if (state.search != null) strip * 2f else strip).dp
     val padTop = PAD_TOP.dp
     val keysH = heights.fold(0.dp) { a, b -> a + b } + padTop + PAD_BOTTOM.dp
     val upper = state.shift != ShiftState.OFF && !state.symbols
@@ -271,14 +268,14 @@ fun ChromeKeyboard(
                 // One-handed: the keys squeeze to one side, with buttons on the other.
                 val boardW = if (kb.hand == KeyHand.BOTH) width else (width * ONE_HAND).toInt().toFloat()
                 val boardLeft = if (kb.hand == KeyHand.RIGHT) width - boardW else 0f
-                val board = remember(width, boardW, boardLeft, rowDefs, scale, d) {
+                val board = remember(width, boardW, boardLeft, rowDefs, scale, d, stripPx) {
                     Board.build(
                         rowDefs.zip(heights.map { with(density) { it.toPx() } }),
                         width = boardW,
                         top = stripPx + with(density) { padTop.toPx() },
-                        pad = 3f * d,
-                        insetX = 2.2f * d,
-                        insetY = 3f * d,
+                        pad = KEY_PAD * d,
+                        insetX = KEY_GAP_X * d,
+                        insetY = KEY_GAP_Y * scale.coerceAtMost(1f) * d,
                         left = boardLeft,
                     )
                 }
@@ -299,6 +296,16 @@ fun ChromeKeyboard(
                         visuals.size(board.cells.size)
                         board.space?.let { stage.home = Offset(it.cap.left + 28f * d, it.cap.bottom - 9f * d) }
                     }
+                }
+
+                LaunchedEffect(state.panel, state.page) { handler.reset() }
+                if (state.panel != Panel.KEYS && state.search == null) {
+                    val panelLook = remember(settings.buddySpecies, settings.buddyArt, material, palette.value.accent, calm) {
+                        PanelLook(Actor(settings.buddySpecies, settings.buddyArt), material, palette.value.accent, calm)
+                    }
+                    MediaPanel(state, typing, skin, panelLook, onKeys, Modifier.matchParentSize())
+                    Notice(state, skin, Modifier.align(Alignment.TopCenter))
+                    return@BoxWithConstraints
                 }
 
                 if (living) LivingLight(visuals, stage, skin, backLight, time, state.private)
@@ -378,6 +385,7 @@ fun ChromeKeyboard(
                     }
                 }
                 TouchFxLayer(fx, Modifier.matchParentSize())
+                Notice(state, skin, Modifier.align(Alignment.TopCenter))
             }
             // Raised off the bottom, if you like it higher.
             if (kb.lift > 0) Spacer(Modifier.height(kb.lift.dp))
@@ -397,9 +405,15 @@ private fun description(cell: Cell, state: KeyboardState): String = when (cell.d
     Kind.CHAR -> shownLabel(cell, state)
     Kind.SHIFT -> "Shift"
     Kind.BACK -> "Delete"
-    Kind.MODE -> if (state.symbols) "Letters" else "Symbols"
+    Kind.MODE -> when (cell.def.page) {
+        KeyPage.LETTERS -> "Letters"
+        KeyPage.SYMBOLS -> if (state.page == KeyPage.NUMBERS) "Symbols" else if (state.page == KeyPage.MORE) "Back to symbols" else "Symbols"
+        KeyPage.MORE -> "More symbols"
+        KeyPage.NUMBERS -> "Number pad"
+    }
     Kind.SPACE -> "Space"
     Kind.ENTER -> "Enter"
+    Kind.EMOJI -> "Emoji"
     Kind.GAP -> ""
 }
 
@@ -674,11 +688,19 @@ private class KeyHandler(val visuals: KeyVisuals, val stage: KeyStage, val fx: T
             Kind.CHAR -> typing.type(cell.def.label)
             Kind.SHIFT -> typing.toggleShift(false)
             Kind.BACK -> typing.backspace()
-            Kind.MODE -> state.symbols = !state.symbols
+            Kind.MODE -> state.page = cell.def.page
             Kind.SPACE -> typing.space()
             Kind.ENTER -> typing.enter()
+            Kind.EMOJI -> openEmoji()
             Kind.GAP -> Unit
         }
+    }
+
+    /** The emoji, in place of the keys; while searching, back to the emoji. */
+    private fun openEmoji() {
+        state.search = null
+        state.styling = false
+        state.panel = Panel.EMOJI
     }
 
     fun down(id: PointerId, p: Offset, now: Long) {
@@ -726,8 +748,9 @@ private class KeyHandler(val visuals: KeyVisuals, val stage: KeyStage, val fx: T
             }
             Kind.MODE -> {
                 press.done = true
-                state.symbols = !state.symbols
+                state.page = cell.def.page
             }
+            Kind.EMOJI -> press.done = true
             Kind.SPACE -> press.job = scope?.launch {
                 delay(520)
                 if (press.space == 0 && !press.done) {
@@ -811,7 +834,10 @@ private class KeyHandler(val visuals: KeyVisuals, val stage: KeyStage, val fx: T
         val t = t()
         visuals.release(press.cell.index, t)
         hidePreview(press.cell)
-        if (press.done) return
+        if (press.done) {
+            released(press)
+            return
+        }
         when (press.cell.def.kind) {
             Kind.CHAR -> when {
                 press.gliding -> {
@@ -842,10 +868,15 @@ private class KeyHandler(val visuals: KeyVisuals, val stage: KeyStage, val fx: T
         }
     }
 
+    /** The emoji key opens the emoji when it's let go, so the touch that pressed it is over. */
+    private fun released(press: Press) {
+        if (press.cell.def.kind == Kind.EMOJI) openEmoji()
+    }
+
     private fun buddyOn() = state.keys.buddy && !state.private
 
     private fun canGlide(press: Press) =
-        state.keys.glide && !state.symbols && !state.private && state.field.suggest && press.cell.def.letter && presses.size == 1 && typing.glider != null
+        state.keys.glide && !state.symbols && state.search == null && !state.private && state.field.suggest && press.cell.def.letter && presses.size == 1 && typing.glider != null
 
     private fun finishGlide(press: Press) {
         val g = typing.glider ?: return
@@ -938,7 +969,7 @@ private class KeyHandler(val visuals: KeyVisuals, val stage: KeyStage, val fx: T
         val upper = state.shift != ShiftState.OFF && !state.symbols
         press.alts = true
         hidePreview(cell)
-        visuals.alts = cell.def.alts.map { if (upper) it.uppercase() else it.toString() }
+        visuals.alts = cell.def.alts.map { if (upper && it.length == 1) it.uppercase() else it }
         visuals.altSel = 0
         visuals.altCell = cell
         visuals.tick++
@@ -1277,7 +1308,7 @@ private fun BoxScope.KeyCaps(board: Board, state: KeyboardState, skin: KeySkin, 
             else -> peek
         }
         val d = density
-        val letters = TextStyle(brush = skin.textBrush, fontSize = 24.sp * look.letterScale, fontWeight = FontWeight.SemiBold, fontFamily = skin.family)
+        val letters = TextStyle(brush = skin.textBrush, fontSize = 22.sp * look.letterScale, fontWeight = FontWeight.SemiBold, fontFamily = skin.family)
         val small = letters.copy(fontSize = 15.sp * (1f + (look.letterScale - 1f) * 0.6f))
         val hint = TextStyle(color = skin.text.copy(alpha = 0.55f), fontSize = 9.5.sp, fontFamily = skin.family)
         val amp = typingAmp(stage.typingSpeed(t))
@@ -1338,7 +1369,9 @@ private fun BoxScope.KeyCaps(board: Board, state: KeyboardState, skin: KeySkin, 
                 }
                 if (pose.over) drawRoundRect(Color.Black.copy(alpha = 0.22f), cap.topLeft + Offset(0f, 7f * d), cap.size, corner)
                 val lit = (cell.def.kind == Kind.SHIFT && state.shift != ShiftState.OFF) || cell.def.kind == Kind.ENTER
-                drawCap(cap, skin, lit, !state.private && visuals.held[cell.index])
+                // Like the phone's keyboard: enter and the page key under shift are pills.
+                val pill = cell.def.kind == Kind.ENTER || (cell.def.kind == Kind.MODE && cell.def.weight > 1f)
+                drawCap(cap, skin, lit, !state.private && visuals.held[cell.index], pill)
                 if (pose.glow > 0.01f) drawRoundRect(skin.glow.copy(alpha = 0.32f * pose.glow), cap.topLeft, cap.size, corner)
                 if (lastPose.glow > 0.01f && lastCell != null && lastCell !== cell) {
                     val g = (cap.center - lastCell.cap.center).getDistance() / (board.keyWidth * 1.4f)
@@ -1354,7 +1387,10 @@ private fun BoxScope.KeyCaps(board: Board, state: KeyboardState, skin: KeySkin, 
                     Kind.SHIFT -> translate(cap.center.x - 10f * d, cap.center.y - 10f * d) { drawShiftArrow(skin.textBrush, state.shift, 20f * d) }
                     Kind.BACK -> drawBackspace(cap.center, skin.textBrush, d)
                     Kind.ENTER -> if (state.enterLabel == "⏎") drawEnterArrow(cap.center, skin.textBrush, d) else centered(measurer, state.enterLabel, small, cap)
-                    Kind.SPACE -> {
+                    Kind.SPACE -> if (cap.width < 90f * d) {
+                        // The number pad's space key: just the sign.
+                        centered(measurer, "␣", small, cap)
+                    } else {
                         drawLine(
                             Brush.horizontalGradient(listOf(Color.Transparent, skin.text.copy(alpha = 0.35f), Color.Transparent), startX = cap.left, endX = cap.right),
                             Offset(cap.left + cap.width * 0.3f, cap.top + cap.height * 0.7f),
@@ -1365,7 +1401,20 @@ private fun BoxScope.KeyCaps(board: Board, state: KeyboardState, skin: KeySkin, 
                         val tag = state.style.let { if (it == LetterStyle.NORMAL) "Chrome Keys" else it.apply(it.label) }
                         centered(measurer, tag, TextStyle(color = skin.text.copy(alpha = 0.45f), fontSize = 11.sp, letterSpacing = 1.sp, fontFamily = skin.family), cap)
                     }
-                    Kind.MODE -> centered(measurer, cell.def.label, small, cap)
+                    Kind.MODE -> if (cell.def.label == "1234") {
+                        // Stacked in two, like the phone keyboard's number pad key.
+                        val tiny = small.copy(fontSize = small.fontSize * 0.8f)
+                        centered(measurer, "12", tiny, Rect(cap.left, cap.top, cap.right, cap.center.y + 2f * d))
+                        centered(measurer, "34", tiny, Rect(cap.left, cap.center.y - 2f * d, cap.right, cap.bottom))
+                    } else {
+                        centered(measurer, cell.def.label, small, cap)
+                    }
+                    Kind.EMOJI -> {
+                        val s = 22f * d
+                        translate(cap.center.x - s / 2f, cap.center.y - s / 2f) {
+                            drawSmiley(skin.text, s)
+                        }
+                    }
                     Kind.CHAR -> {
                         val label = shownLabel(cell, state)
                         val style = if (label.length > 1) small else letters
@@ -1378,8 +1427,8 @@ private fun BoxScope.KeyCaps(board: Board, state: KeyboardState, skin: KeySkin, 
                         }
                         // Numbers live on the top row's long press when there's no number row.
                         val first = cell.def.alts.firstOrNull()
-                        if (!look.numberRow && !state.symbols && first != null && first.isDigit()) {
-                            val m = measurer.measure(first.toString(), hint)
+                        if (!look.numberRow && !state.symbols && first != null && first.length == 1 && first[0].isDigit()) {
+                            val m = measurer.measure(first, hint)
                             drawText(m, topLeft = Offset(cap.right - m.size.width - 4f * d, cap.top + 2f * d))
                         }
                     }
@@ -1411,9 +1460,9 @@ private fun DrawScope.centered(measurer: TextMeasurer, text: String, style: Text
 }
 
 /** A key cap: see-through so the world shows, rimmed in the material and the world's accent; or your colors and shape. */
-private fun DrawScope.drawCap(cap: Rect, skin: KeySkin, lit: Boolean, pressed: Boolean) {
+private fun DrawScope.drawCap(cap: Rect, skin: KeySkin, lit: Boolean, pressed: Boolean, pill: Boolean = false) {
     val d = density
-    val r = CornerRadius(skin.corner(cap, d))
+    val r = CornerRadius(if (pill && skin.shape != KeyShape.SQUARE) cap.minDimension / 2f else skin.corner(cap, d))
     val accent = skin.accent
     val m = skin.material
     val tl = cap.topLeft
@@ -1462,28 +1511,6 @@ private fun DrawScope.drawShiftArrow(brush: Brush, shift: ShiftState, s: Float) 
     }
     if (shift == ShiftState.OFF) drawPath(arrow, brush, style = Stroke(s * 0.08f, join = StrokeJoin.Round)) else drawPath(arrow, brush)
     if (shift == ShiftState.LOCK) drawRect(brush, topLeft = Offset(s * 0.32f, s * 0.86f), size = Size(s * 0.36f, s * 0.1f))
-}
-
-/** A backspace sign: a tag pointing left with an x in it. */
-private fun DrawScope.drawBackspace(c: Offset, brush: Brush, d: Float) {
-    val w = 22f * d
-    val h = 15f * d
-    val l = c.x - w / 2f
-    val t = c.y - h / 2f
-    val tag = Path().apply {
-        moveTo(l, c.y)
-        lineTo(l + w * 0.3f, t)
-        lineTo(l + w, t)
-        lineTo(l + w, t + h)
-        lineTo(l + w * 0.3f, t + h)
-        close()
-    }
-    val stroke = Stroke(1.8f * d, join = StrokeJoin.Round, cap = StrokeCap.Round)
-    drawPath(tag, brush, style = stroke)
-    val x = l + w * 0.62f
-    val k = h * 0.22f
-    drawLine(brush, Offset(x - k, c.y - k), Offset(x + k, c.y + k), strokeWidth = 1.8f * d, cap = StrokeCap.Round)
-    drawLine(brush, Offset(x + k, c.y - k), Offset(x - k, c.y + k), strokeWidth = 1.8f * d, cap = StrokeCap.Round)
 }
 
 /** The return arrow: down, then left. */

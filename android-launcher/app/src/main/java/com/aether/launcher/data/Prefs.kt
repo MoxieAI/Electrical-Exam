@@ -176,6 +176,22 @@ class Prefs(context: Context) {
     fun keyboardWords(): List<String> = readList(KEY_KEYBOARD_WORDS).orEmpty().filter { it.isNotBlank() }
     fun setKeyboardWords(words: List<String>) = writeList(KEY_KEYBOARD_WORDS, words.map { it.replace('\n', ' ') })
 
+    /** Emoji you've used on the keyboard lately, newest first. */
+    fun emojiRecents(): List<String> = readList(KEY_EMOJI_RECENT).orEmpty().filter { it.isNotBlank() }
+    fun setEmojiRecents(list: List<String>) = writeList(KEY_EMOJI_RECENT, list.filter { '\n' !in it })
+
+    /** The skin tone picked for each emoji: the plain emoji to the toned one. */
+    fun emojiTones(): Map<String, String> = readList(KEY_EMOJI_TONES).orEmpty().mapNotNull { line ->
+        val parts = line.split('\t')
+        if (parts.size == 2 && parts[0].isNotEmpty() && parts[1].isNotEmpty()) parts[0] to parts[1] else null
+    }.toMap()
+
+    fun setEmojiTones(tones: Map<String, String>) = writeList(KEY_EMOJI_TONES, tones.map { (k, v) -> "$k\t$v" }.filter { '\n' !in it })
+
+    /** Emoticons used lately, newest first. */
+    fun recentFaces(): List<String> = readList(KEY_RECENT_FACES).orEmpty().filter { it.isNotBlank() }
+    fun setRecentFaces(list: List<String>) = writeList(KEY_RECENT_FACES, list.filter { '\n' !in it })
+
     /** Power mode: the user picked root as Aether's shell (root apps ask once, then remember). */
     var powerRoot: Boolean
         get() = sp.getBoolean(KEY_POWER_ROOT, false)
@@ -365,6 +381,9 @@ class Prefs(context: Context) {
         private const val KEY_VIPS = "vips"
         private const val KEY_KEYBOARD = "keyboard"
         private const val KEY_KEYBOARD_WORDS = "keyboard_words"
+        private const val KEY_EMOJI_RECENT = "emoji_recent"
+        private const val KEY_EMOJI_TONES = "emoji_tones"
+        private const val KEY_RECENT_FACES = "recent_faces"
         private const val KEY_POWER_ROOT = "power_root"
         private const val KEY_PAINT_PHONE = "paint_phone"
         private const val KEY_PAINT_STYLE = "paint_style"

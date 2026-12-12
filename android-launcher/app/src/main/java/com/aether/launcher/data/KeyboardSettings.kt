@@ -128,7 +128,8 @@ data class KeyboardSettings(
     val font: TextFont? = null,
     /** Key height, percent of normal. */
     val height: Int = 100,
-    val numberRow: Boolean = true,
+    /** A row of numbers over the letters; off, like the phone's keyboard, with numbers on the top row's long press. */
+    val numberRow: Boolean = false,
     /** The bubble over a key while it's held. */
     val popups: Boolean = true,
     /** Bursts and ripples when keys are hit. */
@@ -165,6 +166,8 @@ data class KeyboardSettings(
     val living: Boolean = true,
     /** How far the keyboard sits up from the bottom of the screen, dp. */
     val lift: Int = 0,
+    /** Copies wait in the clipboard panel for an hour (in memory only). */
+    val clipboard: Boolean = true,
 ) {
     fun encode(): String = listOf(
         "shape" to shape.name, "colors" to colors.name, "backdrop" to backdrop.name, "font" to (font?.name ?: ""),
@@ -178,6 +181,7 @@ data class KeyboardSettings(
         "soundPack" to soundPack.name, "letterSize" to letterSize.toString(), "hand" to hand.name,
         "photoDim" to photoDim.toString(), "photoStamp" to photoStamp.toString(),
         "motion" to (motion?.name ?: ""), "living" to living.toString(), "lift" to lift.toString(),
+        "clipboard" to clipboard.toString(), "layout" to LAYOUT.toString(),
     ).joinToString(";") { (k, v) -> "$k=$v" }
 
     companion object {
@@ -187,6 +191,13 @@ data class KeyboardSettings(
         const val MAX_LETTERS = 140
         const val MAX_DIM = 80
         const val MAX_LIFT = 40
+
+        /**
+         * Which layout the settings were saved with. Before 2 the number row was on by default;
+         * since then the keys are laid out like the phone's own keyboard, without it, so older
+         * settings start without it once.
+         */
+        private const val LAYOUT = 2
 
         fun decode(raw: String?): KeyboardSettings {
             if (raw.isNullOrBlank()) return KeyboardSettings()
@@ -202,7 +213,7 @@ data class KeyboardSettings(
                 backdrop = enumOr(m["backdrop"], d.backdrop),
                 font = m["font"]?.takeIf { it.isNotEmpty() }?.let { n -> TextFont.entries.firstOrNull { it.name == n } },
                 height = (m["height"]?.toIntOrNull() ?: d.height).coerceIn(MIN_HEIGHT, MAX_HEIGHT),
-                numberRow = bool("numberRow", d.numberRow),
+                numberRow = if ((m["layout"]?.toIntOrNull() ?: 1) < LAYOUT) d.numberRow else bool("numberRow", d.numberRow),
                 popups = bool("popups", d.popups),
                 keyFx = bool("keyFx", d.keyFx),
                 sound = bool("sound", d.sound),
@@ -228,6 +239,7 @@ data class KeyboardSettings(
                 motion = m["motion"]?.takeIf { it.isNotEmpty() }?.let { n -> KeyMotion.entries.firstOrNull { it.name == n } },
                 living = bool("living", d.living),
                 lift = (m["lift"]?.toIntOrNull() ?: d.lift).coerceIn(0, MAX_LIFT),
+                clipboard = bool("clipboard", d.clipboard),
             )
         }
 

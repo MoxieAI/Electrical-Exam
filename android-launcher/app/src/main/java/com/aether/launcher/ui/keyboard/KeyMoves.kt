@@ -10,36 +10,40 @@ import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
 
-/** Row heights at Normal size on a typical phone, dp: letters, the number row and the space bar row. */
-internal const val LETTER_ROW = 58f
+/**
+ * Row heights at Normal size, dp, the same as the phone's own keyboard: 54dp rows with 44dp keys
+ * in them and 10dp between. The number row, when you turn it on, is a little shorter.
+ */
+internal const val LETTER_ROW = 54f
 internal const val NUMBER_ROW = 46f
-internal const val SPACE_ROW = 58f
+internal const val SPACE_ROW = 54f
 
 /** The strip of suggestions and tools over the keys, dp; a little slimmer sideways. */
-internal const val STRIP = 46f
-internal const val STRIP_SIDEWAYS = 40f
+internal const val STRIP = 44f
+internal const val STRIP_SIDEWAYS = 38f
 
 /** Room above and below the keys, dp. */
-internal const val PAD_TOP = 2f
-internal const val PAD_BOTTOM = 6f
+internal const val PAD_TOP = 0f
+internal const val PAD_BOTTOM = 8f
 
-/** The screen height the keys are drawn for at their base size; taller phones get bigger keys. */
-private const val FIT_HEIGHT = 860f
+/** The keys' edges, dp: in from the sides of the screen, and the half gaps around each key, across and up. */
+internal const val KEY_PAD = 1.5f
+internal const val KEY_GAP_X = 2.3f
+internal const val KEY_GAP_Y = 5f
 
 /**
  * How much bigger (or smaller) than base the keys come out, for your size choice ([size], percent)
  * on this screen ([screenW] by [screenH], dp), for keys that are [keysDp] tall at base.
  *
- * Taller phones get bigger keys and smaller ones get smaller keys, so they feel the same under
- * your thumb. Sideways, the keys and strip never take more than [SIDEWAYS_SHARE] of the screen,
- * so the app stays in view.
+ * Held upright, Normal is the phone keyboard's own size on any phone, as long as the keys leave
+ * half the screen for the app. Sideways, the keys and strip never take more than
+ * [SIDEWAYS_SHARE] of the screen, so the app stays in view.
  */
 internal fun keyScale(size: Int, screenW: Float, screenH: Float, keysDp: Float, stripDp: Float = STRIP): Float {
     if (screenH <= 0f || keysDp <= 0f) return size / 100f
     val sideways = screenW > screenH
-    val fit = if (sideways) 1f else (screenH / FIT_HEIGHT).coerceIn(0.9f, 1.1f)
     val room = screenH * (if (sideways) SIDEWAYS_SHARE else 0.52f) - stripDp
-    return (size / 100f * fit).coerceAtMost(room / keysDp).coerceAtLeast(0.5f)
+    return (size / 100f).coerceAtMost(room / keysDp).coerceAtLeast(0.5f)
 }
 
 /** How much of a sideways screen the keyboard may take: enough for keys you can hit, with the app still in view. */
