@@ -312,6 +312,9 @@ fun LauncherScreen(vm: LauncherModel) {
     var notifOpen by remember { mutableStateOf(false) }
     // ---- Aether OS ----
     var controlOpen by remember { mutableStateOf(false) }
+    var controlEditing by remember { mutableStateOf(false) }
+    // However it's put away, it opens next time ready to use, not mid-edit.
+    LaunchedEffect(controlOpen) { if (!controlOpen) controlEditing = false }
     var switcherOpen by remember { mutableStateOf(false) }
     var hubOpen by remember { mutableStateOf(false) }
     var keyboardOpen by remember { mutableStateOf(false) }
@@ -1241,6 +1244,12 @@ fun LauncherScreen(vm: LauncherModel) {
                     settingsOpen = false
                     powerOpen = true
                 },
+                onCustomizeControls = {
+                    settingsOpen = false
+                    controlOpen = true
+                    controlEditing = true
+                    deviceStatus.refresh()
+                },
             )
 
             KeyboardStudioPage(
@@ -1362,6 +1371,7 @@ fun LauncherScreen(vm: LauncherModel) {
                 },
                 onButton = { b ->
                     controlOpen = false
+                    controlEditing = false
                     when (b) {
                         OsButton.RECENTS -> switcherOpen = true
                         OsButton.SYSTEM -> if (!OsControls.expandQuickSettings(context)) toast("This phone won't let apps open quick settings")
@@ -1369,7 +1379,14 @@ fun LauncherScreen(vm: LauncherModel) {
                         OsButton.SETTINGS -> settingsOpen = true
                     }
                 },
-                onClose = { controlOpen = false },
+                onClose = {
+                    controlOpen = false
+                    controlEditing = false
+                },
+                look = settings.controlLook,
+                onLook = { vm.updateSettings(vm.settings.value.copy(controlLook = it)) },
+                editing = controlEditing,
+                onEditing = { controlEditing = it },
             )
 
             AppSwitcher(

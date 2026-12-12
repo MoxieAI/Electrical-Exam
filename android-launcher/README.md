@@ -52,6 +52,24 @@ liquid-chrome board.
 |---|
 | ![](docs/settings-buddy.jpg) |
 
+**New in 0.14: a keyboard laid out like the phone's own, with emoji, GIFs, stickers and a clipboard; a control center you can rearrange**
+
+| Letters: the phone keyboard's layout and sizes | Symbols | More symbols | Number pad |
+|---|---|---|---|
+| ![](docs/keyboard-phone-layout.jpg) | ![](docs/keyboard-symbols.jpg) | ![](docs/keyboard-more-symbols.jpg) | ![](docs/keyboard-number-pad.jpg) |
+
+| Emoji | Hold for skin tones | Search emoji as you type | Just copied: paste in one tap |
+|---|---|---|---|
+| ![](docs/keyboard-emoji.jpg) | ![](docs/keyboard-skin-tones.jpg) | ![](docs/keyboard-emoji-search.jpg) | ![](docs/keyboard-paste-chip.jpg) |
+
+| GIFs made from your buddy | Stickers | Emoticons | Clipboard | All tools |
+|---|---|---|---|---|
+| ![](docs/keyboard-gifs.jpg) | ![](docs/keyboard-stickers.jpg) | ![](docs/keyboard-emoticons.jpg) | ![](docs/keyboard-clipboard.jpg) | ![](docs/keyboard-all-tools.jpg) |
+
+| Edit the control center | Circles, five across, rose, color glow | Wide tiles | The notification center, scrolled |
+|---|---|---|---|
+| ![](docs/control-center-edit.jpg) | ![](docs/control-center-custom.jpg) | ![](docs/control-center-wide.jpg) | ![](docs/notification-center-scroll.jpg) |
+
 **New in 0.13: bigger keys sized to your screen, sitting flush at the bottom, and every keyboard in motion**
 
 | Pop up: the key jumps toward your finger | Jelly: it squashes under your finger | Light up: it glows onto its neighbors | Wave: it rolls across the keys |
@@ -198,6 +216,45 @@ Honk (the Molten clock) without their color layers; phones on Android 13+ show t
 full color.
 
 ## What's in it
+
+### New in 0.14: the phone keyboard's layout, emoji, GIFs and stickers, and your own control center
+
+- **Fixed: a crash in the notification center** (reported from 0.10 on a Pixel 9a). A
+  card color was picked with a number that could come out negative, which crashed when the
+  panel drew. That pattern is fixed everywhere it appeared (46 places in 18 files), with a
+  test that checks the worst cases.
+- **The notification center scrolls.** A swipe that scrolls the list no longer counts as
+  a swipe to close the panel, so you can scroll through a long pile of notifications.
+- **Chrome Keys is laid out like the phone's own keyboard**, at its sizes: 44dp keys on
+  54dp rows, a row of tools on top, no number row (hold q to p for 1 to 0, each with its
+  digit in the corner), the middle row set in half a key, and **?123 , ☺ space . ⏎**
+  along the bottom. The two symbol pages and the number pad follow the phone's order. A
+  space after symbols goes back to the letters. In email fields **@** sits by the space,
+  in web addresses a **/**, and the period offers .com, .net and .org. The number row is
+  one tap away in All tools if you'd like it back.
+- **The tool row**, like the phone's: All tools, stickers, GIFs, letter styles, keyboard
+  settings, the clipboard and the mic. Copy something and it waits on the tool row for a
+  minute, so pasting it is one tap.
+- **Emoji**: the ☺ key opens every emoji your phone can draw, in the usual groups with
+  tabs, recent ones first. Hold one with skin tones to pick a tone, and it remembers
+  your pick. **Search** brings the keys back to spell it, and what fits shows above them
+  as you go ("cat", "lol", "party").
+- **GIFs and stickers, made on your phone** from your buddy and its friends: Hi, Love
+  you, LOL, Wow, Congrats, Thank you, Good night and more, animated in your world's
+  colors. They go straight into apps that take pictures. An app that doesn't gets a copy
+  to paste instead, and the keyboard tells you. Nothing is downloaded and there's no account.
+- **Emoticons** in groups (classic, happy, love, hugs, shrug and more), and **All tools**
+  with the number row, one-handed mode, voice typing and the rest.
+- **Clipboard**: what you copy waits for an hour, ready to paste. It's kept in memory only,
+  never saved. Copies an app marks as passwords show as dots, and you can turn it off.
+- **The mic** switches to your phone's voice typing keyboard, if you have one on.
+- **The control center is yours to arrange.** Tap the pencil (or Settings → Customize):
+  take tiles out with their minus, add them back from More tiles, and hold a tile and drag
+  it to move it. TalkBack users can move them with Move earlier and Move later. Pick the tile shape (rounded,
+  circle, square, or wide tiles with their names inside), three to five across, a color
+  for lit tiles, and the background (your world's sky, dark glass, see-through or a color
+  glow). Show or hide the clock, tile names, sliders, the music card and the buttons.
+  **Back to the usual** undoes it all.
 
 ### New in 0.13: bigger keys, the right place, and keys that move
 
@@ -1203,6 +1260,10 @@ the look guide, open a link with a code, take one layer and open the Buddy House
 | `ui/keyboard/LetterStyle.kt`, `data/KeyboardSettings.kt`, `ui/overlay/KeyboardStudioPage.kt` | Letter styles, keyboard settings and the Chrome Keys page |
 | `data/KeyLooks.kt`, `ui/overlay/KeyLookCards.kt` | The 36 keyboard looks, wearing a world on the keys, the looks gallery and the color maker |
 | `ui/keyboard/KeySounds.kt`, `system/KeyPhoto.kt` | Key sounds made in code, and the photo kept for behind the keys |
+| `ui/keyboard/Emoji.kt`, `assets/emoji/` | Every emoji, their groups and names, search and skin tones |
+| `ui/keyboard/MediaPanel.kt`, `ui/keyboard/KeyIcons.kt` | The emoji, GIF, sticker, emoticon, clipboard and tools panels, and the keyboard's line icons |
+| `ui/keyboard/Stickers.kt`, `ui/keyboard/GifWriter.kt` | GIFs and stickers drawn from the buddies, and the GIF encoder |
+| `ui/os/ControlEdit.kt`, `data/ControlLook.kt` | The control center's edit mode and its saved look |
 | `ui/keyboard/KeyMoves.kt` | How each key motion moves a key, how fast typing calms them, the rise-in, and key sizes fitted to the screen |
 | `ui/nightstand/Nightstand.kt`, `system/NightstandDream.kt` | Nightstand |
 | `ui/fx/TouchFx.kt` | Particle system: tap styles, click packs, finger-trail ribbons, whole-screen moments |
@@ -1241,9 +1302,14 @@ lambdas, so animating never recomposes the UI.
 - **Chrome Keys is the keyboard; other keyboards stay themselves.** Aether can't restyle
   another app's keyboard. Pick Chrome Keys as your keyboard (Settings → System →
   Keyboard) to type with the world and the buddy.
-- **Chrome Keys is English only for now**, with no voice typing, clipboard history or
-  emoji panel yet (the phone's emoji keyboard is a tap on the globe away). Its word list
-  is built from wordfreq and SCOWL (see `app/src/main/assets/words/NOTICE.md`).
+- **Chrome Keys is English only for now.** Its word list is built from wordfreq and SCOWL
+  (see `app/src/main/assets/words/NOTICE.md`), and its emoji list comes from
+  unicode-emoji-json (see `app/src/main/assets/emoji/NOTICE.md`).
+- **Voice typing is your phone's.** The mic hands over to a voice typing keyboard you
+  have on; Chrome Keys doesn't listen itself.
+- **GIFs and stickers are Aether's own.** They're made on the phone from the buddies, so
+  there's no online GIF search: online GIF libraries need an account key, and sending what
+  you search to them would break the no-servers rule.
 - **No app can change other apps' fonts.** Only the phone's own font setting can. Letter
   styles (above) are the way around it.
 - **Over other apps, trails follow scrolls, not fingers.** Android keeps finger positions

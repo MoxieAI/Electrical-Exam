@@ -74,6 +74,7 @@ class Prefs(context: Context) {
             textFace = sp.getString(KEY_TEXT_FACE, null) ?: d.textFace,
             statusBar = sp.getBoolean(KEY_STATUS_BAR, d.statusBar),
             controlCenter = sp.getBoolean(KEY_CONTROL_CENTER, d.controlCenter),
+            controlLook = ControlLook.decode(sp.getString(KEY_CONTROL_LOOK, null)),
             splitPullDown = sp.getBoolean(KEY_SPLIT_PULL_DOWN, d.splitPullDown),
             appSwitcher = sp.getBoolean(KEY_APP_SWITCHER, d.appSwitcher),
             bootIntro = sp.getBoolean(KEY_BOOT_INTRO, d.bootIntro),
@@ -143,6 +144,7 @@ class Prefs(context: Context) {
         putString(KEY_TEXT_FACE, s.textFace)
         putBoolean(KEY_STATUS_BAR, s.statusBar)
         putBoolean(KEY_CONTROL_CENTER, s.controlCenter)
+        putString(KEY_CONTROL_LOOK, s.controlLook.encode())
         putBoolean(KEY_SPLIT_PULL_DOWN, s.splitPullDown)
         putBoolean(KEY_APP_SWITCHER, s.appSwitcher)
         putBoolean(KEY_BOOT_INTRO, s.bootIntro)
@@ -366,6 +368,7 @@ class Prefs(context: Context) {
         private const val KEY_TEXT_FACE = "text_face"
         private const val KEY_STATUS_BAR = "status_bar"
         private const val KEY_CONTROL_CENTER = "control_center"
+        private const val KEY_CONTROL_LOOK = "control_look"
         private const val KEY_SPLIT_PULL_DOWN = "split_pull_down"
         private const val KEY_APP_SWITCHER = "app_switcher"
         private const val KEY_BOOT_INTRO = "boot_intro"

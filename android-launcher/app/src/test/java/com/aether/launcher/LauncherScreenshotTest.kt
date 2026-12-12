@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -1149,6 +1150,9 @@ class LauncherScreenshotTest {
         field.onImage = { _, _ -> com.aether.launcher.ui.keyboard.Sent.COPIED }
         compose.onNodeWithContentDescription("Hi! sticker").performClick()
         settle({ "notice ${state.notice}" }) { state.notice?.startsWith("This app") == true }
+        // The message goes by itself after a few seconds.
+        advance(4200)
+        assertEquals(null, state.notice)
         compose.onNodeWithContentDescription("Emoticons").performClick()
         advance(400)
         snap("68b-chrome-keys-emoticons")
@@ -1835,6 +1839,92 @@ class LauncherScreenshotTest {
         compose.onNodeWithContentDescription("Block ads", useUnmergedTree = true).performScrollTo().performClick()
         settle { com.aether.launcher.system.PhoneLook.dns(app) == com.aether.launcher.system.PhoneLook.Dns.BLOCK_ADS }
         compose.onAllNodesWithText("Locked: Aether has an app's usual rights").assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1500dp-xhdpi")
+    fun controlCenterCustomizing() {
+        var look by mutableStateOf(com.aether.launcher.data.ControlLook())
+        var editing by mutableStateOf(false)
+        val settings = Preset.HOLO_Y2K.applyTo(LauncherSettings())
+        val status = com.aether.launcher.system.DeviceStatus(net = com.aether.launcher.system.Net.WIFI, wifi = true, bluetooth = true, hasTorch = true, location = true)
+        compose.setContent {
+            AetherLook(settings) {
+                Box(Modifier.fillMaxSize().background(Color(0xFF30344A))) {
+                    com.aether.launcher.ui.os.ControlCenter(
+                        open = true, status = status, battery = com.aether.launcher.system.BatteryState(76, false), nowPlaying = null,
+                        systemActions = false, accent = Color(0xFF7CF6FF), sky = com.aether.launcher.ui.theme.paletteFor(settings.theme, 12f),
+                        onTile = { _, _ -> }, onBrightness = {}, onBrightnessLocked = {}, onAutoBrightness = {}, onVolume = { _, _ -> },
+                        onMedia = {}, onOpenSong = {}, onButton = {}, onClose = {}, clock = "9:41",
+                        look = look, onLook = { look = it }, editing = editing, onEditing = { editing = it },
+                    )
+                }
+            }
+        }
+        advance(1200)
+        fun tiles() = com.aether.launcher.ui.os.shownTiles(look)
+        val wifiTile = com.aether.launcher.ui.os.OsTile.WIFI
+        compose.onNodeWithContentDescription("Edit control center").performClick()
+        advance(800)
+        assertTrue(editing)
+        snap("93-control-center-edit")
+        // Take Wi-Fi out: it waits with the tiles you can add, and comes back at the end.
+        compose.onNodeWithContentDescription("Remove Wi-Fi").performClick()
+        advance(400)
+        assertFalse(wifiTile in tiles())
+        compose.onNodeWithContentDescription("Add Wi-Fi").reveal().performClick()
+        advance(400)
+        assertEquals(wifiTile, tiles().last())
+        // Moved with TalkBack's actions…
+        val earlier = compose.onNodeWithContentDescription("Wi-Fi").fetchSemanticsNode().config[SemanticsActions.CustomActions].first { it.label == "Move earlier" }
+        compose.runOnUiThread { earlier.action() }
+        advance(400)
+        assertEquals(tiles().size - 2, tiles().indexOf(wifiTile))
+        // …or held and dragged to the front.
+        compose.onNodeWithContentDescription("Done editing").reveal() // (back up to the top)
+        val from = compose.onNodeWithContentDescription("Wi-Fi").fetchSemanticsNode().boundsInRoot.center
+        val to = compose.onNodeWithContentDescription(tiles().first().label).fetchSemanticsNode().boundsInRoot.center
+        compose.onRoot().performTouchInput { down(from) }
+        advance(800)
+        compose.onRoot().performTouchInput { moveTo(Offset((from.x + to.x) / 2f, (from.y + to.y) / 2f)) }
+        advance(60)
+        compose.onRoot().performTouchInput { moveTo(to) }
+        advance(400)
+        snap("93a-control-center-drag")
+        compose.onRoot().performTouchInput { up() }
+        advance(600)
+        assertEquals(wifiTile, tiles().first())
+        // How it looks.
+        compose.onNodeWithContentDescription("Tile shape Circle").reveal().performClick()
+        compose.onNodeWithContentDescription("5 tiles across").reveal().performClick()
+        compose.onNodeWithContentDescription("Tile color Rose").reveal().performClick()
+        compose.onNodeWithContentDescription("Background Color glow").reveal().performClick()
+        compose.onNodeWithContentDescription("Show music").reveal().performClick()
+        compose.onNodeWithContentDescription("Show clock").reveal().performClick()
+        advance(400)
+        assertEquals(com.aether.launcher.data.TileShape.CIRCLE, look.shape)
+        assertEquals(5, look.columns)
+        assertEquals(com.aether.launcher.data.TileColor.ROSE, look.color)
+        assertEquals(com.aether.launcher.data.ControlBackdrop.GLOW, look.backdrop)
+        assertFalse(look.media || look.clock)
+        snap("93b-control-center-options")
+        compose.onNodeWithContentDescription("Done editing").reveal().performClick()
+        advance(1200)
+        assertFalse(editing)
+        compose.onAllNodesWithContentDescription("Next").assertCountEquals(0)
+        compose.onNodeWithText("9:41").assertDoesNotExist()
+        snap("93c-control-center-custom")
+        assertEquals(look, com.aether.launcher.data.ControlLook.decode(look.encode()))
+        // Wide tiles with their names inside, like a phone's quick settings.
+        look = look.copy(shape = com.aether.launcher.data.TileShape.WIDE, color = com.aether.launcher.data.TileColor.WORLD, backdrop = com.aether.launcher.data.ControlBackdrop.WORLD, clock = true, media = true)
+        advance(1200)
+        snap("93d-control-center-wide")
+        // Back to the usual.
+        compose.onNodeWithContentDescription("Edit control center").performClick()
+        advance(600)
+        compose.onNodeWithContentDescription("Reset control center").reveal().performClick()
+        advance(400)
+        assertEquals(com.aether.launcher.data.ControlLook(), look)
     }
 
     @Test

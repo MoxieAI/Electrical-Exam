@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.createBitmap
 import com.aether.launcher.R
 import com.aether.launcher.data.BuddyArt
 import com.aether.launcher.data.BuddySpecies
@@ -419,7 +420,7 @@ private fun DrawScope.drawConfetti(w: Float, h: Float, u: Float, loop: Float) {
         val k = (loop + (i * 0.37f) % 1f) % 1f
         val p = Offset(w * ((i * 0.29f + 0.03f) % 1f) + sin(k * 9f + i) * 6f * u, h * k)
         rotate(k * 720f + i * 40f, pivot = p) {
-            drawRect(CONFETTI[i % CONFETTI.size], topLeft = p - Offset(3f * u, 1.5f * u), size = Size(6f * u, 3f * u))
+            drawRect(CONFETTI[i.mod(CONFETTI.size)], topLeft = p - Offset(3f * u, 1.5f * u), size = Size(6f * u, 3f * u))
         }
     }
 }
@@ -457,7 +458,7 @@ object StickerMaker {
     private fun folder(context: Context): File = File(context.cacheDir, "share/stickers").apply { mkdirs() }
 
     private fun render(width: Int, height: Int, draw: DrawScope.() -> Unit): IntArray {
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(width, height)
         // Its own scope: frames can be drawn away from the screen's thread.
         CanvasDrawScope().draw(Density(width / 160f), LayoutDirection.Ltr, Canvas(android.graphics.Canvas(bitmap)), Size(width.toFloat(), height.toFloat())) { draw() }
         val px = IntArray(width * height)
@@ -483,7 +484,7 @@ object StickerMaker {
     /** A sticker of [moment] with [actor]: a still PNG, see-through around the badge. */
     fun sticker(context: Context, moment: Moment, actor: Actor, material: ChromeMaterial, accent: Color): File {
         val face = CaptionFont.get(context)
-        val bitmap = Bitmap.createBitmap(STICKER, STICKER, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(STICKER, STICKER)
         CanvasDrawScope().draw(Density(STICKER / 160f), LayoutDirection.Ltr, Canvas(android.graphics.Canvas(bitmap)), Size(STICKER.toFloat(), STICKER.toFloat())) {
             drawMoment(moment, actor, material, accent, STILL, gif = false, face = face)
         }

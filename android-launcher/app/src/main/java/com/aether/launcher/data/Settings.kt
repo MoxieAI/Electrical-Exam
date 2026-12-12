@@ -713,6 +713,8 @@ data class LauncherSettings(
     val statusBar: Boolean = true,
     /** Aether's own control center: the Controls button in the notification center and the right of the status bar. */
     val controlCenter: Boolean = true,
+    /** Which tiles the control center shows and how it looks. */
+    val controlLook: ControlLook = ControlLook(),
     /**
      * Split the pull-down like a phone's shade: the right half opens the control center, the
      * left half the notifications. Off, pulling down anywhere opens the notifications.

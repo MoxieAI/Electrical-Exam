@@ -6,12 +6,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import com.aether.launcher.data.AppInfo
 import com.aether.launcher.data.AppUsage
+import com.aether.launcher.data.ControlBackdrop
+import com.aether.launcher.data.ControlLook
+import com.aether.launcher.data.TileColor
+import com.aether.launcher.data.TileShape
 import com.aether.launcher.system.DeviceStatus
 import com.aether.launcher.system.Net
 import com.aether.launcher.system.OsControls
 import com.aether.launcher.system.Ringer
 import com.aether.launcher.ui.components.GlyphType
 import com.aether.launcher.ui.os.OsTile
+import com.aether.launcher.ui.os.moveTile
+import com.aether.launcher.ui.os.shownTiles
 import com.aether.launcher.ui.os.storageLow
 import com.aether.launcher.ui.os.storageText
 import com.aether.launcher.ui.os.tileState
@@ -204,5 +210,44 @@ class OsTest {
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300))
         assertFalse("and comes down when it's turned off", service.effectsShowing)
         service.onDestroy()
+    }
+
+    @Test
+    fun theControlCenterLookIsSavedAndReadBack() {
+        val d = ControlLook()
+        assertEquals("every tile until you pick", OsTile.entries, shownTiles(d))
+        assertEquals(d, ControlLook.decode(d.encode()))
+        assertEquals(d, ControlLook.decode(null))
+        assertEquals(d, ControlLook.decode("nonsense;;=;x"))
+        val mine = ControlLook(
+            tiles = listOf("TORCH", "WIFI", "BEDTIME"),
+            columns = 5,
+            shape = TileShape.CIRCLE,
+            color = TileColor.ROSE,
+            backdrop = ControlBackdrop.GLOW,
+            clock = false,
+            labels = false,
+            sliders = false,
+            media = false,
+            buttons = false,
+        )
+        val back = ControlLook.decode(mine.encode())
+        assertEquals(mine, back)
+        assertEquals(listOf(OsTile.TORCH, OsTile.WIFI, OsTile.BEDTIME), shownTiles(back))
+        // An empty pick stays empty; unknown tiles (from a newer version) and repeats are dropped; columns stay sensible.
+        assertEquals(emptyList<OsTile>(), shownTiles(ControlLook.decode(ControlLook(tiles = emptyList()).encode())))
+        assertEquals(listOf(OsTile.WIFI), shownTiles(ControlLook.decode("tiles=WIFI,TELEPORT,WIFI")))
+        assertEquals(ControlLook.MAX_COLUMNS, ControlLook.decode("columns=9").columns)
+        assertEquals(ControlLook.MIN_COLUMNS, ControlLook.decode("columns=1").columns)
+    }
+
+    @Test
+    fun tilesMoveWithinTheirRow() {
+        val tiles = listOf(OsTile.WIFI, OsTile.TORCH, OsTile.LOCK)
+        assertEquals(listOf(OsTile.TORCH, OsTile.WIFI, OsTile.LOCK), moveTile(tiles, OsTile.TORCH, -1))
+        assertEquals(listOf(OsTile.WIFI, OsTile.LOCK, OsTile.TORCH), moveTile(tiles, OsTile.TORCH, 1))
+        assertEquals("never past the ends", tiles, moveTile(tiles, OsTile.WIFI, -1))
+        assertEquals(tiles, moveTile(tiles, OsTile.LOCK, 5))
+        assertEquals(tiles, moveTile(tiles, OsTile.CAMERA, 1))
     }
 }

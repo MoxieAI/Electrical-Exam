@@ -3,7 +3,26 @@
 These ideas build on your *Chrome Launcher* idea book; I left out what it already covers.
 Each one is rated by how hard it is to build on top of this code.
 
-## Status: what's built (version 0.13)
+## Status: what's built (version 0.14)
+
+New in 0.14, the phone keyboard's layout and everything around it:
+- **Done:**
+  - Fixed the notification center crash (a negative list index) everywhere the pattern
+    appeared, and the panel scrolls without closing.
+  - Keys at the phone keyboard's sizes and layout: tool row, no number row (digits on the
+    top row), ?123 , ☺ space . ⏎, two symbol pages, a number pad, @ and / for email and
+    web fields.
+  - Emoji with groups, recents, search and remembered skin tones; emoticons.
+  - GIFs and stickers drawn on the phone from the buddies, sent into apps that take
+    pictures, copied otherwise.
+  - A one-hour clipboard in memory, a paste chip for fresh copies, voice typing handed to
+    the phone's voice keyboard, and All tools.
+  - A control center you can edit: pick, remove and drag tiles, shape, columns, color,
+    background, and which sections show.
+- **Next, if wanted:**
+  - Emoji suggestions in the strip as you type words ("pizza" → 🍕).
+  - Your own photos as stickers, cut out on the phone.
+  - Control center pages, and a tile for any app or shortcut.
 
 New in 0.13, a keyboard that's big enough, in the right place, and alive:
 - **Done:**

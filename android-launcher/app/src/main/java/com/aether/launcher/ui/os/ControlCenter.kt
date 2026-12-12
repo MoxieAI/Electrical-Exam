@@ -74,6 +74,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aether.launcher.data.ControlBackdrop
+import com.aether.launcher.data.ControlLook
+import com.aether.launcher.data.TileShape
 import com.aether.launcher.system.BatteryState
 import com.aether.launcher.system.DeviceStatus
 import com.aether.launcher.system.Net
@@ -235,8 +238,14 @@ fun ControlCenter(
     onButton: (OsButton) -> Unit,
     onClose: () -> Unit,
     clock: String = rememberClockText(),
+    /** Which tiles show and how it looks; changed in its edit mode. */
+    look: ControlLook = ControlLook(),
+    onLook: (ControlLook) -> Unit = {},
+    /** Changing the tiles and the look, in place. */
+    editing: Boolean = false,
+    onEditing: (Boolean) -> Unit = {},
 ) {
-    BackHandler(enabled = open, onBack = onClose)
+    BackHandler(enabled = open) { if (editing) onEditing(false) else onClose() }
     AnimatedVisibility(
         visible = open,
         enter = fadeIn(tween(200)) + slideInVertically(spring(dampingRatio = 0.78f, stiffness = 420f)) { -it / 3 },
@@ -246,11 +255,22 @@ fun ControlCenter(
         val pull = remember { Animatable(0f) }
         val density = LocalDensity.current
         val time = LocalAnimTime.current
+        // Tiles and sliders light up in the color you picked, or the world's accent.
+        val tint = look.color.argb?.let { Color(it) } ?: accent
         Box(
             Modifier
                 .fillMaxSize()
                 .drawBehind {
-                    if (sky != null) {
+                    if (look.backdrop == ControlBackdrop.CLEAR) {
+                        // Home stays in view behind the controls.
+                        drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.62f), Color.Black.copy(alpha = 0.4f), Color.Black.copy(alpha = 0.3f))))
+                    } else if (look.backdrop == ControlBackdrop.GLOW) {
+                        drawRect(
+                            Brush.verticalGradient(
+                                listOf(lerp(tint, Color.Black, 0.55f).copy(alpha = 0.96f), lerp(tint, Color.Black, 0.78f).copy(alpha = 0.92f), Color.Black.copy(alpha = 0.88f)),
+                            ),
+                        )
+                    } else if (sky != null && look.backdrop == ControlBackdrop.WORLD) {
                         // The world's own sky, dimmed so the controls stay easy to read.
                         drawRect(
                             Brush.verticalGradient(
@@ -272,14 +292,16 @@ fun ControlCenter(
                     // The world's accent glowing in from the top right, where the pull came from.
                     val k = 0.22f + 0.05f * sin(time.value * 0.8f)
                     drawCircle(
-                        radialBrush(listOf(accent.copy(alpha = k), Color.Transparent), center = Offset(size.width * 0.85f, 0f), radius = size.width * 0.9f),
+                        radialBrush(listOf(tint.copy(alpha = k), Color.Transparent), center = Offset(size.width * 0.85f, 0f), radius = size.width * 0.9f),
                         radius = size.width * 0.9f, center = Offset(size.width * 0.85f, 0f),
                     )
                 }
-                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClose)
+                // A tap on empty space puts it away; while you're changing it, it stays.
+                .clickable(remember { MutableInteractionSource() }, indication = null) { if (!editing) onClose() }
                 .draggable(
                     rememberDraggableState { dy -> scope.launch { pull.snapTo((pull.value + dy).coerceAtMost(0f)) } },
                     Orientation.Vertical,
+                    enabled = !editing,
                     onDragStopped = { v ->
                         if (pull.value < -with(density) { 70.dp.toPx() } || v < -1800f) onClose() else pull.animateTo(0f, spring())
                     },
@@ -294,53 +316,27 @@ fun ControlCenter(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 18.dp),
             ) {
-                Header(clock, battery, accent) { onButton(OsButton.SETTINGS) }
+                Header(clock, battery, tint, look.clock, editing, onEdit = { onEditing(!editing) }) { onButton(OsButton.SETTINGS) }
                 Spacer(Modifier.height(14.dp))
-                TileGrid(status, systemActions, accent, onTile)
-                Spacer(Modifier.height(16.dp))
-                OsSlider(
-                    value = status.brightness,
-                    glyph = GlyphType.SUN,
-                    label = if (status.autoBrightness) "Brightness · auto" else "Brightness",
-                    accent = accent,
-                    locked = !status.canWriteSettings,
-                    lockedHint = "Tap to let Aether set brightness",
-                    onChange = onBrightness,
-                    onLocked = onBrightnessLocked,
-                    trailing = if (status.canWriteSettings) ({ AutoChip(status.autoBrightness, accent, onAutoBrightness) }) else null,
-                )
-                Spacer(Modifier.height(10.dp))
-                var stream by remember { mutableStateOf(OsControls.Stream.MEDIA) }
-                val level = when (stream) {
-                    OsControls.Stream.MEDIA -> status.mediaVolume
-                    OsControls.Stream.RING -> status.ringVolume
-                    OsControls.Stream.ALARM -> status.alarmVolume
-                }
-                OsSlider(
-                    value = level,
-                    glyph = when {
-                        stream == OsControls.Stream.ALARM -> GlyphType.ALARM
-                        level < 0.01f -> GlyphType.MUTE
-                        else -> GlyphType.VOLUME
-                    },
-                    label = "${stream.label} volume",
-                    accent = accent,
-                    locked = false,
-                    lockedHint = "",
-                    onChange = { onVolume(stream, it) },
-                    onLocked = {},
-                    trailing = {
-                        StreamChip(stream, accent) {
-                            stream = OsControls.Stream.entries[(stream.ordinal + 1).mod(OsControls.Stream.entries.size)]
+                if (editing) {
+                    ControlEditor(look, tint, status, systemActions, onLook)
+                } else {
+                    TileGrid(shownTiles(look), look, status, systemActions, tint, onTile)
+                    if (look.sliders) {
+                        Spacer(Modifier.height(16.dp))
+                        Sliders(status, tint, onBrightness, onBrightnessLocked, onAutoBrightness, onVolume)
+                    }
+                    if (look.media) {
+                        Spacer(Modifier.height(14.dp))
+                        MediaCard(nowPlaying, tint, onMedia, onOpenSong)
+                    }
+                    if (look.buttons) {
+                        Spacer(Modifier.height(14.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OsButton.entries.filter { it != OsButton.SETTINGS }.forEach { b ->
+                                BottomButton(b, tint, Modifier.weight(1f)) { onButton(b) }
+                            }
                         }
-                    },
-                )
-                Spacer(Modifier.height(14.dp))
-                MediaCard(nowPlaying, accent, onMedia, onOpenSong)
-                Spacer(Modifier.height(14.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OsButton.entries.filter { it != OsButton.SETTINGS }.forEach { b ->
-                        BottomButton(b, accent, Modifier.weight(1f)) { onButton(b) }
                     }
                 }
                 Spacer(Modifier.height(40.dp))
@@ -351,15 +347,24 @@ fun ControlCenter(
 }
 
 @Composable
-private fun Header(clock: String, battery: BatteryState, accent: Color, onSettings: () -> Unit) {
+private fun Header(clock: String, battery: BatteryState, accent: Color, showClock: Boolean, editing: Boolean, onEdit: () -> Unit, onSettings: () -> Unit) {
     val date = remember { LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMMM d")) }
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            BasicText(clock, style = TextStyle(color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Bold, lineHeight = 44.sp).themed, maxLines = 1)
+            if (editing) {
+                BasicText("Edit controls", style = TextStyle(color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold).themed, maxLines = 1)
+                BasicText("Hold a tile and drag it to move it", style = TextStyle(color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp).themed, maxLines = 1)
+                return@Column
+            }
+            if (showClock) {
+                BasicText(clock, style = TextStyle(color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Bold, lineHeight = 44.sp).themed, maxLines = 1)
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BasicText(date, style = TextStyle(color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp).themed, maxLines = 1)
-                if (battery.percent >= 0) {
+                if (showClock) {
+                    BasicText(date, style = TextStyle(color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp).themed, maxLines = 1)
                     Spacer(Modifier.width(8.dp))
+                }
+                if (battery.percent >= 0) {
                     Box(
                         Modifier.background(if (battery.charging) Color(0xFF6BFF8A).copy(alpha = 0.22f) else Color.White.copy(alpha = 0.12f), CircleShape)
                             .padding(horizontal = 8.dp, vertical = 2.dp),
@@ -372,30 +377,67 @@ private fun Header(clock: String, battery: BatteryState, accent: Color, onSettin
                 }
             }
         }
-        Box(
-            Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.1f)).border(1.dp, accent.copy(alpha = 0.5f), CircleShape)
-                .clickable(onClick = onSettings).semantics { contentDescription = "Aether settings" },
-            contentAlignment = Alignment.Center,
-        ) { Glyph(GlyphType.GEAR, Color.White, Modifier.size(20.dp)) }
+        if (editing) {
+            Box(
+                Modifier.height(42.dp).clip(CircleShape).background(accent).clickable(onClick = onEdit)
+                    .semantics { contentDescription = "Done editing" }.padding(horizontal = 18.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText("Done", style = TextStyle(color = if (accentIsLight(accent)) Color(0xFF141414) else Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold).themed)
+            }
+        } else {
+            RoundIcon(GlyphType.EDIT, "Edit control center", accent, onEdit)
+        }
+        Spacer(Modifier.width(8.dp))
+        RoundIcon(GlyphType.GEAR, "Aether settings", accent, onSettings)
     }
 }
 
 @Composable
-private fun TileGrid(status: DeviceStatus, systemActions: Boolean, accent: Color, onTile: (OsTile, Offset) -> Unit) {
-    val rows = OsTile.entries.chunked(4)
+private fun RoundIcon(glyph: GlyphType, description: String, accent: Color, onClick: () -> Unit) {
+    Box(
+        Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.1f)).border(1.dp, accent.copy(alpha = 0.5f), CircleShape)
+            .clickable(onClick = onClick).semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) { Glyph(glyph, Color.White, Modifier.size(20.dp)) }
+}
+
+/** The tiles [look] shows, in its order: every tile until you pick. */
+fun shownTiles(look: ControlLook): List<OsTile> =
+    look.tiles?.mapNotNull { n -> OsTile.entries.firstOrNull { it.name == n } } ?: OsTile.entries
+
+/** How many tiles to a row: wide tiles go two to a row. */
+internal fun tileColumns(look: ControlLook): Int = if (look.shape == TileShape.WIDE) 2 else look.columns
+
+@Composable
+private fun TileGrid(tiles: List<OsTile>, look: ControlLook, status: DeviceStatus, systemActions: Boolean, accent: Color, onTile: (OsTile, Offset) -> Unit) {
+    val columns = tileColumns(look)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        rows.forEachIndexed { r, row ->
+        tiles.chunked(columns).forEachIndexed { r, row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEachIndexed { c, tile ->
-                    Tile(tile, tileState(tile, status, systemActions), accent, r * 4 + c, Modifier.weight(1f), onTile)
+                    Tile(tile, tileState(tile, status, systemActions), look, accent, r * columns + c, Modifier.weight(1f), onTile)
                 }
+                // A short last row keeps its tiles the same size.
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
 }
 
+/** The outline a tile has in [shape]. */
+internal fun tileShape(shape: TileShape) = when (shape) {
+    TileShape.ROUNDED -> RoundedCornerShape(22.dp)
+    TileShape.CIRCLE -> CircleShape
+    TileShape.SQUARE -> RoundedCornerShape(8.dp)
+    TileShape.WIDE -> RoundedCornerShape(30.dp)
+}
+
+/** Wider than tall for rounded tiles, so they all still leave room for the sliders; round and square ones are square. */
+internal fun tileAspect(shape: TileShape) = if (shape == TileShape.ROUNDED) 1.22f else 1f
+
 @Composable
-private fun Tile(tile: OsTile, state: TileState, accent: Color, index: Int, modifier: Modifier, onTile: (OsTile, Offset) -> Unit) {
+private fun Tile(tile: OsTile, state: TileState, look: ControlLook, accent: Color, index: Int, modifier: Modifier, onTile: (OsTile, Offset) -> Unit) {
     val appear = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         delay(index * 22L)
@@ -406,6 +448,25 @@ private fun Tile(tile: OsTile, state: TileState, accent: Color, index: Int, modi
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val press by animateFloatAsState(if (pressed) 0.88f else 1f, spring(dampingRatio = 0.4f, stiffness = 700f), label = "press")
+    val shape = tileShape(look.shape)
+    val wide = look.shape == TileShape.WIDE
+    // Dark ink on pale colors once lit, so the glyph never vanishes.
+    val ink = if (accentIsLight(accent)) lerp(Color.White, Color(0xFF141414), lit) else Color.White
+    val face = Modifier
+        .onGloballyPositioned { bounds = it.boundsInRoot() }
+        .clip(shape)
+        .drawBehind {
+            drawRect(lerp(Color.White.copy(alpha = 0.1f), accent.copy(alpha = 0.85f), lit))
+            if (lit > 0.01f) {
+                drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f * lit), Color.Transparent), endY = size.height * 0.6f))
+            }
+        }
+        .border(1.dp, lerp(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.55f), lit), shape)
+        .clickable(interaction, indication = null, role = Role.Button) { onTile(tile, bounds.center) }
+        .semantics {
+            contentDescription = tile.label
+            stateDescription = state.detail
+        }
     Column(
         modifier.graphicsLayer {
             val a = appear.value
@@ -416,49 +477,88 @@ private fun Tile(tile: OsTile, state: TileState, accent: Color, index: Int, modi
         },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                // A little wider than tall, so all the tiles still leave room for the sliders.
-                .aspectRatio(1.22f)
-                .onGloballyPositioned { bounds = it.boundsInRoot() }
-                .clip(RoundedCornerShape(22.dp))
-                .drawBehind {
-                    val off = Color.White.copy(alpha = 0.1f)
-                    drawRect(lerp(off, accent.copy(alpha = 0.85f), lit))
-                    if (lit > 0.01f) {
-                        drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f * lit), Color.Transparent), endY = size.height * 0.6f))
+        if (wide) {
+            // The name inside, like a phone's quick settings.
+            Row(face.fillMaxWidth().height(62.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Glyph(state.glyph, ink, Modifier.size(24.dp))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    BasicText(tile.label, style = TextStyle(color = ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold).themed, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (look.labels) {
+                        BasicText(state.detail, style = TextStyle(color = ink.copy(alpha = 0.7f), fontSize = 11.sp).themed, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    drawRoundRect(
-                        lerp(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.55f), lit),
-                        cornerRadius = CornerRadius(22.dp.toPx()), style = Stroke(1.dp.toPx()),
-                    )
                 }
-                .clickable(interaction, indication = null, role = Role.Button) { onTile(tile, bounds.center) }
-                .semantics {
-                    contentDescription = tile.label
-                    stateDescription = state.detail
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            // Dark ink on pale accents once lit, so the glyph never vanishes.
-            val ink = if (accentIsLight(accent)) lerp(Color.White, Color(0xFF141414), lit) else Color.White
+            }
+            return@Column
+        }
+        Box(face.fillMaxWidth().aspectRatio(tileAspect(look.shape)), contentAlignment = Alignment.Center) {
             Glyph(state.glyph, ink, Modifier.size(26.dp))
         }
-        Spacer(Modifier.height(5.dp))
-        BasicText(
-            tile.label, style = TextStyle(color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center).themed,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
-        BasicText(
-            state.detail, style = TextStyle(color = Color.White.copy(alpha = 0.6f), fontSize = 9.5.sp, textAlign = TextAlign.Center).themed,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
+        if (look.labels) {
+            Spacer(Modifier.height(5.dp))
+            BasicText(
+                tile.label, style = TextStyle(color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center).themed,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            BasicText(
+                state.detail, style = TextStyle(color = Color.White.copy(alpha = 0.6f), fontSize = 9.5.sp, textAlign = TextAlign.Center).themed,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
+
+@Composable
+private fun Sliders(
+    status: DeviceStatus,
+    accent: Color,
+    onBrightness: (Float) -> Unit,
+    onBrightnessLocked: () -> Unit,
+    onAutoBrightness: () -> Unit,
+    onVolume: (OsControls.Stream, Float) -> Unit,
+) {
+    OsSlider(
+        value = status.brightness,
+        glyph = GlyphType.SUN,
+        label = if (status.autoBrightness) "Brightness · auto" else "Brightness",
+        accent = accent,
+        locked = !status.canWriteSettings,
+        lockedHint = "Tap to let Aether set brightness",
+        onChange = onBrightness,
+        onLocked = onBrightnessLocked,
+        trailing = if (status.canWriteSettings) ({ AutoChip(status.autoBrightness, accent, onAutoBrightness) }) else null,
+    )
+    Spacer(Modifier.height(10.dp))
+    var stream by remember { mutableStateOf(OsControls.Stream.MEDIA) }
+    val level = when (stream) {
+        OsControls.Stream.MEDIA -> status.mediaVolume
+        OsControls.Stream.RING -> status.ringVolume
+        OsControls.Stream.ALARM -> status.alarmVolume
+    }
+    OsSlider(
+        value = level,
+        glyph = when {
+            stream == OsControls.Stream.ALARM -> GlyphType.ALARM
+            level < 0.01f -> GlyphType.MUTE
+            else -> GlyphType.VOLUME
+        },
+        label = "${stream.label} volume",
+        accent = accent,
+        locked = false,
+        lockedHint = "",
+        onChange = { onVolume(stream, it) },
+        onLocked = {},
+        trailing = {
+            StreamChip(stream, accent) {
+                stream = OsControls.Stream.entries[(stream.ordinal + 1).mod(OsControls.Stream.entries.size)]
+            }
+        },
+    )
+}
+
 /** True when white glyphs would vanish on the accent (pale yellows, mints). */
-private fun accentIsLight(c: Color) = 0.2126f * c.red + 0.7152f * c.green + 0.0722f * c.blue > 0.72f
+internal fun accentIsLight(c: Color) = 0.2126f * c.red + 0.7152f * c.green + 0.0722f * c.blue > 0.72f
 
 @Composable
 private fun OsSlider(

@@ -177,6 +177,7 @@ fun SettingsSheet(
     onOpenOs: () -> Unit = {},
     onKeyboard: () -> Unit = {},
     onPower: () -> Unit = {},
+    onCustomizeControls: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val progress = remember { Animatable(0f) }
@@ -525,6 +526,15 @@ fun SettingsSheet(
             Toggle("Control center", "Controls in the notification center and the right of the status bar", settings.controlCenter, accent) { onChange(settings.copy(controlCenter = it)) }
             if (settings.controlCenter) {
                 Toggle("Split the pull-down", "Right half pulls the control center, left half notifications", settings.splitPullDown, accent) { onChange(settings.copy(splitPullDown = it)) }
+                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BasicText(
+                        "Pick its tiles and their order, shape, color and background, and what else it shows.",
+                        style = HintStyle.themed,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    SmallButton("Customize", accent, onCustomizeControls)
+                }
             }
             Toggle("App switcher", "Hold the status bar to see recent apps", settings.appSwitcher, accent) { onChange(settings.copy(appSwitcher = it)) }
             Toggle("Boot animation", "Plays when Aether starts fresh", settings.bootIntro, accent) { onChange(settings.copy(bootIntro = it)) }

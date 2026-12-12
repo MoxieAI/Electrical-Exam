@@ -20,7 +20,7 @@ enum class GlyphType {
     OPEN, STAR, STAR_OUTLINE, DOCK, UNDOCK, INFO, TRASH, SEARCH, GEAR, CLOSE, CHEVRON_UP, BOLT, SPARKLE, PAGES, SWIPE, SWIPE_OFF, BELL, LAYOUT, DROP,
     BACK, PLUS, WIFI, BLUETOOTH, TORCH, MOON, PLANE, VOLUME, MUTE, VIBRATE, SUN, LOCK, POWER, SCREENSHOT, RECENTS, HOME, LOCATION,
     ROTATE, PLAY, PAUSE, NEXT, PREV, SIGNAL, DATA, FONT, SHIELD, GRID, TIMER, BATTERY, NFC, HOTSPOT, CAST, ALARM, CAMERA, STORAGE,
-    NIGHT_LIGHT, GRAYSCALE, BLOCK_ADS, BEDTIME,
+    NIGHT_LIGHT, GRAYSCALE, BLOCK_ADS, BEDTIME, EDIT,
 }
 
 /** Small line icons drawn in code, so the app needs no icon library. */
@@ -85,14 +85,20 @@ fun DrawScope.drawGlyph(type: GlyphType, color: Color) {
             line(0.63f, 0.63f, 0.84f, 0.84f)
         }
         GlyphType.GEAR -> {
+            // A cog: eight square teeth around a ring, and the hole in the middle.
             val c = p(0.5f, 0.5f)
+            val step = (PI / 4).toFloat()
+            val cog = Path()
             for (i in 0 until 8) {
-                val a = i * PI / 4
-                val dir = Offset(cos(a).toFloat(), sin(a).toFloat())
-                drawLine(color, c + dir * (0.26f * s), c + dir * (0.43f * s), strokeWidth = sw * 1.4f, cap = StrokeCap.Round)
+                val a = i * step
+                listOf(a - 0.24f to 0.33f, a - 0.15f to 0.45f, a + 0.15f to 0.45f, a + 0.24f to 0.33f, a + step / 2f to 0.33f).forEachIndexed { k, (angle, reach) ->
+                    val q = c + Offset(cos(angle), sin(angle)) * (reach * s)
+                    if (i == 0 && k == 0) cog.moveTo(q.x, q.y) else cog.lineTo(q.x, q.y)
+                }
             }
-            drawCircle(color, radius = 0.27f * s, center = c, style = stroke)
-            drawCircle(color, radius = 0.1f * s, center = c, style = Stroke(sw))
+            cog.close()
+            drawPath(cog, color, style = stroke)
+            drawCircle(color, radius = 0.12f * s, center = c, style = stroke)
         }
         GlyphType.CLOSE -> {
             line(0.25f, 0.25f, 0.75f, 0.75f)
@@ -398,6 +404,11 @@ fun DrawScope.drawGlyph(type: GlyphType, color: Color) {
             )
             line(0.36f, 0.36f, 0.64f, 0.64f)
             line(0.64f, 0.36f, 0.36f, 0.64f)
+        }
+        GlyphType.EDIT -> {
+            // A pencil, point down to the left.
+            drawPath(poly(0.64f, 0.18f, 0.82f, 0.36f, 0.38f, 0.8f, 0.18f, 0.82f, 0.2f, 0.62f, close = true), color, style = stroke)
+            line(0.54f, 0.28f, 0.72f, 0.46f)
         }
         GlyphType.BEDTIME -> {
             // A moon with a little z: the phone winding down for the night.
