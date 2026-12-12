@@ -389,7 +389,7 @@ internal fun drawActivityProp(a: Activity, x: Ctx, at: Float) = with(x) {
             val pins = listOf(1.55f to -0.8f, 2.35f to -0.75f, 1.75f to 0.05f, 2.3f to -0.05f)
             for ((i, p) in pins.withIndex()) {
                 val (px, py) = p
-                val nx = pins[(i + 1) % pins.size]
+                val nx = pins[(i + 1).mod(pins.size)]
                 line(px, py, nx.first, nx.second, Red, 0.9f)
             }
             for ((px, py) in pins) {

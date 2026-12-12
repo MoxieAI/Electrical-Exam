@@ -1583,7 +1583,7 @@ private class KeyStage {
 
     fun pressed(t: Float) {
         lastPress = t
-        recent[recentN % recent.size] = t
+        recent[recentN.mod(recent.size)] = t
         recentN++
     }
 

@@ -300,7 +300,9 @@ fun NotificationPanel(
 /**
  * The panel's pull: the finger's travel, how far the panel follows it, and what a release does.
  * Drags on the panel itself come in through [follow] and [release]; drags that start on the cards
- * come in as nested scroll, and only the part the list can't use moves the panel.
+ * come in as nested scroll, and only the part the list can't use moves the panel. A swipe that
+ * scrolled the list never also closes the panel or opens the controls: reading down to the end
+ * and running out of cards keeps it open. A fresh swipe at the end does it, like a phone's shade.
  */
 private class PanelShade(
     private val scope: CoroutineScope,
@@ -312,6 +314,9 @@ private class PanelShade(
     private val onControls: () -> Unit,
 ) : NestedScrollConnection {
     private var travel = 0f
+
+    /** This swipe has scrolled the list. */
+    private var scrolled = false
 
     fun follow(dy: Float) {
         if (!dy.isFinite()) return
@@ -346,7 +351,9 @@ private class PanelShade(
     }
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-        if (source != NestedScrollSource.UserInput || available.y == 0f) return Offset.Zero
+        if (source != NestedScrollSource.UserInput) return Offset.Zero
+        if (consumed.y != 0f && travel == 0f) scrolled = true
+        if (available.y == 0f || scrolled) return Offset.Zero
         follow(available.y)
         return Offset(0f, available.y)
     }
@@ -354,6 +361,11 @@ private class PanelShade(
     override suspend fun onPreFling(available: Velocity): Velocity {
         if (travel == 0f) return Velocity.Zero
         return if (release(available.y)) available else Velocity.Zero
+    }
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        scrolled = false
+        return Velocity.Zero
     }
 }
 
@@ -685,18 +697,18 @@ private fun DrawScope.drawSeasonSkin(skin: CardSkin, seed: Int) {
                 drawLine(Color.Black.copy(alpha = 0.25f), Offset(x, y), Offset(x + (rnd.nextFloat() - 0.5f) * 20f * d, y + 10f * d), strokeWidth = 1f * d)
             }
             drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF3F6B22).copy(alpha = 0.6f)), startY = h - 14f * d, endY = h), topLeft = Offset(0f, h - 14f * d), size = Size(w, 14f * d))
-            pumpkin(Offset(w - 22f * d, 20f * d), 11f * d, 0.85f, 0.9f, seed % 3)
+            pumpkin(Offset(w - 22f * d, 20f * d), 11f * d, 0.85f, 0.9f, seed.mod(3))
         }
         CardSkin.POWDER -> {
             drawRoundRect(Color(0xFFFFFBF2), cornerRadius = CornerRadius(20f * d))
             val rnd = Random(seed)
             repeat(4) { i ->
-                val c = HoliColors[(seed + i) % HoliColors.size]
+                val c = HoliColors[(seed + i).mod(HoliColors.size)]
                 val o = Offset(if (i % 2 == 0) rnd.nextFloat() * w * 0.25f else w - rnd.nextFloat() * w * 0.25f, rnd.nextFloat() * h)
                 fxGlow(o, (30f + rnd.nextFloat() * 30f) * d, c, 0.5f)
                 repeat(6) { drawCircle(c, radius = (1f + rnd.nextFloat() * 1.5f) * d, center = o + Offset((rnd.nextFloat() - 0.5f) * 60f * d, (rnd.nextFloat() - 0.5f) * 40f * d), alpha = 0.7f) }
             }
-            drawRoundRect(HoliColors[seed % HoliColors.size].copy(alpha = 0.5f), cornerRadius = CornerRadius(20f * d), style = Stroke(1.5f * d))
+            drawRoundRect(HoliColors[seed.mod(HoliColors.size)].copy(alpha = 0.5f), cornerRadius = CornerRadius(20f * d), style = Stroke(1.5f * d))
         }
         CardSkin.LOVE_LETTER -> {
             // An envelope with its flap folded and a wax heart seal.

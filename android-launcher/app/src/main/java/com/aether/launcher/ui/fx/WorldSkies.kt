@@ -288,7 +288,7 @@ internal fun DrawScope.drawSparkleDream(t: Float, p: Palette, shift: Offset) {
         val ph = rnd.nextFloat() * 6.28f
         val k = (0.5f + 0.5f * sin(t * (1.5f + rnd.nextFloat() * 2f) + ph)).let { it * it }
         val sr = (4f + rnd.nextFloat() * 7f) * d * (0.4f + 0.6f * k)
-        drawPath(twinklePath(Offset(sx, sy), sr, into = tw), cols[it % cols.size], alpha = (0.2f + 0.8f * k) * a)
+        drawPath(twinklePath(Offset(sx, sy), sr, into = tw), cols[it.mod(cols.size)], alpha = (0.2f + 0.8f * k) * a)
     }
 }
 

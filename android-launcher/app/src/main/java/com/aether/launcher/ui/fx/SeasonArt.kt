@@ -169,7 +169,7 @@ internal fun DrawScope.rangoli(c: Offset, r: Float, spin: Float, open: Float, co
     for (ring in rings - 1 downTo 0) {
         val rr = r * (0.3f + ring * 0.24f) * open
         val petals = 8 + ring * 4
-        val col = colors[ring % colors.size]
+        val col = colors[ring.mod(colors.size)]
         rotate(spin * (if (ring % 2 == 0) 1f else -1f) + ring * 11f, pivot = c) {
             for (i in 0 until petals) {
                 val a = i * TAU / petals
@@ -487,7 +487,7 @@ internal fun DrawScope.xmasTree(base: Offset, h: Float, t: Float, alpha: Float) 
         val y = base.y - h * (0.08f + f * 0.82f)
         val half = w * 0.48f * (1f - f * 0.9f)
         val x = base.x + sin(f * 19f) * half
-        val c = XmasLights[i % XmasLights.size]
+        val c = XmasLights[i.mod(XmasLights.size)]
         val on = 0.4f + 0.6f * (0.5f + 0.5f * sin(t * 3f + i * 2.1f))
         glow(Offset(x, y), h * 0.04f, c, 0.6f * on * alpha)
         drawCircle(c, radius = h * 0.011f, center = Offset(x, y), alpha = on * alpha)

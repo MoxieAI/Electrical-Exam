@@ -331,7 +331,7 @@ fun ControlCenter(
                     onLocked = {},
                     trailing = {
                         StreamChip(stream, accent) {
-                            stream = OsControls.Stream.entries[(stream.ordinal + 1) % OsControls.Stream.entries.size]
+                            stream = OsControls.Stream.entries[(stream.ordinal + 1).mod(OsControls.Stream.entries.size)]
                         }
                     },
                 )

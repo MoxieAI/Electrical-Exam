@@ -90,7 +90,7 @@ private fun DrawScope.dinerSky(t: Float, a: Float, shift: Offset) {
         val yy = h * (0.36f + rnd.nextFloat() * 0.38f) + sin(t * (0.6f + rnd.nextFloat() * 0.5f) + i) * 10f * d
         val r = (13f + rnd.nextFloat() * 10f) * d
         val c = Offset(x, yy) + shift
-        rotate(sin(t * 0.5f + i * 1.7f) * 16f, pivot = c) { treat(i, c, r, TreatColors[i % TreatColors.size], 0.9f * a) }
+        rotate(sin(t * 0.5f + i * 1.7f) * 16f, pivot = c) { treat(i, c, r, TreatColors[i.mod(TreatColors.size)], 0.9f * a) }
     }
 }
 

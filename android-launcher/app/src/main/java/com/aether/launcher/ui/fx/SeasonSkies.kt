@@ -142,7 +142,7 @@ internal fun DrawScope.drawHoliSky(t: Float, p: Palette, shift: Offset) {
     for (i in 0 until 9) {
         val period = 7f + i % 4
         val k = wrap(t / period + i * 0.37f)
-        val col = HoliColors[i % HoliColors.size]
+        val col = HoliColors[i.mod(HoliColors.size)]
         val cx = w * wrap(0.1f + i * 0.29f + k * 0.08f)
         val cy = h * (0.12f + (i * 0.17f) % 0.75f) - k * 30f * d
         val grow = 1f - (1f - k).let { it * it * it }

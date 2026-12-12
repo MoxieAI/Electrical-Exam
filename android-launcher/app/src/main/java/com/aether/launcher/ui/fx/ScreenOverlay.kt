@@ -160,7 +160,7 @@ private fun DrawScope.lasers(t: Float, p: Palette) {
         val angle = (if (fromLeft) -60f else -120f) + sweep * 28f
         val rad = angle * PI.toFloat() / 180f
         val end = origin + Offset(cos(rad), sin(rad)) * (size.height * 1.4f)
-        val c = colors[i % colors.size]
+        val c = colors[i.mod(colors.size)]
         drawLine(c, origin, end, strokeWidth = 7f * d, alpha = 0.08f)
         drawLine(c, origin, end, strokeWidth = 2.5f * d, alpha = 0.3f)
         drawLine(Color.White, origin, end, strokeWidth = 0.8f * d, alpha = 0.5f)
@@ -235,7 +235,7 @@ private fun DrawScope.auroraCurtains(t: Float, p: Palette) {
         val x = i * w + sin(t * 0.3f + i * 0.4f) * w * 0.6f
         val top = size.height * (0.04f + 0.06f * sin(t * 0.25f + i * 0.33f))
         val len = size.height * (0.28f + 0.12f * sin(t * 0.4f + i * 0.21f))
-        val c = colors[(i / 4) % colors.size]
+        val c = colors[(i / 4).mod(colors.size)]
         val a = 0.18f + 0.12f * sin(t * 0.7f + i)
         drawRect(
             Brush.verticalGradient(listOf(Color.Transparent, c.copy(alpha = a), c.copy(alpha = a * 0.4f), Color.Transparent), startY = top, endY = top + len),

@@ -223,7 +223,7 @@ fun AppDrawer(
                     state = search,
                     onGo = { results.firstOrNull()?.let { onLaunch(it, null) } },
                     onSettings = onOpenSettings,
-                    onLayout = { onLayoutChange(DrawerLayout.entries[(layout.ordinal + 1) % DrawerLayout.entries.size]) },
+                    onLayout = { onLayoutChange(DrawerLayout.entries[(layout.ordinal + 1).mod(DrawerLayout.entries.size)]) },
                     accent = palette.value.accent,
                 )
             }

@@ -52,7 +52,7 @@ private fun DrawScope.sprinkles(seeds: List<FloatArray>, t: Float) {
         val len = 5f * d
         val dir = Offset(cos(ang), sin(ang)) * len
         val c = Offset(x, y)
-        drawLine(TreatColors[i % TreatColors.size], c - dir, c + dir, strokeWidth = 2.6f * d, cap = StrokeCap.Round, alpha = 0.85f)
+        drawLine(TreatColors[i.mod(TreatColors.size)], c - dir, c + dir, strokeWidth = 2.6f * d, cap = StrokeCap.Round, alpha = 0.85f)
     }
 }
 
@@ -97,7 +97,7 @@ private fun DrawScope.butterflies(seeds: List<FloatArray>, t: Float) {
     for ((i, s) in seeds.take(10).withIndex()) {
         val x = size.width * (s[0] + 0.1f * sin(t * (0.25f + s[2] * 0.3f) + i * 2f))
         val y = size.height * wrap(s[1] - t * (0.006f + s[3] * 0.01f)) + sin(t * 2f + i) * 14f * d
-        butterfly(Offset(x, y), (6f + s[4] * 4f) * d, sin(t * (10f + s[2] * 6f) + i), colors[i % colors.size], 0.85f)
+        butterfly(Offset(x, y), (6f + s[4] * 4f) * d, sin(t * (10f + s[2] * 6f) + i), colors[i.mod(colors.size)], 0.85f)
     }
 }
 
@@ -213,7 +213,7 @@ private fun DrawScope.fallingLeaves(seeds: List<FloatArray>, t: Float) {
         val y = wrap(s[1] + t * (0.02f + s[2] * 0.025f)) * size.height
         val x = s[0] * size.width + sin(t * (0.8f + s[3]) + i) * 30f * d
         val c = Offset(x, y)
-        rotate(sin(t * (1.5f + s[4]) + i) * 70f + i * 30f, pivot = c) { leaf(c, (5f + s[4] * 4f) * d, colors[i % colors.size], 0.85f) }
+        rotate(sin(t * (1.5f + s[4]) + i) * 70f + i * 30f, pivot = c) { leaf(c, (5f + s[4] * 4f) * d, colors[i.mod(colors.size)], 0.85f) }
     }
 }
 

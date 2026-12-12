@@ -36,7 +36,6 @@ import com.aether.launcher.ui.theme.LocalShine
 import com.aether.launcher.ui.theme.MaterialFill
 import com.aether.launcher.ui.theme.radialBrush
 import com.aether.launcher.ui.theme.roundSafe
-import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -209,13 +208,13 @@ internal fun sparklePath(c: Offset, r: Float) = Path().apply {
  * an icon drips at all come from [seed], so every icon drips differently but consistently.
  */
 fun DrawScope.drawDrips(seed: Int, t: Float, material: ChromeMaterial) {
-    val count = when (abs(seed) % 5) {
+    val count = when (seed.mod(5)) {
         0 -> 0
         1 -> 2
         else -> 1
     }
     for (i in 0 until count) {
-        val s = abs(seed * (i + 7) * 2654435761L.toInt())
+        val s = (seed * (i + 7) * 2654435761L.toInt()) ushr 1
         val x0 = size.width * (0.3f + 0.4f * ((s % 1000) / 1000f))
         val period = 5f + 3f * ((s / 1000 % 1000) / 1000f)
         val offset = (s % 977) / 977f * period

@@ -1274,7 +1274,7 @@ private fun VipEditor(vips: List<Vip>, accent: Color, onChange: (List<Vip>) -> U
         vips.forEachIndexed { i, vip ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Pressable(onClick = {
-                    val next = VipColors[(VipColors.indexOf(vip.color).coerceAtLeast(-1) + 1) % VipColors.size]
+                    val next = VipColors[(VipColors.indexOf(vip.color).coerceAtLeast(-1) + 1).mod(VipColors.size)]
                     onChange(vips.toMutableList().also { it[i] = vip.copy(color = next) })
                 }, burstColor = Color(vip.color)) {
                     Box(Modifier.size(22.dp).clip(CircleShape).background(Color(vip.color)).border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape))
@@ -1282,7 +1282,7 @@ private fun VipEditor(vips: List<Vip>, accent: Color, onChange: (List<Vip>) -> U
                 Spacer(Modifier.width(10.dp))
                 BasicText(vip.name, style = BodyStyle.themed, modifier = Modifier.weight(1f))
                 Chip(vip.fx.label, true, Color(vip.color)) {
-                    val next = TouchFx.entries[(vip.fx.ordinal + 1) % TouchFx.entries.size]
+                    val next = TouchFx.entries[(vip.fx.ordinal + 1).mod(TouchFx.entries.size)]
                     onChange(vips.toMutableList().also { it[i] = vip.copy(fx = next) })
                 }
                 Spacer(Modifier.width(6.dp))
@@ -1315,7 +1315,7 @@ private fun VipEditor(vips: List<Vip>, accent: Color, onChange: (List<Vip>) -> U
             SmallButton("Add", accent) {
                 val trimmed = name.trim().replace("|", "")
                 if (trimmed.isNotEmpty() && vips.none { it.name.equals(trimmed, ignoreCase = true) }) {
-                    val color = VipColors[vips.size % VipColors.size]
+                    val color = VipColors[vips.size.mod(VipColors.size)]
                     onChange(vips + Vip(trimmed, color, TouchFx.HEARTS))
                 }
                 name = ""

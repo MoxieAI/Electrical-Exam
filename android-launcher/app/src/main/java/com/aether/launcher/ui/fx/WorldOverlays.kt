@@ -37,7 +37,7 @@ internal fun DrawScope.runes(seeds: List<FloatArray>, t: Float, p: Palette) {
         val hgt = (12f + s[4] * 14f) * d
         val fade = sin(k * PI.toFloat()).coerceIn(0f, 1f)
         val glow = 0.6f + 0.4f * sin(t * (2f + s[3] * 2f) + i)
-        val c = cols[i % cols.size]
+        val c = cols[i.mod(cols.size)]
         rotate(sin(t * 0.5f + i) * 12f, pivot = Offset(x, y)) {
             drawRune(i * 5 + 3, Offset(x, y), hgt, c, 0.25f * fade * glow, 5f * d)
             drawRune(i * 5 + 3, Offset(x, y), hgt, Color.White, 0.75f * fade * glow, 1.4f * d)
@@ -136,9 +136,9 @@ internal fun DrawScope.formulas(seeds: List<FloatArray>, t: Float, p: Palette) {
         val x = (0.12f + s[0] * 0.76f) * size.width + sin(t * 0.3f + s[3] * 6f) * 10f * d
         val fade = sin(k * PI.toFloat()).coerceIn(0f, 1f)
         if (i % 3 == 0) {
-            drawLabel(MathGlyphs[i % MathGlyphs.size], x, y, (26f + s[4] * 20f) * d, p.glow1, 0.16f * fade, MathPaint)
+            drawLabel(MathGlyphs[i.mod(MathGlyphs.size)], x, y, (26f + s[4] * 20f) * d, p.glow1, 0.16f * fade, MathPaint)
         } else {
-            drawLabel(Formulas[i % Formulas.size], x, y, (12f + s[4] * 6f) * d, Color.White, 0.3f * fade, MathPaint)
+            drawLabel(Formulas[i.mod(Formulas.size)], x, y, (12f + s[4] * 6f) * d, Color.White, 0.3f * fade, MathPaint)
         }
     }
 }
@@ -154,7 +154,7 @@ internal fun DrawScope.sparkles(seeds: List<FloatArray>, t: Float) {
         val x = s[0] * size.width + sin(t * (0.6f + s[3]) + s[4] * 6f) * 12f * d
         val twinkle = (0.5f + 0.5f * sin(t * (2f + s[4] * 4f) + s[3] * 9f)).let { it * it }
         val fade = sin(k * PI.toFloat()).coerceIn(0f, 1f)
-        val c = cols[i % cols.size]
+        val c = cols[i.mod(cols.size)]
         when (i % 5) {
             0 -> drawPath(heartShape(Offset(x, y), (3f + s[4] * 3f) * d), Color(0xFFFF8AD8), alpha = 0.6f * fade)
             1 -> drawPath(star5Path(Offset(x, y), (3f + s[4] * 3f) * d, turn = t * (0.5f + s[2])), c, alpha = 0.7f * fade * (0.4f + 0.6f * twinkle))
@@ -175,7 +175,7 @@ internal fun DrawScope.bows(seeds: List<FloatArray>, t: Float) {
         val y = wrap(s[1] + t * (0.018f + s[2] * 0.02f)) * (size.height + 40f * d) - 20f * d
         val x = s[0] * size.width + sin(t * (0.7f + s[3]) + s[4] * 6f) * 22f * d
         rotate(sin(t * (1f + s[2]) + i) * 30f, pivot = Offset(x, y)) {
-            drawBow(Offset(x, y), (5f + s[4] * 6f) * d, cols[i % cols.size], 0.85f)
+            drawBow(Offset(x, y), (5f + s[4] * 6f) * d, cols[i.mod(cols.size)], 0.85f)
         }
     }
     val tw = Path()
@@ -281,7 +281,7 @@ internal fun DrawScope.sprayPaint(t: Float, p: Palette) {
         val r2 = Random(cycle * 31 + slot * 7)
         val c = Offset(size.width * (0.1f + r2.nextFloat() * 0.8f), size.height * (0.12f + r2.nextFloat() * 0.7f))
         val r = (18f + r2.nextFloat() * 22f) * d
-        val col = cols[(slot + cycle) % cols.size]
+        val col = cols[(slot + cycle).mod(cols.size)]
         val grow = (local / 0.15f).coerceAtMost(1f)
         val fade = if (local > life - 1.5f) (life - local) / 1.5f else 1f
         val a = 0.5f * fade

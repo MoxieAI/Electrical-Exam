@@ -800,7 +800,7 @@ class TouchFxState(private val density: Float) {
             TouchFx.SLASH -> Color(0xFFFF2E4D)
             TouchFx.SPELL -> SpellColors[random.nextInt(SpellColors.size)]
             TouchFx.WAND -> PastelColors[random.nextInt(PastelColors.size)]
-            TouchFx.SPRAY -> SprayColors[(clock * 0.5f).toInt() % SprayColors.size]
+            TouchFx.SPRAY -> SprayColors[((clock * 0.5f).toInt()).mod(SprayColors.size)]
             TouchFx.BAT_SWARM -> Color(0xFFB04DFF)
             TouchFx.PUMPKIN -> Color(0xFFFF7A1A)
             TouchFx.GULAL -> HoliColors[random.nextInt(HoliColors.size)]
@@ -918,7 +918,7 @@ class TouchFxState(private val density: Float) {
         }
     }
 
-    private fun sprayColor() = SprayColors[(clock * 0.6f).toInt() % SprayColors.size]
+    private fun sprayColor() = SprayColors[((clock * 0.6f).toInt()).mod(SprayColors.size)]
 
     /** How long a ribbon point lasts, in seconds. Paint and chalk linger; a blade is a flash. */
     private fun ribbonLife() = linger * when (trailFx) {
@@ -1037,7 +1037,7 @@ class TouchFxState(private val density: Float) {
                     drawLine(Color.White, p0 + o0, p1 + o1, strokeWidth = 1.8f * d, cap = StrokeCap.Round, alpha = 0.45f * k)
                 }
                 TrailFx.SPRAY -> {
-                    val c = SprayColors[((b.t * 0.6f).toInt()) % SprayColors.size]
+                    val c = SprayColors[((b.t * 0.6f).toInt()).mod(SprayColors.size)]
                     seg(c, 7f * d, 0.55f * k)
                     for (j in 0 until 5) {
                         val o = Offset((hash(b.t, j) - 0.5f) * 22f * d, (hash(b.t, j + 11) - 0.5f) * 22f * d)
@@ -1075,7 +1075,7 @@ class TouchFxState(private val density: Float) {
                     }
                 }
                 TrailFx.SPLASH -> {
-                    val c = HoliColors[(b.n / 10) % HoliColors.size]
+                    val c = HoliColors[(b.n / 10).mod(HoliColors.size)]
                     seg(c, 26f * d * (0.4f + 0.6f * k), 0.12f * k)
                     seg(c, 12f * d * (0.5f + 0.5f * k), 0.45f * k)
                     for (j in 0 until 2) {
@@ -1119,10 +1119,10 @@ class TouchFxState(private val density: Float) {
                     if (b.n % 9 == 0) drawPath(starPath(p1, 4f * d * (0.6f + 0.4f * k)), Color.White, alpha = k)
                 }
                 TrailFx.KENTE -> {
-                    val c = KenteColors[(b.n / 3) % KenteColors.size]
+                    val c = KenteColors[(b.n / 3).mod(KenteColors.size)]
                     seg(Color.Black, 12f * d * (0.6f + 0.4f * k), 0.5f * k)
                     seg(c, 9f * d * (0.6f + 0.4f * k), 0.95f * k)
-                    if ((b.n / 3) % 2 == 0) seg(KenteColors[(b.n / 3 + 1) % KenteColors.size], 2.5f * d, 0.9f * k)
+                    if ((b.n / 3) % 2 == 0) seg(KenteColors[(b.n / 3 + 1).mod(KenteColors.size)], 2.5f * d, 0.9f * k)
                 }
                 TrailFx.DRAGON -> if (b.n % 3 == 0 || i == ribbon.size - 1) {
                     val r = 8f * d * (0.35f + 0.65f * k)
@@ -1480,7 +1480,7 @@ class TouchFxState(private val density: Float) {
                 }
                 KIND_SYMBOL -> rotate(p.rot * 0.3f, pivot = at) {
                     MathPaint.textAlign = android.graphics.Paint.Align.CENTER
-                    drawLabel(MathGlyphs[(p.phase * 10f).toInt() % MathGlyphs.size], p.x, p.y + p.size * 0.5f, p.size * 1.5f, p.color, alpha, MathPaint)
+                    drawLabel(MathGlyphs[((p.phase * 10f).toInt()).mod(MathGlyphs.size)], p.x, p.y + p.size * 0.5f, p.size * 1.5f, p.color, alpha, MathPaint)
                 }
                 KIND_TWINKLE -> {
                     val tw = 0.6f + 0.4f * sin(p.age * 16f + p.phase)
@@ -1512,7 +1512,7 @@ class TouchFxState(private val density: Float) {
                     drawCircle(p.color, radius = p.size * 0.3f * (1f - k), center = at, alpha = alpha * 0.8f)
                 }
                 KIND_KISS -> rotate(p.rot * 0.2f, pivot = at) { kiss(at, p.size, p.color, alpha) }
-                KIND_CANDY -> rotate(p.rot * 0.2f, pivot = at) { candyHeart(at, p.size, p.color, CandyHeartWords[(p.phase * 10f).toInt() % CandyHeartWords.size], alpha, scratch) }
+                KIND_CANDY -> rotate(p.rot * 0.2f, pivot = at) { candyHeart(at, p.size, p.color, CandyHeartWords[((p.phase * 10f).toInt()).mod(CandyHeartWords.size)], alpha, scratch) }
                 KIND_ORNAMENT -> rotate(p.rot * 0.15f, pivot = at) { ornament(at, p.size, p.color, alpha) }
                 KIND_DREIDEL -> dreidel(at, p.size, p.age * 14f + p.phase, p.rot * 0.1f, (p.phase * 10f).toInt(), alpha)
                 KIND_GELT -> gelt(at, p.size, p.rot * 0.03f, alpha)
@@ -1618,7 +1618,7 @@ class TouchFxState(private val density: Float) {
         repeat(count) { i ->
             val x = screen.width * (0.15f + 0.7f * random.nextFloat())
             val y = screen.height * (0.12f + 0.3f * random.nextFloat())
-            stamps += Stamp(STAMP_FIREWORK, x, y, 0f, FeverColors[i % FeverColors.size], 1.8f, delay = i * 0.35f)
+            stamps += Stamp(STAMP_FIREWORK, x, y, 0f, FeverColors[i.mod(FeverColors.size)], 1.8f, delay = i * 0.35f)
         }
         running = true
     }
@@ -2390,7 +2390,7 @@ class TouchFxState(private val density: Float) {
                 val seed = st.rot.toInt()
                 for (j in 0 until 6) {
                     val a = j * TAU / 6f + seed * 0.37f
-                    val c = HoliColors[(seed + j) % HoliColors.size]
+                    val c = HoliColors[(seed + j).mod(HoliColors.size)]
                     val o = Offset(cos(a), sin(a) * 0.8f) * st.size * 0.7f * grow
                     glow(at + o + Offset(0f, -k * 14f * d), st.size * (0.5f + 0.9f * grow), c, 0.55f * fade)
                 }
@@ -2531,7 +2531,7 @@ class TouchFxState(private val density: Float) {
                 seg(Color(0xFFFF9EC8), 8f * d * k, 0.25f * k)
                 seg(Color.White, 2.5f * d, 0.9f * k)
                 if (b.n % 4 == 0) {
-                    val c = TreatColors[(b.n / 4) % TreatColors.size]
+                    val c = TreatColors[(b.n / 4).mod(TreatColors.size)]
                     val tilt = Offset(cos(b.n * 1.3f), sin(b.n * 1.3f)) * (3.5f * d)
                     drawLine(c, p1 - tilt + nrm * (6f * d), p1 + tilt + nrm * (6f * d), strokeWidth = 2.4f * d, cap = StrokeCap.Round, alpha = k)
                 }
@@ -2572,7 +2572,7 @@ class TouchFxState(private val density: Float) {
                 seg(Color(0xFFE8A85A), 10f * d * k, 0.3f * k)
                 for (j in 0 until 3) {
                     val o = Offset((hash(b.t, j) - 0.5f) * 12f * d, (hash(b.t, j + 4) - 0.5f) * 12f * d)
-                    drawCircle(SandColors[j % SandColors.size], radius = 1.1f * d, center = p1 + o, alpha = 0.8f * k)
+                    drawCircle(SandColors[j.mod(SandColors.size)], radius = 1.1f * d, center = p1 + o, alpha = 0.8f * k)
                 }
             }
             TrailFx.ROUTE -> {

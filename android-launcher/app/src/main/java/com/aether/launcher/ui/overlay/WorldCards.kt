@@ -229,7 +229,7 @@ private fun DrawScope.drawEmblem(preset: Preset, t: Float, accent: Color, glow1:
             }
             for (i in 0 until 14) {
                 val a = i * 0.9f + t * 0.3f
-                drawCircle(HoliColors[i % HoliColors.size], (1.2f + i % 3) * px, c + Offset(cos(a), sin(a)) * r * (1.1f + 0.2f * sin(t + i)))
+                drawCircle(HoliColors[i.mod(HoliColors.size)], (1.2f + i % 3) * px, c + Offset(cos(a), sin(a)) * r * (1.1f + 0.2f * sin(t + i)))
             }
         }
         Preset.VALENTINES -> {

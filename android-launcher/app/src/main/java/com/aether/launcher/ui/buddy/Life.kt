@@ -255,7 +255,7 @@ class BuddyLife internal constructor(
         return a
     }
 
-    private fun crewPersonality(index: Int) = Personality.entries[(personality.ordinal + index * 3) % Personality.entries.size]
+    private fun crewPersonality(index: Int) = Personality.entries[(personality.ordinal + index * 3).mod(Personality.entries.size)]
 
     /** An activity ran its course: it fills its need, costs its effort and earns a little XP. */
     internal fun finished(a: Activity) {

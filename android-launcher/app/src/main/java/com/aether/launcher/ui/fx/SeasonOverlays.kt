@@ -41,7 +41,7 @@ internal fun DrawScope.colorPowder(seeds: List<FloatArray>, t: Float) {
     for ((i, s) in seeds.take(14).withIndex()) {
         val period = 5f + s[2] * 5f
         val k = wrap(t / period + s[3])
-        val col = HoliColors[i % HoliColors.size]
+        val col = HoliColors[i.mod(HoliColors.size)]
         val c = Offset(size.width * s[0], size.height * (0.1f + s[1] * 0.85f) - k * 40f * d)
         val grow = 1f - (1f - k) * (1f - k)
         val fade = sin(k * PI.toFloat()).coerceIn(0f, 1f)
@@ -63,7 +63,7 @@ internal fun DrawScope.candyHearts(seeds: List<FloatArray>, t: Float) {
         val x = size.width * s[0] + sin(t * (0.6f + s[3]) + i) * 18f * d
         val r = (14f + s[4] * 8f) * d
         rotate(sin(t * (0.8f + s[2]) + i) * 25f, pivot = Offset(x, y)) {
-            candyHeart(Offset(x, y), r, CandyHeartColors[i % CandyHeartColors.size], CandyHeartWords[i % CandyHeartWords.size], 0.8f, path)
+            candyHeart(Offset(x, y), r, CandyHeartColors[i.mod(CandyHeartColors.size)], CandyHeartWords[i.mod(CandyHeartWords.size)], 0.8f, path)
         }
     }
 }
@@ -91,7 +91,7 @@ internal fun DrawScope.stringLights(t: Float) {
         val u = f * swags - seg
         val x = w * f
         val y = top + 4f * sagDepth * u * (1f - u)
-        val c = XmasLights[i % XmasLights.size]
+        val c = XmasLights[i.mod(XmasLights.size)]
         val on = if ((i + chase) % 4 == 0) 1f else 0.45f + 0.25f * sin(t * 4f + i * 1.9f)
         val bulb = Offset(x, y + 6f * d)
         drawRect(Color(0xFF2A4A30), topLeft = Offset(x - 2f * d, y), size = Size(4f * d, 4f * d))
@@ -119,7 +119,7 @@ internal fun DrawScope.fireworksOverlay(seeds: List<FloatArray>, t: Float) {
             drawCircle(Color(0xFFFFE8A8), radius = 1.6f * d, center = Offset(c.x, y), alpha = 0.9f)
             for (j in 1..4) drawCircle(Color(0xFFFFB020), radius = 1f * d, center = Offset(c.x + sin(t * 30f + j) * d, y + j * 6f * d), alpha = 0.5f * (1f - j / 5f))
         } else {
-            firework(c, (40f + s[4] * 40f) * d, (k - 0.2f) / 0.8f, colors[(i + cycle) % colors.size], 0.85f, rays = 14 + (i % 3) * 4)
+            firework(c, (40f + s[4] * 40f) * d, (k - 0.2f) / 0.8f, colors[(i + cycle).mod(colors.size)], 0.85f, rays = 14 + (i % 3) * 4)
         }
     }
 }

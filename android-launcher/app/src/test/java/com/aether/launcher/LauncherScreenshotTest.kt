@@ -1569,6 +1569,47 @@ class LauncherScreenshotTest {
         }
     }
 
+    /**
+     * 0.10.0 crashed opening the notification center on the Holi world: real notification keys
+     * (like "0|com.example.chat|12|null|10234") often hash below zero, and the card's colors were
+     * picked with a remainder that went negative. Thirty of them here, scrolled to the end.
+     */
+    @Test
+    fun notificationCenterOpensAndScrollsWithRealKeys() {
+        val now = System.currentTimeMillis()
+        val cards = (0 until 30).map { i ->
+            com.aether.launcher.system.NotificationCard(
+                "0|com.example.chat$i|${1000 + i * 37}|null|${10_000 + i}", "com.example.chat$i", "Friend $i", "message number $i",
+                now - i * 60_000L, true, true, null,
+            )
+        }
+        assertTrue("some keys hash below zero", cards.any { it.key.hashCode() < 0 })
+        com.aether.launcher.system.NotificationCenter.show(cards)
+        try {
+            show(Preset.HOLI.applyTo(LauncherSettings()))
+            pullDown()
+            compose.onNodeWithContentDescription("Notification center").assertExists()
+            compose.onNodeWithText("Friend 0").assertExists()
+            // Scroll the list to its end with long, quick swipes up: running out of cards mid-swipe keeps it open.
+            fun swipeUp() = compose.onRoot().performTouchInput { swipe(Offset(width * 0.5f, height * 0.85f), Offset(width * 0.5f, height * 0.15f), durationMillis = 180) }
+            var swipes = 0
+            while (compose.onAllNodesWithText("Friend 29").fetchSemanticsNodes().isEmpty() && swipes < 8) {
+                swipeUp()
+                advance(700)
+                swipes++
+                compose.onNodeWithContentDescription("Notification center").assertExists()
+            }
+            compose.onNodeWithText("Friend 29").assertExists()
+            snap("73c-notification-center-holi-scrolled")
+            // At the end, a fresh swipe up puts it away.
+            swipeUp()
+            advance(900)
+            assertTrue(compose.onAllNodesWithContentDescription("Notification center").fetchSemanticsNodes().isEmpty())
+        } finally {
+            com.aether.launcher.system.NotificationCenter.clear()
+        }
+    }
+
     @Test
     fun settingsShowWorlds() {
         show()

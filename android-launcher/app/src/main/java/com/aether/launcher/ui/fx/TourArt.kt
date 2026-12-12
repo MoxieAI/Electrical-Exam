@@ -60,7 +60,7 @@ internal fun DrawScope.donut(c: Offset, r: Float, icing: Color, alpha: Float) {
         val rr = r * (0.55f + (i % 3) * 0.1f)
         val p = Offset(c.x + cos(ang) * rr, c.y + sin(ang) * rr)
         val dir = Offset(cos(ang * 3f), sin(ang * 3f)) * (r * 0.09f)
-        drawLine(TreatColors[(i + 1) % TreatColors.size], p - dir, p + dir, strokeWidth = r * 0.07f, cap = StrokeCap.Round, alpha = a)
+        drawLine(TreatColors[(i + 1).mod(TreatColors.size)], p - dir, p + dir, strokeWidth = r * 0.07f, cap = StrokeCap.Round, alpha = a)
     }
     drawCircle(Color.White, radius = r * 0.12f, center = c + Offset(-r * 0.5f, -r * 0.5f), alpha = 0.5f * a)
 }
@@ -204,7 +204,7 @@ internal fun DrawScope.balloon(c: Offset, r: Float, colors: List<Color>, alpha: 
     }
     drawPath(env, colors[0], alpha = a)
     clipPath(env) {
-        for (i in -2..2 step 2) drawRect(colors[1 % colors.size], topLeft = Offset(c.x + i * r * 0.35f - r * 0.17f, c.y - r * 1.3f), size = Size(r * 0.34f, r * 2.6f), alpha = a)
+        for (i in -2..2 step 2) drawRect(colors[1.mod(colors.size)], topLeft = Offset(c.x + i * r * 0.35f - r * 0.17f, c.y - r * 1.3f), size = Size(r * 0.34f, r * 2.6f), alpha = a)
     }
     drawCircle(Color.White, radius = r * 0.25f, center = Offset(c.x - r * 0.4f, c.y - r * 0.5f), alpha = 0.25f * a)
     for (side in listOf(-1f, 1f)) drawLine(Color(0xFF6B4A2A), Offset(c.x + side * r * 0.3f, c.y + r * 1.02f), Offset(c.x + side * r * 0.22f, c.y + r * 1.45f), strokeWidth = r * 0.05f, alpha = a)
