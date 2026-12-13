@@ -52,6 +52,16 @@ liquid-chrome board.
 |---|
 | ![](docs/settings-buddy.jpg) |
 
+**New in 0.15: GIFs from the internet, and notification cards you can style and set in motion**
+
+| GIFs from Tenor or GIPHY, with your own key | How to get a key, over your buddy's GIFs | Cards: rose, glowing, large text, round icons | Swiped away: it shatters | Clear all: they burn up |
+|---|---|---|---|---|
+| ![](docs/keyboard-internet-gifs.jpg) | ![](docs/keyboard-gif-key.jpg) | ![](docs/notification-card-look.jpg) | ![](docs/notification-shatter.jpg) | ![](docs/notification-burn.jpg) |
+
+| Six ways for a card to go: shatter, burn up, poof, confetti, sparkle away, fold away |
+|---|
+| ![](docs/notification-ways-to-go.jpg) |
+
 **New in 0.14.1: the keyboard checked against the phone's own, side by side**
 
 | Letters, the tools over the keys | Emoji, standing taller | GIFs | Emoticons |
@@ -222,6 +232,58 @@ Honk (the Molten clock) without their color layers; phones on Android 13+ show t
 full color.
 
 ## What's in it
+
+### New in 0.15: GIFs from the internet, typing like the phone keyboard, and notification cards that move
+
+**GIFs from the internet, like the phone keyboard's.** Chrome Keys can search Tenor (the
+service the phone keyboard uses) or GIPHY, with a free key of your own:
+
+1. Get a key. For Tenor: in the Google Cloud console, make a project, turn on the
+   **Tenor API**, and create an **API key** (it starts with `AIza`). For GIPHY: make an app
+   at developers.giphy.com and copy its API key.
+2. Copy the key, open the GIF tab on the keyboard and tap **Paste key**.
+
+Then the GIF tab shows what's trending, everyday searches along the top (Haha, Love, Hi,
+Yes, No, Thanks and more), and anything you search for, two across at their own shapes
+like the phone keyboard's, with more as you scroll. Tap one to send it. Your buddy's own
+GIFs are still a tab away. The key is checked by its shape (Tenor or GIPHY), kept on this
+phone only and left out of backups; the **Key** tab at the end of the tabs shows whose it
+is and takes it away. No key ships with Aether, and nothing is fetched until you add one.
+
+**Typing, closer to the phone keyboard:**
+
+- **Keys sized to your screen.** The phone keyboard scales its keys with the screen; Chrome
+  Keys now does too, sized from the screen's shorter side (a 411dp-wide phone is the
+  baseline), so on a phone with a smaller display size setting the keys are as big as the
+  phone keyboard's, not 15% smaller.
+- **Slide left from delete to delete whole words.** The words that will go are underlined
+  and shown in the strip as you slide; slide back to keep them; let go to delete.
+- **Emoji suggestions.** Type a word with an emoji (pizza, love, cat) and the emoji waits
+  at the end of the strip; tap it to add it after your word. Turn it off under Emoji
+  suggestions in the keyboard's settings. Never in incognito fields.
+- **Pinned clips.** Pin a copy in the clipboard and it stays (up to 30) until you unpin
+  it, kept on this phone only and left out of backups. Copies from passwords can't be
+  pinned.
+
+**Notification cards you can style and set in motion.** Under Settings > Notifications,
+below Card style, a live card shows each change as you make it:
+
+- **Card color:** the style's own, each app's own color, or ocean, mint, rose, sunset,
+  violet or lemon, washed over any style.
+- **See-through** (solid, soft, sheer), **text size**, and the **app icon** (rounded,
+  circle or hidden).
+- **Coming in:** drop in, pop, slide in, flip, swing down, zoom or fade.
+- **While open:** still, float, breathe, sway, shimmer or a glow pulse.
+- **Swiped away:** shatter (the card breaks into glass and falls), burn up, poof,
+  confetti, sparkle away, fold away, a plain fling, or **match the style**: burnt scrolls,
+  shattered glass, confetti gift tags, folded love letters. A card's place stays open while
+  it goes, then the cards below close up. Clear all sends each card off the same way, one
+  after another.
+- **Glow** around each card in its color; **lean with the phone** as you tilt it; **older
+  ones fade** back so new ones stand out; **new ones shine** as they arrive. Cards also give
+  a little as you press them.
+
+With the phone's animations turned off, cards fade in, sit still and slide away.
 
 ### New in 0.14.1: checked against the phone keyboard, side by side
 

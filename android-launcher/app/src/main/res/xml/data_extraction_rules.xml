@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Everything backs up and moves to a new phone as usual, except the keyboard's pinned copies and your GIF key. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="keyboard_private.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="keyboard_private.xml" />
+    </device-transfer>
+</data-extraction-rules>

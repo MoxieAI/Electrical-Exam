@@ -168,6 +168,8 @@ data class KeyboardSettings(
     val lift: Int = 0,
     /** Copies wait in the clipboard panel for an hour (in memory only). */
     val clipboard: Boolean = true,
+    /** An emoji for the word you're typing, at the end of the suggestion strip ("pizza" offers 🍕). */
+    val emojiSuggest: Boolean = true,
 ) {
     fun encode(): String = listOf(
         "shape" to shape.name, "colors" to colors.name, "backdrop" to backdrop.name, "font" to (font?.name ?: ""),
@@ -181,7 +183,7 @@ data class KeyboardSettings(
         "soundPack" to soundPack.name, "letterSize" to letterSize.toString(), "hand" to hand.name,
         "photoDim" to photoDim.toString(), "photoStamp" to photoStamp.toString(),
         "motion" to (motion?.name ?: ""), "living" to living.toString(), "lift" to lift.toString(),
-        "clipboard" to clipboard.toString(), "layout" to LAYOUT.toString(),
+        "clipboard" to clipboard.toString(), "emojiSuggest" to emojiSuggest.toString(), "layout" to LAYOUT.toString(),
     ).joinToString(";") { (k, v) -> "$k=$v" }
 
     companion object {
@@ -240,6 +242,7 @@ data class KeyboardSettings(
                 living = bool("living", d.living),
                 lift = (m["lift"]?.toIntOrNull() ?: d.lift).coerceIn(0, MAX_LIFT),
                 clipboard = bool("clipboard", d.clipboard),
+                emojiSuggest = bool("emojiSuggest", d.emojiSuggest),
             )
         }
 

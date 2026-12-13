@@ -30,6 +30,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.aether.launcher.MainActivity
+import com.aether.launcher.data.KeyVault
 import com.aether.launcher.data.Prefs
 import com.aether.launcher.ui.AetherLook
 import com.aether.launcher.ui.keyboard.Caps
@@ -199,6 +200,12 @@ class ChromeKeysService : InputMethodService(), LifecycleOwner, SavedStateRegist
             prefs.setEmojiTones(m.tones)
             prefs.setRecentFaces(m.faces)
         }
+        // Pinned copies and your GIF key, kept on this phone only.
+        val vault = KeyVault(this)
+        state.pins = vault.pins()
+        state.onPins = { vault.setPins(it) }
+        state.gifKey = vault.gifKey()
+        state.onGifKey = { vault.setGifKey(it) }
         clipboard = getSystemService(ClipboardManager::class.java)?.also { it.addPrimaryClipChangedListener(copied) }
         // The emoji list is read ahead, so the emoji open at once.
         thread(name = "emoji", isDaemon = true) { EmojiBook.get(this) }

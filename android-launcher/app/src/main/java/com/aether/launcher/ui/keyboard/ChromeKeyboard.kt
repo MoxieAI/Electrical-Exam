@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -77,6 +78,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -149,6 +151,9 @@ import kotlinx.coroutines.withContext
  * glides, stretches on shift, flips on enter, gets hyped when you type fast and naps on the
  * space bar when you stop. Words like "love" or "congrats" set it off (checked as you type,
  * never stored). In password fields nothing shows which key you hit and the buddy sleeps.
+ *
+ * Like the phone keyboard, everything grows and shrinks with the screen (see [screenFit]): on a
+ * phone set to a smaller display size the keys get bigger, so they're the same share of the screen.
  */
 @Composable
 fun ChromeKeyboard(
@@ -156,6 +161,21 @@ fun ChromeKeyboard(
     typing: Typing,
     modifier: Modifier = Modifier,
     onKeys: (KeyboardSettings) -> Unit = {},
+) {
+    val base = LocalDensity.current
+    val metrics = LocalResources.current.displayMetrics
+    val fit = screenFit(metrics.widthPixels / metrics.density, metrics.heightPixels / metrics.density)
+    CompositionLocalProvider(LocalDensity provides Density(base.density * fit, base.fontScale)) {
+        FittedKeyboard(state, typing, modifier, onKeys)
+    }
+}
+
+@Composable
+private fun FittedKeyboard(
+    state: KeyboardState,
+    typing: Typing,
+    modifier: Modifier,
+    onKeys: (KeyboardSettings) -> Unit,
 ) {
     val look = LocalIconLook.current
     val density = LocalDensity.current
@@ -224,6 +244,8 @@ fun ChromeKeyboard(
     }
     val recent = remember { StringBuilder() }
     SideEffect {
+        // An emoji for the word you're typing; the emoji are read the first time it's asked.
+        typing.emojiFor = { w -> EmojiBook.forWord(EmojiBook.get(context), w) }
         typing.onWord = { w ->
             recent.append(w).append(' ')
             if (recent.length > 48) recent.delete(0, recent.length - 48)
@@ -241,9 +263,10 @@ fun ChromeKeyboard(
     val letterRows = (if (numberRow) listOf(NUMBER_ROW) else emptyList()) + List(3) { LETTER_ROW } + SPACE_ROW
     val base = if (rowDefs.size == letterRows.size) letterRows else List(rowDefs.size) { letterRows.sum() / rowDefs.size }
     // Your size: the phone keyboard's at Normal, and never more than the screen can spare sideways.
+    // The screen in the keyboard's own (fitted) dp.
     val metrics = LocalResources.current.displayMetrics
-    val screenWidth = metrics.widthPixels / metrics.density
-    val screenHeight = metrics.heightPixels / metrics.density
+    val screenWidth = metrics.widthPixels / d
+    val screenHeight = metrics.heightPixels / d
     val strip = if (screenWidth > screenHeight) STRIP_SIDEWAYS else STRIP
     val scale = keyScale(kb.height, screenWidth, screenHeight, base.sum() + PAD_TOP + PAD_BOTTOM, strip)
     val heights = base.map { it.dp * scale }
@@ -632,6 +655,12 @@ private class Press(val id: PointerId, var cell: Cell, val downAt: Offset) {
 
     /** Space bar: 0 tap so far, 1 moving the cursor, 2 the keyboard picker is up. */
     var space = 0
+
+    /** Delete: how many words are marked, sliding left; -1 when not sliding. */
+    var erase = -1
+
+    /** Delete: held long enough to keep deleting. */
+    var repeating = false
     var anchor = 0f
     var job: Job? = null
 
@@ -652,6 +681,9 @@ private class Press(val id: PointerId, var cell: Cell, val downAt: Offset) {
  * a tap: far enough that a hurried tap that drags a little still types its key.
  */
 private const val GLIDE_START = 0.9f
+
+/** How far to slide from delete, in key widths, for each more word to go. */
+private const val ERASE_STEP = 0.9f
 
 /** Turns touches on the keys into typing, effects and buddy hops. */
 @Stable
@@ -680,6 +712,7 @@ private class KeyHandler(val visuals: KeyVisuals, val stage: KeyStage, val fx: T
 
     fun reset() {
         presses.forEach { it.job?.cancel() }
+        if (presses.any { it.erase >= 0 } && ::typing.isInitialized) typing.cancelErase()
         presses.clear()
         visuals.clear()
     }
@@ -726,13 +759,14 @@ private class KeyHandler(val visuals: KeyVisuals, val stage: KeyStage, val fx: T
         val t = t()
         when (cell.def.kind) {
             Kind.BACK -> {
-                typing.backspace()
+                // A tap deletes when it lifts; held, it keeps deleting; slid left, whole words go.
                 if (buddyOn()) {
                     stage.hopTo(feetOn(cell), t)
                     stage.chomp(t)
                 }
                 press.job = scope?.launch {
                     delay(380)
+                    press.repeating = true
                     var gap = 70L
                     var n = 0
                     while (true) {
@@ -775,6 +809,7 @@ private class KeyHandler(val visuals: KeyVisuals, val stage: KeyStage, val fx: T
         val b = board ?: return
         press.at = p
         when (press.cell.def.kind) {
+            Kind.BACK -> if (!press.repeating) eraseWords(press, p, b)
             Kind.SPACE -> {
                 if (press.space == 0 && abs(p.x - press.downAt.x) > slop * 1.5f) {
                     press.space = 1
@@ -866,8 +901,31 @@ private class KeyHandler(val visuals: KeyVisuals, val stage: KeyStage, val fx: T
                     stage.spinT = t
                 }
             }
+            Kind.BACK -> when {
+                press.erase >= 0 -> typing.eraseMarked()
+                !press.repeating -> typing.backspace()
+            }
             else -> Unit
         }
+    }
+
+    /**
+     * Sliding left from delete, like the phone keyboard: past a little way the last word is
+     * marked, and each further key width marks one more; sliding back right unmarks them.
+     */
+    private fun eraseWords(press: Press, p: Offset, b: Board) {
+        val dist = press.downAt.x - p.x
+        val start = slop * 1.5f
+        if (press.erase < 0) {
+            if (dist <= start) return
+            press.job?.cancel()
+            press.erase = 0
+        }
+        val words = if (dist <= start) 0 else 1 + ((dist - start) / (b.keyWidth * ERASE_STEP)).toInt()
+        if (words == press.erase && state.erasing != null) return
+        press.erase = words
+        typing.markWords(words)
+        if (state.keys.vibrate) view?.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
     }
 
     /** The emoji key opens the emoji when it's let go, so the touch that pressed it is over. */

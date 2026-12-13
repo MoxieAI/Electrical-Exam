@@ -73,6 +73,7 @@ import com.aether.launcher.data.KeyLook
 import com.aether.launcher.data.KeyMotion
 import com.aether.launcher.data.KeyShape
 import com.aether.launcher.data.KeySound
+import com.aether.launcher.data.KeyVault
 import com.aether.launcher.data.KeyboardSettings
 import com.aether.launcher.data.LauncherSettings
 import com.aether.launcher.data.LookGroup
@@ -140,7 +141,16 @@ fun KeyboardStudioPage(open: Boolean, settings: LauncherSettings, accent: Color,
     val prefs = remember { Prefs(context) }
     var keys by remember { mutableStateOf(prefs.keyboard()) }
     var words by remember { mutableStateOf(prefs.keyboardWords()) }
-    val state = remember { KeyboardState().apply { this.keys = keys } }
+    val vault = remember { KeyVault(context) }
+    val state = remember {
+        KeyboardState().apply {
+            this.keys = keys
+            pins = vault.pins()
+            onPins = { vault.setPins(it) }
+            gifKey = vault.gifKey()
+            onGifKey = { vault.setGifKey(it) }
+        }
+    }
     val field = remember { PracticeField() }
     val typing = remember { Typing(state, field) }
     val scroll = rememberScrollState()
@@ -384,6 +394,7 @@ fun KeyboardStudioPage(open: Boolean, settings: LauncherSettings, accent: Color,
 
             Section("TYPING")
             Toggle("Suggestions", "Words to pick from above the keys as you type", keys.suggestions, accent) { change(keys.copy(suggestions = it)) }
+            Toggle("Emoji suggestions", "An emoji for the word you're typing, at the end of the strip: \"pizza\" offers 🍕", keys.emojiSuggest, accent) { change(keys.copy(emojiSuggest = it)) }
             Toggle(
                 "Fix my typos",
                 "Clear misspellings are fixed when you finish the word. Backspace right after puts yours back and remembers it",

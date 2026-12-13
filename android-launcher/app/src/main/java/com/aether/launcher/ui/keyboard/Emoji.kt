@@ -92,6 +92,42 @@ object EmojiBook {
         "clap" to "👏", "pray" to "🙏", "hundred" to "💯", "100" to "💯", "star" to "⭐🌟✨", "sparkle" to "✨",
     )
 
+    /** Each one-word name, and the first word of the others, to its emoji, for [forWord]; built once per book. */
+    @Volatile
+    private var named: Pair<List<EmojiGroup>, Map<String, String>>? = null
+
+    private fun names(groups: List<EmojiGroup>): Map<String, String> {
+        named?.let { (g, m) -> if (g === groups) return m }
+        val exact = HashMap<String, String>()
+        val first = HashMap<String, String>()
+        for (g in groups) for (e in g.list) {
+            val n = e.name.lowercase()
+            exact.putIfAbsent(n, e.text)
+            first.putIfAbsent(n.substringBefore(' '), e.text)
+        }
+        val m = first + exact
+        named = groups to m
+        return m
+    }
+
+    /**
+     * The emoji for a whole word you've typed, for the end of the suggestion strip: the one people
+     * use for it ("lol" → 😂), the one named for it ("pizza" → 🍕, "cats" → 🐈), or null.
+     */
+    fun forWord(groups: List<EmojiGroup>, word: String): String? {
+        val w = word.lowercase().trim('\'', '’')
+        if (w.length < 2 || w in PLAIN) return null
+        WORDS[w]?.let { return split(it).firstOrNull() }
+        val m = names(groups)
+        return m[w] ?: w.removeSuffix("s").takeIf { it.length >= 3 && it != w }?.let { m[it] }
+    }
+
+    /** Everyday words that have an emoji named after them but aren't worth one. */
+    private val PLAIN = setOf(
+        "the", "and", "for", "you", "end", "back", "soon", "top", "on", "up", "down", "left", "right", "new", "free",
+        "information", "id", "vs", "sos", "atm", "face", "two", "first", "last", "light", "medium", "dark", "high", "input",
+    )
+
     /** Emoji whose name has words starting with each word of [query], or that people use for it; best first. */
     fun search(groups: List<EmojiGroup>, query: String, limit: Int = 80): List<Emoji> {
         val words = query.lowercase().split(' ').filter { it.isNotBlank() }

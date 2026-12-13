@@ -269,4 +269,70 @@ class TypingTest {
         assertFalse(Typing.sentenceStart("Hi there "))
         assertFalse(Typing.sentenceStart("e.g"))
     }
+    @Test
+    fun wordSpansCountWholeWordsAndTheSpacesAfter() {
+        assertEquals("world ".length, Typing.wordSpan("hello world ", 1))
+        assertEquals("hello world".length, Typing.wordSpan("hello world", 2))
+        assertEquals("done.".length, Typing.wordSpan("it's done.", 1))
+        assertEquals("b  ".length, Typing.wordSpan("a  b  ", 1))
+        assertEquals("more than there are takes it all", 3, Typing.wordSpan("a b", 9))
+        assertEquals(0, Typing.wordSpan("", 3))
+        assertEquals(0, Typing.wordSpan("one", 0))
+    }
+
+    @Test
+    fun slidingLeftFromDeleteTakesWholeWords() {
+        val r = Rig()
+        r.type("see you soon ")
+        r.typing.markWords(1)
+        assertEquals("soon", r.state.erasing)
+        // The words to go are underlined in the field.
+        assertEquals("see you ".length, r.field.composeStart)
+        assertEquals("see you soon ".length, r.field.composeEnd)
+        r.typing.markWords(2)
+        assertEquals("you soon", r.state.erasing)
+        // Sliding back keeps them all.
+        r.typing.markWords(0)
+        assertEquals("", r.state.erasing)
+        assertEquals(-1, r.field.composeStart)
+        r.typing.markWords(2)
+        r.typing.eraseMarked()
+        assertEquals("see ", r.text)
+        assertEquals(null, r.state.erasing)
+        assertEquals(-1, r.field.composeStart)
+        // Halfway through a word: it stays as typed, then goes.
+        r.type("yo")
+        r.typing.markWords(1)
+        assertEquals("yo", r.state.erasing)
+        r.typing.eraseMarked()
+        assertEquals("see ", r.text)
+        // Cut short: nothing goes.
+        r.typing.markWords(1)
+        r.typing.cancelErase()
+        assertEquals("see ", r.text)
+        assertEquals(null, r.state.erasing)
+        assertEquals(-1, r.field.composeStart)
+    }
+
+    @Test
+    fun anEmojiIsOfferedForAWordAndGoesAfterIt() {
+        val r = Rig()
+        r.typing.emojiFor = { if (it == "pizza") "🍕" else null }
+        r.type("piz")
+        assertEquals(null, r.state.emojiHint)
+        r.type("za")
+        assertEquals("🍕", r.state.emojiHint)
+        r.typing.addEmoji("🍕")
+        assertEquals("pizza 🍕 ", r.text)
+        assertEquals(null, r.state.emojiHint)
+        // Off in the settings, and never in incognito.
+        val off = Rig(keys = KeyboardSettings(emojiSuggest = false))
+        off.typing.emojiFor = { "🍕" }
+        off.type("pizza")
+        assertEquals(null, off.state.emojiHint)
+        val hidden = Rig(FieldKind(caps = Caps.NONE, incognito = true))
+        hidden.typing.emojiFor = { "🍕" }
+        hidden.type("pizza")
+        assertEquals(null, hidden.state.emojiHint)
+    }
 }

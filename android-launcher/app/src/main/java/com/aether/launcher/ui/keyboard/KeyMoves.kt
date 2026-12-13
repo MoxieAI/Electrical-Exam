@@ -18,6 +18,24 @@ internal const val LETTER_ROW = 54f
 internal const val NUMBER_ROW = 46f
 internal const val SPACE_ROW = 54f
 
+/** The width of the phone screen the sizes here are for, dp: the usual phone at its usual display size. */
+internal const val PHONE_WIDTH = 411f
+
+/**
+ * How much bigger everything on the keyboard is drawn on a screen [screenW] by [screenH] dp,
+ * like the phone keyboard: in step with the screen's shorter side, so the keys take the same
+ * share of it. A phone set to a smaller display size (say 480dp across) gets keys 17% bigger;
+ * a small phone, a little smaller; never past [FIT_MIN] to [FIT_MAX].
+ */
+internal fun screenFit(screenW: Float, screenH: Float): Float {
+    val side = minOf(screenW, screenH)
+    if (side <= 0f) return 1f
+    return (side / PHONE_WIDTH).coerceIn(FIT_MIN, FIT_MAX)
+}
+
+internal const val FIT_MIN = 0.85f
+internal const val FIT_MAX = 1.3f
+
 /** The strip of suggestions and tools over the keys, dp; a little slimmer sideways. */
 internal const val STRIP = 44f
 internal const val STRIP_SIDEWAYS = 38f

@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -51,17 +52,42 @@ import com.aether.launcher.data.KeyboardSettings
 @Composable
 internal fun KeyStrip(state: KeyboardState, typing: Typing, skin: KeySkin, height: Dp, onKeys: (KeyboardSettings) -> Unit) {
     Box(Modifier.fillMaxWidth().height(height)) {
+        val erasing = state.erasing
         when {
+            erasing != null -> EraseStrip(erasing, skin)
             state.search != null -> SearchStrip(state, typing, skin)
             state.styling -> StylePicker(state, skin, onKeys)
-            state.suggestions.isNotEmpty() -> Suggestions(state.suggestions, skin) { typing.pick(it) }
+            state.suggestions.isNotEmpty() -> Suggestions(state.suggestions, state.emojiHint, skin, onPick = { typing.pick(it) }) { e ->
+                typing.addEmoji(e)
+                rememberEmoji(state, e)
+            }
             else -> Toolbar(state, typing, skin)
         }
     }
 }
 
+/** Sliding left from delete: what goes when you let go. */
 @Composable
-private fun Suggestions(list: List<Suggestion>, skin: KeySkin, onPick: (Suggestion) -> Unit) {
+private fun EraseStrip(words: String, skin: KeySkin) {
+    val ink = skin.stripText
+    Row(
+        Modifier.fillMaxSize().padding(horizontal = 14.dp).semantics { contentDescription = if (words.isEmpty()) "Slide left to delete words" else "Deleting $words" },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Canvas(Modifier.size(18.dp)) { drawBackspace(center, SolidColor(ink), density) }
+        Spacer(Modifier.width(10.dp))
+        BasicText(
+            if (words.isEmpty()) "Slide left to delete words" else "Delete “${words.replace('\n', ' ')}”",
+            maxLines = 1,
+            overflow = TextOverflow.StartEllipsis,
+            modifier = Modifier.weight(1f),
+            style = TextStyle(color = if (words.isEmpty()) ink.copy(alpha = 0.6f) else ink, fontSize = 15.sp, fontFamily = skin.family),
+        )
+    }
+}
+
+@Composable
+private fun Suggestions(list: List<Suggestion>, emoji: String?, skin: KeySkin, onPick: (Suggestion) -> Unit, onEmoji: (String) -> Unit) {
     // Always three places, so words don't jump around as you type.
     val slots = if (list.size >= 3) list.take(3) else listOf(null) + list + List(2 - list.size) { null }
     Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -93,6 +119,16 @@ private fun Suggestions(list: List<Suggestion>, skin: KeySkin, onPick: (Suggesti
                         ),
                     )
                 }
+            }
+        }
+        // An emoji for the word, at the end, like the phone keyboard's.
+        if (emoji != null) {
+            Box(Modifier.width(1.dp).fillMaxHeight(0.5f).background(skin.stripText.copy(alpha = 0.18f)))
+            Box(
+                Modifier.width(52.dp).fillMaxHeight().semantics { contentDescription = "Add $emoji" }.clickable { onEmoji(emoji) },
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText(emoji, style = TextStyle(fontSize = 22.sp))
             }
         }
     }
@@ -264,8 +300,9 @@ private fun StylePicker(state: KeyboardState, skin: KeySkin, onKeys: (KeyboardSe
 private fun SearchStrip(state: KeyboardState, typing: Typing, skin: KeySkin) {
     val ink = skin.stripText
     val query = state.search.orEmpty()
+    val web = if (state.panel == Panel.GIFS) GifService.of(state.gifKey) else null
     val what = when (state.panel) {
-        Panel.GIFS -> "GIFs"
+        Panel.GIFS -> web?.label ?: "GIFs"
         Panel.STICKERS -> "stickers"
         else -> "emoji"
     }
@@ -289,10 +326,10 @@ private fun SearchStrip(state: KeyboardState, typing: Typing, skin: KeySkin) {
             }
         }
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (state.panel == Panel.EMOJI) {
-                EmojiResults(state, typing, skin, query)
-            } else {
-                MomentResults(state, skin, query)
+            when {
+                state.panel == Panel.EMOJI -> EmojiResults(state, typing, skin, query)
+                web != null -> Hint(if (query.isBlank()) "Type anything: party, cat, happy dance…" else "Enter searches ${web.label} for “${query.trim()}”", skin)
+                else -> MomentResults(state, skin, query)
             }
         }
     }
@@ -322,6 +359,16 @@ private fun EmojiResults(state: KeyboardState, typing: Typing, skin: KeySkin, qu
             }
         }
     }
+}
+
+/** A line of help under a search. */
+@Composable
+private fun Hint(text: String, skin: KeySkin) {
+    BasicText(
+        text,
+        modifier = Modifier.padding(horizontal = 16.dp),
+        style = TextStyle(color = skin.stripText.copy(alpha = 0.6f), fontSize = 14.sp, fontFamily = skin.family),
+    )
 }
 
 @Composable
@@ -359,6 +406,11 @@ private fun MomentResults(state: KeyboardState, skin: KeySkin, query: String) {
 /** Types an emoji and puts it first in your recent ones. */
 internal fun pickEmoji(state: KeyboardState, typing: Typing, text: String) {
     typing.insert(text)
+    rememberEmoji(state, text)
+}
+
+/** Puts an emoji first in your recent ones. */
+internal fun rememberEmoji(state: KeyboardState, text: String) {
     val m = state.emoji
     val next = m.copy(recents = (listOf(text) + m.recents.filter { it != text }).take(RECENT_EMOJI))
     state.emoji = next

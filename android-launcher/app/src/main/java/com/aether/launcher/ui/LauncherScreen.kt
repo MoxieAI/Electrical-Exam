@@ -1337,6 +1337,7 @@ fun LauncherScreen(vm: LauncherModel) {
                 },
                 onGrantAccess = { NotificationCounts.openAccessSettings(context) },
                 onClose = { notifOpen = false },
+                style = settings.cardLook,
             )
 
             ControlCenter(

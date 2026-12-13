@@ -70,6 +70,7 @@ class Prefs(context: Context) {
             pageFx = enumOr(sp.getString(KEY_PAGE_FX, null), d.pageFx),
             notificationCenter = sp.getBoolean(KEY_NOTIFICATION_CENTER, d.notificationCenter),
             cardSkin = enumOr(sp.getString(KEY_CARD_SKIN, null), d.cardSkin),
+            cardLook = CardLook.decode(sp.getString(KEY_CARD_LOOK, null)),
             clockFace = sp.getString(KEY_CLOCK_FACE, null) ?: d.clockFace,
             textFace = sp.getString(KEY_TEXT_FACE, null) ?: d.textFace,
             statusBar = sp.getBoolean(KEY_STATUS_BAR, d.statusBar),
@@ -140,6 +141,7 @@ class Prefs(context: Context) {
         putString(KEY_PAGE_FX, s.pageFx.name)
         putBoolean(KEY_NOTIFICATION_CENTER, s.notificationCenter)
         putString(KEY_CARD_SKIN, s.cardSkin.name)
+        putString(KEY_CARD_LOOK, s.cardLook.encode())
         putString(KEY_CLOCK_FACE, s.clockFace)
         putString(KEY_TEXT_FACE, s.textFace)
         putBoolean(KEY_STATUS_BAR, s.statusBar)
@@ -364,6 +366,7 @@ class Prefs(context: Context) {
         private const val KEY_PAGE_FX = "page_fx"
         private const val KEY_NOTIFICATION_CENTER = "notification_center"
         private const val KEY_CARD_SKIN = "card_skin"
+        private const val KEY_CARD_LOOK = "card_look"
         private const val KEY_CLOCK_FACE = "clock_face"
         private const val KEY_TEXT_FACE = "text_face"
         private const val KEY_STATUS_BAR = "status_bar"

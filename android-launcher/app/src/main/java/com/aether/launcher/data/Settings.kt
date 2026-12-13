@@ -703,6 +703,8 @@ data class LauncherSettings(
     /** Pulling down on the home screen opens Aether's own notification center instead of the system shade. */
     val notificationCenter: Boolean = true,
     val cardSkin: CardSkin = CardSkin.AUTO,
+    /** How the cards look and move on top of their style. Kept on the phone, never in share codes. */
+    val cardLook: CardLook = CardLook(),
     /** A Google font, or one you imported, that replaces [clockFont]; empty uses [clockFont]. See [Faces]. */
     val clockFace: String = "",
     /** The same for [textFont]. */

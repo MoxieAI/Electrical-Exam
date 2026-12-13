@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -74,6 +75,14 @@ import com.aether.launcher.data.BuddyArt
 import com.aether.launcher.data.BuddySpecies
 import com.aether.launcher.data.BuddySeries
 import com.aether.launcher.data.BuddyVoice
+import com.aether.launcher.data.CardEnter
+import com.aether.launcher.data.CardExit
+import com.aether.launcher.data.CardFill
+import com.aether.launcher.data.CardIcon
+import com.aether.launcher.data.CardIdle
+import com.aether.launcher.data.CardLook
+import com.aether.launcher.data.CardText
+import com.aether.launcher.data.CardTint
 import com.aether.launcher.data.Freedom
 import com.aether.launcher.data.Personality
 import com.aether.launcher.data.ClickPack
@@ -603,6 +612,8 @@ fun SettingsSheet(
                         Chip(skin.label, settings.cardSkin == skin, accent) { onChange(settings.copy(cardSkin = skin)) }
                     }
                 }
+                Spacer(Modifier.height(10.dp))
+                CardLookEditor(settings, accent, onChange)
                 Spacer(Modifier.height(6.dp))
                 // Notification weather shows its own access button just below.
                 if (!notificationAccess && !settings.notificationFx) {
@@ -926,6 +937,51 @@ private fun pickLabel(sky: Sky): String = when (sky) {
     Sky.CLEAR -> "Clear skies"
     Sky.STORM -> "Thunderstorm"
     else -> sky.label
+}
+
+/**
+ * How notification cards look and move on top of their style, with a card that shows it: its
+ * color, how see-through it is, text and icon; how cards come in, move and go; what they react to.
+ */
+@Composable
+private fun CardLookEditor(settings: LauncherSettings, accent: Color, onChange: (LauncherSettings) -> Unit) {
+    val look = settings.cardLook
+    fun set(next: CardLook) = onChange(settings.copy(cardLook = next))
+    CardLookPreview(cardSkinFor(settings.cardSkin, settings.theme), accent, look)
+    Spacer(Modifier.height(10.dp))
+    BasicText("Card color", style = BodyStyle.themed)
+    Spacer(Modifier.height(8.dp))
+    Chips {
+        CardTint.entries.forEach { t ->
+            val dot = when (t) {
+                CardTint.OWN -> null
+                CardTint.APP -> Brush.sweepGradient(listOf(Color(0xFFFF6F9C), Color(0xFFFFE066), Color(0xFF3DDBB0), Color(0xFF4F8DFF), Color(0xFFFF6F9C)))
+                else -> t.argb?.let { SolidColor(Color(it)) }
+            }
+            Chip(t.label, look.tint == t, accent, dot = dot) { set(look.copy(tint = t)) }
+        }
+    }
+    CardChoice("See-through", CardFill.entries, look.fill, { it.label }, accent) { set(look.copy(fill = it)) }
+    CardChoice("Text size", CardText.entries, look.text, { it.label }, accent) { set(look.copy(text = it)) }
+    CardChoice("App icon", CardIcon.entries, look.icon, { it.label }, accent) { set(look.copy(icon = it)) }
+    CardChoice("Coming in", CardEnter.entries, look.enter, { it.label }, accent) { set(look.copy(enter = it)) }
+    CardChoice("While open", CardIdle.entries, look.idle, { it.label }, accent) { set(look.copy(idle = it)) }
+    CardChoice("Swiped away", CardExit.entries, look.exit, { it.label }, accent) { set(look.copy(exit = it)) }
+    Toggle("Glow", "A soft glow around each card in its color", look.glow, accent) { set(look.copy(glow = it)) }
+    Toggle("Lean with the phone", "Cards tilt as you tilt the phone", look.tilt, accent) { set(look.copy(tilt = it)) }
+    Toggle("Older ones fade", "Notifications from hours ago step back, so new ones stand out", look.age, accent) { set(look.copy(age = it)) }
+    Toggle("New ones shine", "A notification that just came in flashes its color and catches the light", look.shine, accent) { set(look.copy(shine = it)) }
+}
+
+/** A labelled row of chips for one card setting. */
+@Composable
+private fun <T> CardChoice(title: String, options: List<T>, selected: T, label: (T) -> String, accent: Color, onPick: (T) -> Unit) {
+    Spacer(Modifier.height(10.dp))
+    BasicText(title, style = BodyStyle.themed)
+    Spacer(Modifier.height(8.dp))
+    Chips {
+        options.forEach { o -> Chip(label(o), o == selected, accent) { onPick(o) } }
+    }
 }
 
 @Composable

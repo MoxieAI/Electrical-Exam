@@ -3,6 +3,8 @@ package com.aether.launcher.ui.overlay
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -10,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,6 +20,8 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +44,10 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,24 +58,34 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -77,9 +95,17 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import com.aether.launcher.data.AppInfo
+import com.aether.launcher.data.CardEnter
+import com.aether.launcher.data.CardExit
+import com.aether.launcher.data.CardIcon
+import com.aether.launcher.data.CardIdle
+import com.aether.launcher.data.CardLook
 import com.aether.launcher.data.CardSkin
+import com.aether.launcher.data.CardTint
+import com.aether.launcher.data.exitFor
 import com.aether.launcher.data.ThemeMode
 import com.aether.launcher.system.NotificationCard
 import com.aether.launcher.ui.fx.drawBow
@@ -95,12 +121,21 @@ import com.aether.launcher.ui.fx.heartOf
 import com.aether.launcher.ui.fx.kenteBand
 import com.aether.launcher.ui.fx.pumpkin
 import com.aether.launcher.ui.fx.rangoli
+import com.aether.launcher.ui.keyboard.reducedMotion
+import com.aether.launcher.ui.motion.LocalAnimTime
+import com.aether.launcher.ui.motion.rememberTilt
 import com.aether.launcher.ui.theme.radialBrush
 import com.aether.launcher.ui.theme.themed
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.sin
 import kotlin.random.Random
 
 /** The card skin a theme wears when the setting is "Match the world". */
@@ -185,6 +220,7 @@ fun NotificationPanel(
     onControls: () -> Unit,
     onGrantAccess: () -> Unit,
     onClose: () -> Unit,
+    style: CardLook = CardLook(),
 ) {
     BackHandler(enabled = open, onBack = onClose)
     val look = skinOf(skin)
@@ -194,6 +230,8 @@ fun NotificationPanel(
         exit = fadeOut(tween(180)) + slideOutVertically(tween(220)) { -it / 4 },
     ) {
         val scope = rememberCoroutineScope()
+        val moving = rememberCardMotion(style, skin)
+        val bursts = remember { CardBursts() }
         val pull = remember { Animatable(0f) }
         val density = LocalDensity.current
         var clearing by remember { mutableStateOf(false) }
@@ -256,7 +294,7 @@ fun NotificationPanel(
                             if (!clearing) {
                                 clearing = true
                                 scope.launch {
-                                    delay(cards.size.coerceAtMost(10) * 45L + 280L)
+                                    delay(cards.size.coerceAtMost(10) * 45L + maxOf(280L, holdFor(moving.exit)))
                                     onClearAll()
                                     clearing = false
                                 }
@@ -282,6 +320,8 @@ fun NotificationPanel(
                                 app = appFor(card.packageName),
                                 fresh = card.time > opened - 10_000L,
                                 clearing = clearing,
+                                motion = moving,
+                                bursts = bursts,
                                 onOpen = onOpenCard,
                                 onDismiss = onDismissCard,
                                 onArrive = onArrive,
@@ -293,6 +333,8 @@ fun NotificationPanel(
             }
             // A grab bar: swipe up anywhere to put the panel away.
             Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 10.dp).size(44.dp, 5.dp).background(Color.White.copy(alpha = 0.4f), CircleShape))
+            // Cards going away: shattering, burning, bursting, over everything.
+            CardBurstLayer(bursts, Modifier.fillMaxSize())
         }
     }
 }
@@ -381,6 +423,39 @@ private fun PanelButton(label: String, accent: Color, onClick: () -> Unit) {
     ) { BasicText(label, style = TextStyle(color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Medium).themed, maxLines = 1, softWrap = false) }
 }
 
+/**
+ * How cards move here: their look, how they go, and the phone's tilt. With the phone's
+ * animations turned off they fade in, sit still and slide away.
+ */
+private class CardMotion(val style: CardLook, val exit: CardExit, val tilt: State<Offset>)
+
+@Composable
+private fun rememberCardMotion(style: CardLook, skin: CardSkin): CardMotion {
+    val context = LocalContext.current
+    val calm = remember(context) { reducedMotion(context) }
+    val moves = if (calm) style.copy(enter = CardEnter.FADE, idle = CardIdle.STILL, tilt = false, shine = false) else style
+    val tilt = rememberTilt(moves.tilt)
+    val exit = if (calm) CardExit.FLING else exitFor(style.exit, skin)
+    return remember(moves, exit, tilt) { CardMotion(moves, exit, tilt) }
+}
+
+/** A card's own color: the world's accent, its app's color, or the one picked. */
+private fun cardTone(tint: CardTint, accent: Color, app: AppInfo?): Color = when (tint) {
+    CardTint.OWN -> accent
+    CardTint.APP -> app?.accent ?: accent
+    else -> tint.argb?.let { Color(it) } ?: accent
+}
+
+/** How long until a notification has faded back as far as it goes, with "Older ones fade". */
+private const val AGE_SPAN = 6f * 60f * 60f * 1000f
+
+private fun enterSpec(enter: CardEnter): AnimationSpec<Float> = when (enter) {
+    CardEnter.POP -> spring(dampingRatio = 0.45f, stiffness = 300f)
+    CardEnter.SWING -> spring(dampingRatio = 0.5f, stiffness = 220f)
+    CardEnter.FADE -> tween(320)
+    else -> spring(dampingRatio = 0.62f, stiffness = 320f)
+}
+
 @Composable
 private fun SwipeCard(
     card: NotificationCard,
@@ -391,30 +466,63 @@ private fun SwipeCard(
     app: AppInfo?,
     fresh: Boolean,
     clearing: Boolean,
+    motion: CardMotion,
+    bursts: CardBursts,
     onOpen: (NotificationCard, Offset) -> Unit,
     onDismiss: (NotificationCard, Offset) -> Unit,
     onArrive: (Offset) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scope = rememberCoroutineScope()
+    val style = motion.style
     val offset = remember { Animatable(0f) }
     // The finger's part of the offset, applied the moment it moves; the Animatable takes over on release.
     var dragX by remember { mutableFloatStateOf(0f) }
     val appear = remember { Animatable(0f) }
+    val sheen = remember { Animatable(0f) }
     var bounds by remember { mutableStateOf(Rect.Zero) }
     var width by remember { mutableFloatStateOf(1080f) }
-    LaunchedEffect(card.key) {
+    var gone by remember { mutableStateOf(false) }
+    val picture = rememberGraphicsLayer()
+    val time = LocalAnimTime.current
+    val tone = cardTone(style.tint, accent, app)
+    val old = remember(card.time, style.age) { if (style.age) ((System.currentTimeMillis() - card.time) / AGE_SPAN).coerceIn(0f, 1f) else 0f }
+    LaunchedEffect(card.key, style.enter) {
         delay(index.coerceAtMost(8) * 45L)
-        appear.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 320f))
+        appear.animateTo(1f, enterSpec(style.enter))
         if (fresh && bounds != Rect.Zero) onArrive(bounds.center)
+        if (fresh && style.shine) sheen.animateTo(1f, tween(900))
     }
+
+    /** Sends the card off: flung aside, or in a burst drawn from a picture of it. */
+    suspend fun leave(dir: Float) {
+        if (gone) return
+        if (motion.exit == CardExit.FLING) {
+            offset.animateTo(dir * width * 1.4f, tween(200))
+        } else {
+            // A picture of the card for the pieces; a moment at most, else plain pieces.
+            val shot = try {
+                withTimeoutOrNull(SNAPSHOT_WAIT) { picture.toImageBitmap() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            bursts.add(CardBurst(motion.exit, bounds.translate(offset.value + dragX, 0f), shot, tone, card.key.hashCode()))
+        }
+        gone = true
+    }
+
     LaunchedEffect(clearing) {
         if (clearing && card.clearable) {
             delay(index.coerceAtMost(10) * 45L)
-            offset.animateTo(if (index % 2 == 0) width * 1.3f else -width * 1.3f, tween(260))
+            leave(if (index % 2 == 0) 1f else -1f)
         }
     }
-    val tilt = remember(card.key) { if (skin == CardSkin.ZINE) (Random(card.key.hashCode()).nextFloat() - 0.5f) * 3f else 0f }
+    val lean = remember(card.key) { if (skin == CardSkin.ZINE) (Random(card.key.hashCode()).nextFloat() - 0.5f) * 3f else 0f }
+    val press = remember { MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val squish by animateFloatAsState(if (pressed) 0.97f else 1f, spring(dampingRatio = 0.5f, stiffness = 600f), label = "squish")
+    val k = style.text.scale
     Box(
         modifier
             .fillMaxWidth()
@@ -422,60 +530,151 @@ private fun SwipeCard(
                 bounds = it.boundsInRoot()
                 width = it.size.width.toFloat()
             }
+            // The card's layer reaches past the card, so a fading card keeps its glow and the bits of its style that stick out.
+            .layout { measurable, constraints ->
+                val room = CARD_ROOM.roundToPx()
+                val inner = measurable.measure(constraints.offset(room * 2, room * 2))
+                layout((inner.width - room * 2).coerceAtLeast(0), (inner.height - room * 2).coerceAtLeast(0)) { inner.place(-room, -room) }
+            }
             .graphicsLayer {
                 val x = offset.value + dragX
-                translationX = x
-                translationY = (1f - appear.value) * -36.dp.toPx()
-                rotationZ = tilt + x / width.coerceAtLeast(1f) * 10f
-                alpha = (appear.value * (1f - abs(x) / (width * 1.2f))).coerceIn(0f, 1f)
-                val s = 0.92f + 0.08f * appear.value
+                val a = appear.value
+                var tx = x
+                var ty = 0f
+                var s = squish * (1f - 0.04f * old)
+                var rx = 0f
+                var rz = lean + x / width.coerceAtLeast(1f) * 10f
+                val fade = when (style.enter) {
+                    CardEnter.DROP -> {
+                        ty += (1f - a) * -36.dp.toPx()
+                        s *= 0.92f + 0.08f * a
+                        a
+                    }
+                    CardEnter.POP -> {
+                        s *= a.coerceAtLeast(0f)
+                        a * 1.5f
+                    }
+                    CardEnter.SLIDE -> {
+                        tx += (1f - a) * width * 0.7f * (if (index % 2 == 0) -1f else 1f)
+                        a
+                    }
+                    CardEnter.FLIP -> {
+                        rx += (1f - a) * 90f
+                        a * 1.4f
+                    }
+                    CardEnter.SWING -> {
+                        rx += (1f - a) * -100f
+                        a * 1.6f
+                    }
+                    CardEnter.ZOOM -> {
+                        s *= 1.35f - 0.35f * a
+                        a
+                    }
+                    CardEnter.FADE -> a
+                }
+                val phase = index * 0.9f
+                when (style.idle) {
+                    CardIdle.FLOAT -> ty += sin(time.value * 1.7f + phase) * 2.5.dp.toPx()
+                    CardIdle.BREATHE -> s *= 1f + 0.012f * sin(time.value * 1.5f + phase)
+                    CardIdle.SWAY -> rz += sin(time.value * 1.3f + phase) * 1.1f
+                    else -> Unit
+                }
+                val tilt = if (style.tilt) motion.tilt.value else Offset.Zero
+                translationX = tx
+                translationY = ty
                 scaleX = s
                 scaleY = s
+                rotationX = rx - tilt.y * 5f
+                rotationY = tilt.x * 7f
+                rotationZ = rz
+                cameraDistance = 14f * density
+                transformOrigin = if (style.enter == CardEnter.SWING) TransformOrigin(0.5f, CARD_ROOM.toPx() / size.height.coerceAtLeast(1f)) else TransformOrigin.Center
+                alpha = if (gone) 0f else (fade.coerceIn(0f, 1f) * (1f - abs(x) / (width * 1.2f)) * (1f - 0.4f * old)).coerceIn(0f, 1f)
+            }
+            .padding(CARD_ROOM)
+            .drawBehind {
+                val strength = when {
+                    style.glow -> 1f
+                    style.idle == CardIdle.PULSE -> 0.7f
+                    else -> 0f
+                }
+                if (strength > 0f) {
+                    val pulse = if (style.idle == CardIdle.PULSE) 0.55f + 0.45f * sin(time.value * 2.4f + index * 0.9f) else 1f
+                    drawGlow(tone, strength * pulse)
+                }
+            }
+            .drawWithContent {
+                val shimmer = if (style.idle == CardIdle.SHIMMER) ((time.value + index * 0.35f) % SHIMMER_EVERY) / SHIMMER_TAKES else -1f
+                val shine = sheen.value
+                val shining = shine > 0f && shine < 1f
+                if (shimmer !in 0f..1f && !shining) {
+                    drawContent()
+                    return@drawWithContent
+                }
+                // Light sweeping across goes on a layer of the card's own, so it lands only on the card.
+                val room = CARD_ROOM.toPx()
+                drawIntoCanvas { it.saveLayer(Rect(-room, -room, size.width + room, size.height + room), Paint()) }
+                drawContent()
+                if (shimmer in 0f..1f) drawSweep(shimmer, 0.32f)
+                if (shining) {
+                    drawRect(tone.copy(alpha = 0.45f * (1f - shine)), blendMode = BlendMode.SrcAtop)
+                    drawSweep(shine, 0.6f)
+                }
+                drawIntoCanvas { it.restore() }
+            }
+            // A picture of the card as it is, for the bursts to break apart.
+            .drawWithContent {
+                picture.record { this@drawWithContent.drawContent() }
+                drawLayer(picture)
             }
             .draggable(
                 rememberDraggableState { dx -> dragX += if (card.clearable) dx else dx * 0.25f },
                 Orientation.Horizontal,
+                enabled = !gone,
                 onDragStarted = { offset.stop() },
                 onDragStopped = { v ->
                     offset.snapTo(offset.value + dragX)
                     dragX = 0f
-                    val gone = card.clearable && (abs(offset.value) > width * 0.35f || abs(v) > 1500f)
-                    if (gone) {
-                        val dir = if (offset.value + v * 0.1f >= 0f) 1f else -1f
+                    val away = card.clearable && (abs(offset.value) > width * 0.35f || abs(v) > 1500f)
+                    if (away) {
                         val at = bounds.center
-                        offset.animateTo(dir * width * 1.4f, tween(200))
-                        onDismiss(card, at)
+                        leave(if (offset.value + v * 0.1f >= 0f) 1f else -1f)
+                        // Its place stays open while it goes, then the cards below close up; going even if the panel shuts meanwhile.
+                        withContext(NonCancellable) {
+                            delay(holdFor(motion.exit))
+                            onDismiss(card, at)
+                        }
                     } else {
                         offset.animateTo(0f, spring(dampingRatio = 0.6f))
                     }
                 },
             )
-            .clickable { onOpen(card, bounds.center) }
-            .semantics { contentDescription = "Notification from ${app?.label ?: card.packageName}: ${card.title}" },
+            .clickable(interactionSource = press, indication = LocalIndication.current, enabled = !gone) { onOpen(card, bounds.center) }
+            .semantics { contentDescription = "Notification from ${app?.label ?: card.packageName.substringAfterLast('.')}: ${card.title}" },
     ) {
-        SkinnedCard(skin, accent, seed = card.key.hashCode()) {
+        SkinnedCard(skin, tone, seed = card.key.hashCode(), wash = if (style.tint == CardTint.OWN) null else tone, fill = style.fill.alpha) {
             Row(verticalAlignment = Alignment.Top) {
-                AppBadge(app, card.packageName, accent)
-                Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                if (style.icon != CardIcon.HIDDEN) AppBadge(app, card.packageName, tone, style.icon)
+                Column(Modifier.padding(start = if (style.icon == CardIcon.HIDDEN) 0.dp else 12.dp).weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         BasicText(
                             (app?.label ?: card.packageName.substringAfterLast('.')).let { if (skin == CardSkin.SHARD || skin == CardSkin.DOSSIER) it.uppercase() else it },
-                            style = TextStyle(color = look.meta, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp).themed,
+                            style = TextStyle(color = look.meta, fontSize = 11.5.sp * k, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp).themed,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                         )
-                        BasicText("  ·  " + timeAgo(card.time), style = TextStyle(color = look.meta, fontSize = 11.5.sp).themed)
+                        BasicText("  ·  " + timeAgo(card.time), style = TextStyle(color = look.meta, fontSize = 11.5.sp * k).themed)
                     }
                     if (card.title.isNotBlank()) {
                         BasicText(
                             card.title,
-                            style = TextStyle(color = look.title, fontSize = 15.5.sp, fontWeight = FontWeight.Bold).themed,
+                            style = TextStyle(color = look.title, fontSize = 15.5.sp * k, fontWeight = FontWeight.Bold).themed,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp),
                         )
                     }
                     if (card.text.isNotBlank()) {
                         BasicText(
                             card.text,
-                            style = TextStyle(color = look.body, fontSize = 13.5.sp, lineHeight = 18.sp).themed,
+                            style = TextStyle(color = look.body, fontSize = 13.5.sp * k, lineHeight = 18.sp * k).themed,
                             maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
                         )
                     }
@@ -485,16 +684,98 @@ private fun SwipeCard(
     }
 }
 
+/** Room around a card for its glow and for styles that reach past it: tabs, tape and twine. */
+private val CARD_ROOM = 24.dp
+
+/** How long a card's place stays open while it goes, milliseconds: most of its effect, none for a fling. */
+private fun holdFor(exit: CardExit): Long = (lifeOf(exit) * 750f).toLong()
+
+/** The longest a card's picture is waited for as it goes, milliseconds. */
+private const val SNAPSHOT_WAIT = 250L
+
+/** Shimmer: a sweep of light every few seconds, taking a little over one. */
+private const val SHIMMER_EVERY = 4f
+private const val SHIMMER_TAKES = 1.3f
+
+/** A soft glow around the card in [color]. */
+private fun DrawScope.drawGlow(color: Color, strength: Float) {
+    val d = density
+    for (i in 1..4) {
+        val grow = i * 3f * d
+        drawRoundRect(
+            color.copy(alpha = (0.26f * (1f - i / 5f) * strength).coerceIn(0f, 1f)),
+            topLeft = Offset(-grow, -grow),
+            size = Size(size.width + grow * 2f, size.height + grow * 2f),
+            cornerRadius = CornerRadius(20f * d + grow),
+            style = Stroke(3.2f * d),
+        )
+    }
+}
+
+/** A band of light across the card, [q] of the way over, landing only on the card. */
+private fun DrawScope.drawSweep(q: Float, strength: Float) {
+    val band = 70f * density
+    val x = -band + (size.width + band * 2f) * q
+    val a = (strength * sin(q * PI.toFloat())).coerceIn(0f, 1f)
+    drawRect(
+        Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = a), Color.Transparent), start = Offset(x - band, 0f), end = Offset(x + band, size.height)),
+        blendMode = BlendMode.SrcAtop,
+    )
+}
+
+/**
+ * One card in [skin] and [style], for the settings: it comes in and moves as cards will, and
+ * goes away with Play or a swipe, then comes back.
+ */
 @Composable
-private fun AppBadge(app: AppInfo?, pkg: String, accent: Color) {
-    if (app != null) {
-        Image(app.icon, contentDescription = null, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)))
+internal fun CardLookPreview(skin: CardSkin, accent: Color, style: CardLook, modifier: Modifier = Modifier) {
+    val motion = rememberCardMotion(style, skin)
+    val bursts = remember { CardBursts() }
+    var round by remember { mutableIntStateOf(0) }
+    var leaving by remember { mutableStateOf(false) }
+    LaunchedEffect(leaving) {
+        if (leaving) {
+            delay(1300)
+            round++
+            leaving = false
+        }
+    }
+    Column(modifier) {
+        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            key(round, motion.style.enter) {
+                val card = remember {
+                    NotificationCard("preview-$round", "com.example.messages", "Sam", "Running late, save me a seat!", System.currentTimeMillis(), clearable = true, autoCancel = true, intent = null)
+                }
+                SwipeCard(
+                    card = card, index = 0, skin = skin, look = skinOf(skin), accent = accent, app = null, fresh = true, clearing = leaving,
+                    motion = motion, bursts = bursts, onOpen = { _, _ -> }, onDismiss = { _, _ -> leaving = true }, onArrive = {},
+                )
+            }
+            CardBurstLayer(bursts, Modifier.matchParentSize())
+        }
+        SmallButton(if (leaving) "Coming back…" else "Play: swipe it away", accent) { leaving = true }
+    }
+}
+
+@Composable
+private fun AppBadge(app: AppInfo?, pkg: String, accent: Color, icon: CardIcon = CardIcon.ROUNDED) {
+    val shape = if (icon == CardIcon.CIRCLE) CircleShape else RoundedCornerShape(11.dp)
+    if (app != null && icon == CardIcon.CIRCLE) {
+        // Icons come in the phone's own shape: a little larger, on a disc of their color, they fill the circle.
+        Box(Modifier.size(38.dp).clip(shape).background(app.accent)) {
+            Image(app.icon, contentDescription = null, modifier = Modifier.fillMaxSize().scale(CIRCLE_FILL))
+        }
+    } else if (app != null) {
+        Image(app.icon, contentDescription = null, modifier = Modifier.size(38.dp).clip(shape))
     } else {
-        Box(Modifier.size(38.dp).background(accent.copy(alpha = 0.35f), RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(38.dp).background(accent.copy(alpha = 0.35f), shape), contentAlignment = Alignment.Center) {
             BasicText(pkg.substringAfterLast('.').take(1).uppercase(), style = TextStyle(color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold).themed)
         }
     }
 }
+
+/** How much larger an icon is drawn to fill a round badge. */
+private const val CIRCLE_FILL = 1.22f
 
 @Composable
 private fun EmptyCard(skin: CardSkin, look: Skin) {
@@ -524,9 +805,12 @@ private fun AccessCard(skin: CardSkin, look: Skin, accent: Color, onGrant: () ->
     }
 }
 
-/** A card in [skin]: the backdrop is drawn behind [content], which is padded inside it. */
+/**
+ * A card in [skin]: the backdrop is drawn behind [content], which is padded inside it, washed
+ * with [wash] if there is one and [fill] solid.
+ */
 @Composable
-private fun SkinnedCard(skin: CardSkin, accent: Color, seed: Int, content: @Composable () -> Unit) {
+private fun SkinnedCard(skin: CardSkin, accent: Color, seed: Int, wash: Color? = null, fill: Float = 1f, content: @Composable () -> Unit) {
     val pad = when (skin) {
         CardSkin.SCROLL -> PaddingValues(start = 18.dp, end = 18.dp, top = 20.dp, bottom = 20.dp)
         CardSkin.COMIC -> PaddingValues(start = 16.dp, end = 20.dp, top = 18.dp, bottom = 18.dp)
@@ -538,7 +822,34 @@ private fun SkinnedCard(skin: CardSkin, accent: Color, seed: Int, content: @Comp
         CardSkin.GIFT_TAG -> PaddingValues(start = 30.dp, end = 40.dp, top = 16.dp, bottom = 16.dp)
         else -> PaddingValues(16.dp)
     }
-    Box(Modifier.fillMaxWidth().drawBehind { drawSkin(skin, accent, seed) }.padding(pad)) { content() }
+    Box(Modifier.fillMaxWidth().drawBehind { drawSkinned(skin, accent, seed, wash, fill) }.padding(pad)) { content() }
+}
+
+/** How strongly a picked color washes over a card's style. */
+private const val WASH = 0.3f
+
+/** How much of a picked color glass takes in. */
+private const val GLASS_TINT = 0.2f
+
+/** The skin, see-through by [fill] and washed in [wash], the wash landing only where the skin is. */
+private fun DrawScope.drawSkinned(skin: CardSkin, accent: Color, seed: Int, wash: Color?, fill: Float) {
+    if (wash == null && fill >= 1f) {
+        drawSkin(skin, accent, seed)
+        return
+    }
+    // Some skins reach a little past the card: tabs, tape and twine.
+    val m = 24f * density
+    val area = Rect(-m, -m, size.width + m, size.height + m)
+    drawIntoCanvas { canvas ->
+        canvas.saveLayer(area, Paint().apply { alpha = fill.coerceIn(0f, 1f) })
+        // Glass is nearly clear, leaving a wash little to land on, so the color goes into the glass.
+        if (wash != null && (skin == CardSkin.GLASS || skin == CardSkin.AUTO)) {
+            drawRoundRect(wash.copy(alpha = GLASS_TINT), cornerRadius = CornerRadius(20f * density))
+        }
+        drawSkin(skin, accent, seed)
+        if (wash != null) drawRect(wash.copy(alpha = WASH), topLeft = area.topLeft, size = area.size, blendMode = BlendMode.SrcAtop)
+        canvas.restore()
+    }
 }
 
 internal fun DrawScope.drawSkin(skin: CardSkin, accent: Color, seed: Int) {

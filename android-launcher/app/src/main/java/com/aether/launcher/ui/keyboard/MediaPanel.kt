@@ -1,5 +1,7 @@
 package com.aether.launcher.ui.keyboard
 
+import android.content.ClipboardManager
+import android.content.Context
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -29,10 +31,16 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -42,6 +50,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +59,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -66,11 +77,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aether.launcher.data.KeyHand
+import com.aether.launcher.data.KeyVault
 import com.aether.launcher.data.KeyboardSettings
 import com.aether.launcher.ui.buddy.drawBuddyAt
 import com.aether.launcher.ui.motion.LocalAnimTime
 import com.aether.launcher.ui.theme.ChromeMaterial
 import java.io.File
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -400,7 +414,7 @@ private fun EmojiCell(c: Tile, memory: EmojiMemory, skin: KeySkin, onPick: (Stri
             .height(42.dp)
             .clip(RoundedCornerShape(10.dp))
             .semantics { contentDescription = e?.name ?: c.text }
-            .combinedClickable(onClick = { onPick(shown) }, onLongClick = { if (tones && e != null) onTones(e) else onPick(shown) }),
+            .combinedClickable(onClick = { onPick(shown) }, onLongClick = { if (e != null && tones) onTones(e) else onPick(shown) }),
         contentAlignment = Alignment.Center,
     ) {
         BasicText(shown, style = TextStyle(fontSize = 27.sp, textAlign = TextAlign.Center))
@@ -516,15 +530,37 @@ private const val RECENT_FACES = 16
 // GIFs and stickers.
 
 /** Makes a picture, then sends it, saying what happened if it didn't go straight in. */
-private fun send(state: KeyboardState, typing: Typing, scope: CoroutineScope, mime: String, label: String, making: String, make: () -> File) {
+private fun send(state: KeyboardState, typing: Typing, scope: CoroutineScope, mime: String, label: String, making: String, make: () -> File) =
+    deliver(state, typing, scope, label, making, "Couldn't make that one", Dispatchers.Default) { make() to mime }
+
+/**
+ * Gets a picture ready off the main thread (drawn, or fetched), then sends it, saying what
+ * happened if it didn't go straight in, or what went wrong.
+ */
+private fun deliver(
+    state: KeyboardState,
+    typing: Typing,
+    scope: CoroutineScope,
+    label: String,
+    making: String,
+    failed: String,
+    on: CoroutineDispatcher,
+    make: () -> Pair<File, String>,
+) {
     state.notice = making
     scope.launch {
-        val file = runCatching { withContext(Dispatchers.Default) { make() } }.getOrNull()
-        state.notice = when (if (file == null) null else typing.send(file, mime, label)) {
+        val made = try {
+            withContext(on) { make() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            state.notice = (e as? GifTrouble)?.message ?: failed
+            return@launch
+        }
+        state.notice = when (typing.send(made.first, made.second, label)) {
             Sent.IN_APP -> null
             Sent.COPIED -> "This app doesn't take pictures here, so it's copied: hold the text box and paste"
             Sent.NO -> "Pictures can't go in here"
-            null -> "Couldn't make that one"
         }
     }
 }
@@ -577,10 +613,50 @@ private fun StickerPage(state: KeyboardState, typing: Typing, skin: KeySkin, loo
     }
 }
 
+/**
+ * The GIFs. With a Tenor or GIPHY key of your own they come from the internet, like the phone
+ * keyboard's: the popular ones, everyday searches along the top, and anything you search for,
+ * with your buddy's own GIFs a tab away. Without one, your buddy's GIFs, and how to get a key.
+ */
 @Composable
 private fun GifPage(state: KeyboardState, typing: Typing, skin: KeySkin, look: PanelLook) {
-    val context = LocalContext.current
-    val face = remember { CaptionFont.get(context) }
+    val key = state.gifKey
+    val service = GifService.of(key)
+    if (service == null) {
+        BuddyGifPage(state, typing, skin, look)
+        return
+    }
+    var tab by remember { mutableIntStateOf(0) }
+    val filter = state.filter
+    Column(Modifier.fillMaxSize()) {
+        TopBar(state, skin, service.label) {
+            itemsIndexed(WEB_TABS) { i, name ->
+                WordTab(i == tab && filter.isBlank(), name, skin) {
+                    tab = i
+                    state.filter = ""
+                }
+            }
+        }
+        val box = Modifier.fillMaxWidth().weight(1f)
+        when {
+            filter.isNotBlank() -> WebGrid(state, typing, skin, service, key, filter, look.still, box)
+            tab == 0 -> WebGrid(state, typing, skin, service, key, null, look.still, box)
+            tab == 1 -> BuddyGrid(state, typing, skin, look, Moment.entries.map { it to look.actor }, box)
+            tab == WEB_TABS.lastIndex -> Column(box.padding(8.dp)) { KeyCard(state, skin, service) { tab = 0 } }
+            else -> WebGrid(state, typing, skin, service, key, WEB_TABS[tab], look.still, box)
+        }
+    }
+}
+
+/**
+ * The tabs along the top with a key: the popular GIFs, your buddy's own, everyday searches, and
+ * your key at the end.
+ */
+internal val WEB_TABS = listOf("Trending", "Buddy", "Haha", "Love", "Hi", "Yes", "No", "Thanks", "Sad", "OMG", "Dance", "Hug", "Bye", "Wow", "Key")
+
+/** Your buddy's GIFs, made on the phone: every moment, or one moment with everyone. */
+@Composable
+private fun BuddyGifPage(state: KeyboardState, typing: Typing, skin: KeySkin, look: PanelLook) {
     val actors = remember(look.actor) { cast(look) }
     var tab by remember { mutableIntStateOf(0) }
     val filter = state.filter
@@ -589,10 +665,6 @@ private fun GifPage(state: KeyboardState, typing: Typing, skin: KeySkin, look: P
         tab == 0 -> Moment.entries.map { it to look.actor }
         else -> actors.map { Moment.entries[tab - 1] to it }
     }
-    // GIFs play at twelve frames a second here, like the ones they make.
-    val time = LocalAnimTime.current
-    val frame = remember { derivedStateOf { (time.value * 12f).toInt() } }
-    val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize()) {
         TopBar(state, skin, "GIFs") {
             itemsIndexed(listOf("For you") + Moment.entries.map { it.label }) { i, name ->
@@ -606,17 +678,220 @@ private fun GifPage(state: KeyboardState, typing: Typing, skin: KeySkin, look: P
             Empty("No GIFs for “$filter”: try hi, love or lol", skin)
             return@Column
         }
-        LazyVerticalGrid(GridCells.Adaptive(150.dp), modifier = Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(6.dp)) {
-            items(shown) { (m, a) ->
-                GifTile(m, a, look, face, frame) {
-                    send(state, typing, scope, "image/gif", "${m.caption} GIF", "Making your GIF…") {
-                        StickerMaker.gif(context, m, a, look.material, look.accent)
-                    }
+        BuddyGrid(state, typing, skin, look, shown, Modifier.fillMaxWidth().weight(1f), invite = tab == 0 && filter.isBlank())
+    }
+}
+
+/** Buddy GIFs in a grid, with the card about internet GIFs first when [invite]. */
+@Composable
+private fun BuddyGrid(state: KeyboardState, typing: Typing, skin: KeySkin, look: PanelLook, shown: List<Pair<Moment, Actor>>, modifier: Modifier, invite: Boolean = false) {
+    val context = LocalContext.current
+    val face = remember { CaptionFont.get(context) }
+    // GIFs play at twelve frames a second here, like the ones they make.
+    val time = LocalAnimTime.current
+    val frame = remember { derivedStateOf { (time.value * 12f).toInt() } }
+    val scope = rememberCoroutineScope()
+    LazyVerticalGrid(GridCells.Adaptive(150.dp), modifier = modifier, contentPadding = PaddingValues(6.dp)) {
+        if (invite) item(span = { GridItemSpan(maxLineSpan) }) { KeyCard(state, skin, null) {} }
+        items(shown) { (m, a) ->
+            GifTile(m, a, look, face, frame) {
+                send(state, typing, scope, "image/gif", "${m.caption} GIF", "Making your GIF…") {
+                    StickerMaker.gif(context, m, a, look.material, look.accent)
                 }
             }
         }
     }
 }
+
+/**
+ * GIFs from the internet for [query] (the popular ones when null), two or more across at their
+ * own shapes like the phone keyboard's, more coming as you scroll, with the service's credit
+ * at the end.
+ */
+@Composable
+private fun WebGrid(state: KeyboardState, typing: Typing, skin: KeySkin, service: GifService, key: String, query: String?, still: Boolean, modifier: Modifier) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val ink = skin.stripText
+    var gifs by remember(service, key, query) { mutableStateOf(emptyList<WebGif>()) }
+    var next by remember(service, key, query) { mutableStateOf<String?>(null) }
+    var trouble by remember(service, key, query) { mutableStateOf<String?>(null) }
+    var loading by remember(service, key, query) { mutableStateOf(true) }
+    // How many times another page was asked for: each asks once, from where the last ended.
+    var asked by remember(service, key, query) { mutableIntStateOf(0) }
+    // Tries after something went wrong: each asks again for the page that didn't come.
+    var tries by remember(service, key, query) { mutableIntStateOf(0) }
+    LaunchedEffect(service, key, query, asked, tries) {
+        val from = next
+        if (asked > 0 && from == null) return@LaunchedEffect
+        loading = true
+        trouble = null
+        try {
+            val got = withContext(Dispatchers.IO) { WebGifs.page(service, key, query, if (asked == 0) null else from) }
+            gifs = (gifs + got.gifs).distinctBy { it.id }
+            next = got.next
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            trouble = (e as? GifTrouble)?.message ?: "Couldn't get GIFs from ${service.label}"
+        } finally {
+            loading = false
+        }
+    }
+    val grid = rememberLazyStaggeredGridState()
+    LaunchedEffect(grid, service, key, query) {
+        snapshotFlow { grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect { last ->
+            if (!loading && trouble == null && next != null && gifs.isNotEmpty() && last >= gifs.size - MORE_AHEAD) asked++
+        }
+    }
+    if (gifs.isEmpty()) {
+        Box(modifier.padding(24.dp), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                val said = when {
+                    trouble != null -> trouble.orEmpty()
+                    loading -> "Getting GIFs from ${service.label}…"
+                    query != null -> "No GIFs for “$query”"
+                    else -> "No GIFs right now"
+                }
+                BasicText(said, style = TextStyle(color = ink.copy(alpha = 0.7f), fontSize = 14.sp, fontFamily = skin.family, textAlign = TextAlign.Center))
+                if (trouble != null) {
+                    Spacer(Modifier.height(10.dp))
+                    TextButton("Try again", "Try again", skin) { tries++ }
+                }
+            }
+        }
+        return
+    }
+    LazyVerticalStaggeredGrid(
+        StaggeredGridCells.Adaptive(140.dp),
+        modifier = modifier,
+        state = grid,
+        contentPadding = PaddingValues(6.dp),
+        verticalItemSpacing = 6.dp,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        items(gifs, key = { it.id }) { gif ->
+            WebTile(gif, still, skin) {
+                deliver(state, typing, scope, gif.title.ifBlank { "GIF" }, "Getting your GIF…", "Couldn't get that GIF: check your connection", Dispatchers.IO) {
+                    WebGifs.save(context, gif)
+                }
+            }
+        }
+        item(span = StaggeredGridItemSpan.FullLine) {
+            val again = Modifier.semantics { contentDescription = "Try again" }.clickable { tries++ }
+            Box(Modifier.fillMaxWidth().then(if (trouble != null) again else Modifier).padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                val end = when {
+                    trouble != null -> "${trouble.orEmpty()}: tap to try again"
+                    loading -> "More coming…"
+                    else -> service.credit
+                }
+                BasicText(end, style = TextStyle(color = ink.copy(alpha = 0.55f), fontSize = 12.sp, fontFamily = skin.family))
+            }
+        }
+    }
+}
+
+/** Ask for more GIFs when this close to the end. */
+private const val MORE_AHEAD = 6
+
+/** A GIF from the internet at its own shape, moving once it's here. */
+@Composable
+private fun WebTile(gif: WebGif, still: Boolean, skin: KeySkin, onClick: () -> Unit) {
+    var image by remember(gif.preview, still) { mutableStateOf<MovingImage?>(null) }
+    LaunchedEffect(gif.preview, still) {
+        val read = try {
+            withContext(Dispatchers.IO) { MovingImage.of(WebGifs.preview(gif.preview), still) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        read?.start()
+        image = read
+    }
+    DisposableEffect(image) {
+        val shown = image
+        onDispose { shown?.stop() }
+    }
+    val time = LocalAnimTime.current
+    val ratio = (gif.width.toFloat() / gif.height).coerceIn(0.5f, 2.5f)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(ratio)
+            .clip(RoundedCornerShape(10.dp))
+            .background(skin.stripText.copy(alpha = 0.08f))
+            .semantics { contentDescription = gif.title.ifBlank { "GIF" } }
+            .clickable(onClick = onClick),
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val shown = image ?: return@Canvas
+            // Reading the clock draws a moving one again every frame.
+            if (shown.moves) time.value
+            shown.draw(this)
+        }
+    }
+}
+
+/**
+ * About internet GIFs: how to get a key and paste it, or, with one, whose it is and how to take
+ * it away. The key stays on this phone, out of backups.
+ */
+@Composable
+private fun KeyCard(state: KeyboardState, skin: KeySkin, service: GifService?, onDone: () -> Unit) {
+    val context = LocalContext.current
+    val ink = skin.stripText
+    Column(
+        Modifier
+            .padding(3.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(skin.accent.copy(alpha = 0.18f))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        BasicText("GIFs from the internet", style = TextStyle(color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = skin.family))
+        Spacer(Modifier.height(4.dp))
+        val text = if (service == null) {
+            "Search every GIF like the phone keyboard does, with a free key of your own. Get one from Tenor " +
+                "(${GifService.TENOR.signup}: a Google Cloud key starting AIza) or GIPHY (${GifService.GIPHY.signup}), " +
+                "copy it, then tap Paste key. It stays on this phone."
+        } else {
+            "GIFs come from ${service.label} with your key ending ${state.gifKey.takeLast(4)}. It's kept on this phone only, and left out of backups."
+        }
+        BasicText(text, style = TextStyle(color = ink.copy(alpha = 0.8f), fontSize = 13.sp, fontFamily = skin.family))
+        Spacer(Modifier.height(8.dp))
+        Row {
+            if (service == null) {
+                TextButton("Paste key", "Paste your GIF key", skin, lit = true) {
+                    val copied = copiedText(context) ?: state.clips.firstOrNull()?.text
+                    val found = copied?.trim()?.let { GifService.of(it) }
+                    if (copied == null || found == null) {
+                        state.notice = "Copy your Tenor or GIPHY key first, then tap Paste key"
+                    } else {
+                        val k = copied.trim()
+                        state.gifKey = k
+                        state.onGifKey(k)
+                        state.notice = "Key saved: GIFs come from ${found.label} now"
+                        onDone()
+                    }
+                }
+            } else {
+                TextButton("Remove key", "Remove your GIF key", skin) {
+                    state.gifKey = ""
+                    state.onGifKey("")
+                    state.notice = "Key removed: your buddy's GIFs are back"
+                    onDone()
+                }
+            }
+        }
+    }
+}
+
+/** What's copied on the phone, if the keyboard may read it. */
+private fun copiedText(context: Context): String? = runCatching {
+    val clip = context.getSystemService(ClipboardManager::class.java)?.primaryClip
+    if (clip == null || clip.itemCount == 0) null else clip.getItemAt(0).coerceToText(context)?.toString()?.takeIf { it.isNotBlank() }
+}.getOrNull()
 
 @Composable
 private fun GifTile(m: Moment, a: Actor, look: PanelLook, face: Typeface, frame: State<Int>, onClick: () -> Unit) {
@@ -639,9 +914,13 @@ private fun GifTile(m: Moment, a: Actor, look: PanelLook, face: Typeface, frame:
 
 @Composable
 private fun ClipPage(state: KeyboardState, typing: Typing, skin: KeySkin, onKeys: (KeyboardSettings) -> Unit) {
-    val ink = skin.stripText
     val clips = state.clips
+    val pins = state.pins
     val on = state.keys.clipboard
+    fun pinned(next: List<String>) {
+        state.pins = next
+        state.onPins(next)
+    }
     Column(Modifier.fillMaxSize()) {
         Title("Clipboard", skin, state) {
             if (clips.isNotEmpty()) TextButton("Clear", "Clear clipboard", skin) { state.clips = emptyList() }
@@ -650,47 +929,105 @@ private fun ClipPage(state: KeyboardState, typing: Typing, skin: KeySkin, onKeys
                 onKeys(state.keys.copy(clipboard = !on))
             }
         }
-        if (!on) {
-            Empty("Copies aren't kept. Turn it on to have what you copy waiting here for an hour.", skin)
-            return@Column
-        }
-        if (clips.isEmpty()) {
-            Empty("Copy something in any app and it waits here for an hour, ready to paste.\nIt's only kept while the keyboard runs, never saved.", skin)
+        if (pins.isEmpty() && (!on || clips.isEmpty())) {
+            Empty(
+                if (!on) {
+                    "Copies aren't kept. Turn it on to have what you copy waiting here for an hour."
+                } else {
+                    "Copy something in any app and it waits here for an hour, ready to paste.\nIt's only kept while the keyboard runs. Pin one to keep it on this phone."
+                },
+                skin,
+            )
             return@Column
         }
         val now = System.currentTimeMillis()
         LazyVerticalGrid(GridCells.Adaptive(150.dp), modifier = Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(8.dp)) {
-            items(clips, key = { it.at }) { clip ->
-                Column(
-                    Modifier
-                        .padding(4.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(ink.copy(alpha = 0.08f))
-                        .semantics { contentDescription = if (clip.hidden) "Paste hidden copy" else "Paste ${clip.text.take(40)}" }
-                        .clickable { typing.insert(clip.text) }
-                        .padding(start = 12.dp, top = 10.dp, bottom = 6.dp, end = 4.dp),
-                ) {
-                    BasicText(
-                        if (clip.hidden) "••••••••" else clip.text,
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(end = 8.dp),
-                        style = TextStyle(color = ink, fontSize = 14.sp, fontFamily = skin.family),
+            if (pins.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }, contentType = "header") { Header("Pinned", skin) }
+                items(pins, key = { "pin:$it" }) { text ->
+                    ClipCard(text, "Pinned", hidden = false, pinned = true, skin, onPaste = { typing.insert(text) }, onPin = { pinned(pins - text) })
+                }
+            }
+            if (on && clips.isNotEmpty()) {
+                if (pins.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }, contentType = "header") { Header("Recent", skin) }
+                items(clips, key = { it.at }) { clip ->
+                    val isPinned = clip.text in pins
+                    ClipCard(
+                        clip.text,
+                        (if (clip.hidden) "From a password · " else "") + ago(now - clip.at),
+                        hidden = clip.hidden,
+                        pinned = isPinned,
+                        skin = skin,
+                        onPaste = { typing.insert(clip.text) },
+                        // Passwords aren't kept: they can't be pinned.
+                        onPin = if (clip.hidden) null else { { pinned(if (isPinned) pins - clip.text else (listOf(clip.text) + pins).take(KeyVault.MAX_PINS)) } },
+                        onRemove = { state.clips = state.clips - clip },
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        BasicText(
-                            (if (clip.hidden) "From a password · " else "") + ago(now - clip.at),
-                            modifier = Modifier.weight(1f),
-                            style = TextStyle(color = ink.copy(alpha = 0.55f), fontSize = 11.sp, fontFamily = skin.family),
-                        )
-                        Box(Modifier.size(30.dp).semantics { contentDescription = "Remove copy" }.clickable { state.clips = state.clips - clip }, contentAlignment = Alignment.Center) {
-                            Canvas(Modifier.size(10.dp)) { drawClose(ink.copy(alpha = 0.6f)) }
-                        }
-                    }
                 }
             }
         }
     }
+}
+
+/** One copy: tap to paste it; pin it to keep it, or take it off the list. */
+@Composable
+private fun ClipCard(
+    text: String,
+    sub: String,
+    hidden: Boolean,
+    pinned: Boolean,
+    skin: KeySkin,
+    onPaste: () -> Unit,
+    onPin: (() -> Unit)?,
+    onRemove: (() -> Unit)? = null,
+) {
+    val ink = skin.stripText
+    Column(
+        Modifier
+            .padding(4.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (pinned) skin.accent.copy(alpha = 0.22f) else ink.copy(alpha = 0.08f))
+            .semantics { contentDescription = if (hidden) "Paste hidden copy" else "Paste ${text.take(40)}" }
+            .clickable(onClick = onPaste)
+            .padding(start = 12.dp, top = 10.dp, bottom = 6.dp, end = 4.dp),
+    ) {
+        BasicText(
+            if (hidden) "••••••••" else text,
+            maxLines = 4,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(end = 8.dp),
+            style = TextStyle(color = ink, fontSize = 14.sp, fontFamily = skin.family),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BasicText(sub, modifier = Modifier.weight(1f), style = TextStyle(color = ink.copy(alpha = 0.55f), fontSize = 11.sp, fontFamily = skin.family))
+            if (onPin != null) {
+                Box(Modifier.size(30.dp).semantics { contentDescription = if (pinned) "Unpin" else "Pin" }.clickable(onClick = onPin), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.size(14.dp)) { drawPin(ink.copy(alpha = if (pinned) 1f else 0.6f), filled = pinned) }
+                }
+            }
+            if (onRemove != null) {
+                Box(Modifier.size(30.dp).semantics { contentDescription = "Remove copy" }.clickable(onClick = onRemove), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.size(10.dp)) { drawClose(ink.copy(alpha = 0.6f)) }
+                }
+            }
+        }
+    }
+}
+
+/** A push pin, filled when it's in. */
+private fun DrawScope.drawPin(ink: Color, filled: Boolean) {
+    val w = size.minDimension
+    val head = Path().apply {
+        moveTo(w * 0.3f, w * 0.05f)
+        lineTo(w * 0.7f, w * 0.05f)
+        lineTo(w * 0.62f, w * 0.38f)
+        lineTo(w * 0.82f, w * 0.58f)
+        lineTo(w * 0.18f, w * 0.58f)
+        lineTo(w * 0.38f, w * 0.38f)
+        close()
+    }
+    if (filled) drawPath(head, ink) else drawPath(head, ink, style = Stroke(w * 0.1f, join = StrokeJoin.Round))
+    drawLine(ink, Offset(w * 0.5f, w * 0.58f), Offset(w * 0.5f, w * 0.97f), strokeWidth = w * 0.1f, cap = StrokeCap.Round)
 }
 
 @Composable

@@ -114,6 +114,18 @@ class KeyboardState {
     /** Your copies from the last hour, newest first. */
     var clips by mutableStateOf(emptyList<Clip>())
 
+    /** Copies you pinned: they stay until you unpin them, kept on this phone only. */
+    var pins by mutableStateOf(emptyList<String>())
+
+    /** Called when [pins] change, so they can be saved. */
+    var onPins: (List<String>) -> Unit = {}
+
+    /** Your key for a GIF service (Tenor or GIPHY), for GIFs from the internet; empty when there's none. */
+    var gifKey by mutableStateOf("")
+
+    /** Called when [gifKey] changes, so it can be saved. */
+    var onGifKey: (String) -> Unit = {}
+
     /** When the copy last offered on the toolbar was made: pasted or waved off, it isn't offered again. */
     var pasted by mutableLongStateOf(0L)
 
@@ -138,6 +150,15 @@ class KeyboardState {
 
     /** The suggestion strip, in the order shown; empty shows the toolbar. */
     var suggestions by mutableStateOf(emptyList<Suggestion>())
+
+    /** An emoji for the word being typed, at the end of the strip; null when none fits. */
+    var emojiHint by mutableStateOf<String?>(null)
+
+    /**
+     * Sliding left from delete: the words that go when you let go, shown in the strip; empty
+     * while none are picked yet, null when you're not sliding.
+     */
+    var erasing by mutableStateOf<String?>(null)
 
     /** The letter style picker is open. */
     var styling by mutableStateOf(false)
@@ -170,6 +191,12 @@ class Typing(private val state: KeyboardState, private val editor: Editor) {
 
     /** Called with each word you finish (never in private fields), so the buddy can react to it. */
     var onWord: (String) -> Unit = {}
+
+    /** The emoji for a word ("pizza" → 🍕), or null; set by the keyboard, which has the emoji. */
+    var emojiFor: (String) -> String? = { null }
+
+    /** How many characters before the cursor are marked to go, sliding left from delete. */
+    private var marked = 0
 
     private val before = StringBuilder()
     private val word = StringBuilder()
@@ -399,6 +426,88 @@ class Typing(private val state: KeyboardState, private val editor: Editor) {
             cursor = -1
         }
         recompose()
+        refresh()
+        caps()
+    }
+
+    /**
+     * Sliding left from delete, like the phone keyboard: the last [words] words are marked
+     * (underlined in the field and shown in the strip) to go when you let go; none, as you
+     * slide back, keeps them all. The word being typed stays as you typed it.
+     */
+    fun markWords(words: Int) {
+        if (state.search != null || selecting) return
+        if (word.isNotEmpty()) {
+            editor.finishComposing()
+            before.append(shown)
+            trim()
+            word.setLength(0)
+            shown = ""
+            glided = false
+            undo = null
+            state.suggestions = emptyList()
+            state.emojiHint = null
+        }
+        val n = wordSpan(before, words)
+        if (n == marked) {
+            if (state.erasing == null) state.erasing = ""
+            return
+        }
+        marked = n
+        if (n > 0 && cursor >= n) editor.recompose(n, cursor) else editor.finishComposing()
+        state.erasing = before.takeLast(n).toString().trim()
+    }
+
+    /** The slide from delete was cut short (the keys changed): nothing goes. */
+    fun cancelErase() {
+        marked = 0
+        state.erasing = null
+        editor.finishComposing()
+    }
+
+    /** Let go after sliding from delete: the marked words go. */
+    fun eraseMarked() {
+        val n = marked
+        marked = 0
+        state.erasing = null
+        if (n <= 0) {
+            editor.finishComposing()
+            return
+        }
+        if (cursor >= n) {
+            // The marked words are the underlined text: replacing it with nothing takes them out.
+            editor.commit("")
+        } else {
+            // Where the cursor is wasn't known, so nothing was underlined: delete before it.
+            editor.finishComposing()
+            editor.deleteBefore(n)
+        }
+        moved(-n)
+        before.setLength((before.length - n).coerceAtLeast(0))
+        undo = null
+        keep = null
+        space = Space.NONE
+        lastWasSpace = false
+        refresh()
+        caps()
+    }
+
+    /** The emoji at the end of the strip: your word stays as typed, and the emoji goes after it. */
+    fun addEmoji(emoji: String) {
+        if (emoji.isEmpty()) return
+        val glide = glided
+        if (word.isNotEmpty()) {
+            commitWord(word.toString())
+            put(" ")
+        } else if (glide || needsSpaceBefore()) {
+            put(" ")
+        }
+        undo = null
+        keep = null
+        lastWasSpace = false
+        selecting = false
+        put("$emoji ")
+        space = Space.AUTO
         refresh()
         caps()
     }
@@ -679,9 +788,11 @@ class Typing(private val state: KeyboardState, private val editor: Editor) {
         val s = speller
         if (word.isEmpty() || s == null || !suggesting()) {
             state.suggestions = emptyList()
+            state.emojiHint = null
             return
         }
         val typed = word.toString()
+        state.emojiHint = if (state.keys.emojiSuggest && !state.field.incognito && typed.length >= MIN_EMOJI_WORD) emojiFor(typed) else null
         if (glided) {
             val alts = alternatives.filter { it != typed }
             state.suggestions = listOfNotNull(
@@ -724,6 +835,22 @@ class Typing(private val state: KeyboardState, private val editor: Editor) {
 
         /** The longest search. */
         private const val SEARCH_MAX = 32
+
+        /** The shortest word that gets an emoji at the end of the strip. */
+        private const val MIN_EMOJI_WORD = 3
+
+        /**
+         * How many characters the last [words] words take at the end of [text], with the spaces
+         * after them: a word is anything between spaces, so "it's done." is two.
+         */
+        fun wordSpan(text: CharSequence, words: Int): Int {
+            var i = text.length
+            repeat(words.coerceAtLeast(0)) {
+                while (i > 0 && text[i - 1].isWhitespace()) i--
+                while (i > 0 && !text[i - 1].isWhitespace()) i--
+            }
+            return text.length - i
+        }
 
         /** Punctuation that trades places with a space put after a picked word. */
         private val SWAPS = setOf(".", ",", "!", "?", ";", ":")

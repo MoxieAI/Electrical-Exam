@@ -3,7 +3,21 @@
 These ideas build on your *Chrome Launcher* idea book; I left out what it already covers.
 Each one is rated by how hard it is to build on top of this code.
 
-## Status: what's built (version 0.14.1)
+## Status: what's built (version 0.15.0)
+
+New in 0.15.0, GIFs from the internet, typing like the phone keyboard, and cards that move:
+- **Done:**
+  - GIFs from Tenor or GIPHY with your own key (pasted on the keyboard, kept on the phone,
+    out of backups): trending, everyday searches, search, paging, credit, send.
+  - Keys sized to the screen like the phone keyboard (from the shorter side, 411dp baseline).
+  - Slide left from delete to delete whole words; emoji suggestions in the strip; pinned clips.
+  - Notification cards: color (the app's own too), see-through, text size, icon; seven
+    entrances, six idle motions, six exit effects drawn from a picture of the card, plus
+    glow, tilt, fading with age and a shine on arrival; a live preview in Settings.
+- **Next, if wanted:**
+  - Stickers from the internet (Tenor and GIPHY have them too).
+  - Group notifications by app, with a stack that fans out.
+
 
 New in 0.14.1, the keyboard checked against the phone keyboard's screenshots:
 - **Done:**

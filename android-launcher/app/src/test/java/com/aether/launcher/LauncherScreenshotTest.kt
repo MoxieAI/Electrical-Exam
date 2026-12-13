@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.geometry.Size
@@ -110,6 +111,10 @@ import com.aether.launcher.ui.home.NowPlayingChip
 import com.aether.launcher.ui.keyboard.ChromeKeyboard
 import com.aether.launcher.ui.keyboard.Caps
 import com.aether.launcher.ui.overlay.KeyboardStudioPage
+import com.aether.launcher.ui.overlay.CardBurst
+import com.aether.launcher.ui.overlay.CardLookPreview
+import com.aether.launcher.ui.overlay.drawBurst
+import com.aether.launcher.ui.overlay.drawSkin
 import com.aether.launcher.ui.keyboard.FieldKind
 import com.aether.launcher.ui.keyboard.GlideTyping
 import com.aether.launcher.ui.keyboard.KeyboardState
@@ -2481,6 +2486,262 @@ class LauncherScreenshotTest {
         val top = (full.height * 0.74f).toInt()
         val strip = Bitmap.createBitmap(full, 0, top, full.width, full.height - top)
         return Bitmap.createScaledBitmap(strip, strip.width / 2, strip.height / 2, true)
+    }
+
+    // 0.15: GIFs from the internet, and notification cards with looks, motion and ways to go.
+
+    @Test
+    fun chromeKeysInternetGifs() {
+        val frames = List(4) { f -> IntArray(48 * 32) { i -> android.graphics.Color.HSVToColor(floatArrayOf((i % 48 * 7f + f * 40f) % 360f, 0.6f, 1f)) } }
+        val pic = com.aether.launcher.ui.keyboard.GifWriter.bytes(frames, 48, 32, 120)
+        val asked = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val real = com.aether.launcher.ui.keyboard.WebGifs.get
+        com.aether.launcher.ui.keyboard.WebGifs.get = { url ->
+            asked += url
+            val made = madeUpGifs.indexOfFirst { url == "https://media.example/w${it.first}.gif" }
+            when {
+                // The first page: made-up GIFs of all shapes, as the trending ones would come.
+                url.startsWith("https://tenor.googleapis.com/v2/featured?") && "pos=" !in url -> trendingJson().toByteArray()
+                url.startsWith("https://tenor.googleapis.com/") -> KeysAndCardsTest.TENOR_JSON.toByteArray()
+                made >= 0 -> madeUpGif(madeUpGifs[made])
+                url == "https://media.example/t1.gif" -> madeUpGif(Triple("HELLO", 160, 116))
+                else -> pic
+            }
+        }
+        try {
+            val saved = mutableListOf<String>()
+            val state = KeyboardState().apply {
+                settings = Preset.REEF.applyTo(LauncherSettings())
+                onGifKey = { saved += it }
+            }
+            val field = chromeKeys(state, FieldKind(caps = Caps.NONE))
+            val got = mutableListOf<Pair<File, String>>()
+            field.onImage = { file, mime ->
+                got += file to mime
+                com.aether.launcher.ui.keyboard.Sent.IN_APP
+            }
+            tapKeys("Emoji", gap = 300)
+            compose.onNodeWithContentDescription("GIFs").performClick()
+            advance(600)
+            // No key yet: your buddy's GIFs, with how to get GIFs from the internet first.
+            compose.onNodeWithText("GIFs from the internet").assertExists()
+            snap("79-chrome-keys-gif-key")
+            // Nothing that looks like a key is copied: it says what to do.
+            compose.onNodeWithContentDescription("Paste your GIF key").performClick()
+            advance(200)
+            assertEquals("Copy your Tenor or GIPHY key first, then tap Paste key", state.notice)
+            val clipboard = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+                .getSystemService(android.content.ClipboardManager::class.java)
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("key", KeysAndCardsTest.TENOR_KEY))
+            compose.onNodeWithContentDescription("Paste your GIF key").performClick()
+            advance(200)
+            assertEquals(KeysAndCardsTest.TENOR_KEY, state.gifKey)
+            assertEquals(listOf(KeysAndCardsTest.TENOR_KEY), saved)
+            settle({ "asked $asked" }) { compose.onAllNodesWithContentDescription("Cat waving hello").fetchSemanticsNodes().isNotEmpty() }
+            assertTrue(asked.first(), asked.first().contains("/v2/featured?"))
+            // The first screenful of pictures, once they've come and the notice has gone.
+            settle({ "asked $asked" }) { madeUpGifs.take(3).all { (word) -> "https://media.example/w$word.gif" in asked } }
+            settle({ "notice ${state.notice}" }) { state.notice == null }
+            advance(300)
+            snap("79a-chrome-keys-internet-gifs")
+            // The credit at the end, and no more pages asked for than there are.
+            val grid = androidx.compose.ui.test.hasScrollToIndexAction() and androidx.compose.ui.test.hasAnyDescendant(androidx.compose.ui.test.hasContentDescription("LOL"))
+            compose.onNode(grid).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex) { it(madeUpGifs.size + 1) }
+            advance(300)
+            compose.onNodeWithText("Powered by Tenor").assertExists()
+            assertTrue("asked ${asked.size} times", asked.size < 20)
+            compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction() and androidx.compose.ui.test.hasAnyDescendant(androidx.compose.ui.test.hasText("Powered by Tenor")))
+                .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex) { it(0) }
+            advance(300)
+            // Tap one: the bigger one is fetched and sent.
+            compose.onNodeWithContentDescription("Cat waving hello").performClick()
+            settle({ "notice ${state.notice}" }) { got.isNotEmpty() && state.notice == null }
+            assertEquals("image/gif", got.single().second)
+            assertTrue(asked.contains("https://media.example/m1.gif"))
+            // Searching asks Tenor.
+            compose.onNodeWithContentDescription("Search Tenor").performClick()
+            advance(300)
+            tapKeys("c", "a", "t", gap = 90)
+            compose.onNodeWithText("Enter searches Tenor for “cat”").assertExists()
+            tapKeys("Enter", gap = 300)
+            settle({ "asked $asked" }) { asked.any { "/v2/search?" in it && "q=cat" in it } }
+            compose.onNodeWithContentDescription("Clear search").performClick()
+            advance(300)
+            // Your key, at the end of the tabs: take it away and your buddy's GIFs are back.
+            compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction() and androidx.compose.ui.test.hasAnyDescendant(androidx.compose.ui.test.hasContentDescription("Trending")))
+                .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex) { it(com.aether.launcher.ui.keyboard.WEB_TABS.lastIndex) }
+            advance(300)
+            compose.onNodeWithContentDescription("Key").performClick()
+            advance(300)
+            compose.onNodeWithContentDescription("Remove your GIF key").performClick()
+            advance(300)
+            assertEquals("", state.gifKey)
+            assertEquals("", saved.last())
+            compose.onNodeWithText("GIFs from the internet").assertExists()
+        } finally {
+            com.aether.launcher.ui.keyboard.WebGifs.get = real
+        }
+    }
+
+    /** Made-up trending GIFs for the screen test: a word, and how wide and tall. */
+    private val madeUpGifs = listOf(
+        Triple("LOL", 160, 120), Triple("YAY!", 150, 150), Triple("OMG", 160, 100), Triple("HI!", 150, 140),
+        Triple("NOPE", 160, 120), Triple("WOW", 140, 160), Triple("HUGS", 160, 110), Triple("BYE!", 150, 130),
+    )
+
+    /** Tenor's answer for the first page: the cat from the API test, then the made-up ones. */
+    private fun trendingJson(): String {
+        val made = madeUpGifs.joinToString(",") { (word, w, h) ->
+            """{"id":"w$word","content_description":"$word","media_formats":{""" +
+                """"tinygif":{"url":"https://media.example/w$word.gif","dims":[$w,$h]},""" +
+                """"mediumgif":{"url":"https://media.example/w$word.gif","dims":[$w,$h]}}}"""
+        }
+        return """{"results":[
+            {"id":"111","content_description":"Cat waving hello","media_formats":{
+              "tinygif":{"url":"https://media.example/t1.gif","dims":[220,160]},
+              "mediumgif":{"url":"https://media.example/m1.gif","dims":[498,362]}}},
+            $made],"next":""}"""
+    }
+
+    /** A made-up GIF: [word] bouncing on a color of its own, over four frames. */
+    private fun madeUpGif(gif: Triple<String, Int, Int>): ByteArray {
+        val (word, w, h) = gif
+        val hue = (word.hashCode() and 0xFFFF) % 360f
+        val frames = List(4) { f ->
+            val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            canvas.drawColor(android.graphics.Color.HSVToColor(floatArrayOf(hue, 0.42f, 1f)))
+            val blob = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.HSVToColor(floatArrayOf((hue + 36f) % 360f, 0.62f, 0.96f)) }
+            canvas.drawCircle(w * 0.16f, h * (0.8f - f * 0.03f), h * 0.3f, blob)
+            canvas.drawCircle(w * 0.88f, h * (0.18f + f * 0.03f), h * 0.24f, blob)
+            val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.WHITE
+                textSize = minOf(h * 0.34f, w * 1.5f / word.length.coerceAtLeast(1))
+                textAlign = Paint.Align.CENTER
+                typeface = Typeface.DEFAULT_BOLD
+            }
+            val y = h / 2f - (text.descent() + text.ascent()) / 2f - (if (f % 2 == 0) h * 0.05f else 0f)
+            val shade = Paint(text).apply { color = android.graphics.Color.argb(90, 0, 0, 0) }
+            canvas.drawText(word, w / 2f + 3f, y + 3f, shade)
+            canvas.drawText(word, w / 2f, y, text)
+            IntArray(w * h).also { bitmap.getPixels(it, 0, w, 0, 0, w, h) }
+        }
+        return com.aether.launcher.ui.keyboard.GifWriter.bytes(frames, w, h, 160)
+    }
+
+    @Test
+    fun notificationCardLooksAndWaysToGo() {
+        seedNotifications()
+        try {
+            val look = com.aether.launcher.data.CardLook(
+                tint = com.aether.launcher.data.CardTint.ROSE,
+                fill = com.aether.launcher.data.CardFill.SOFT,
+                text = com.aether.launcher.data.CardText.LARGE,
+                icon = com.aether.launcher.data.CardIcon.CIRCLE,
+                idle = com.aether.launcher.data.CardIdle.PULSE,
+                exit = com.aether.launcher.data.CardExit.SHATTER,
+                glow = true,
+                age = true,
+            )
+            show(LauncherSettings(cardLook = look))
+            pullDown()
+            snap("77-notification-card-look")
+            compose.onNodeWithText("Maya").performTouchInput {
+                down(center)
+                repeat(8) { moveBy(Offset(90f, 0f), delayMillis = 16) }
+                up()
+            }
+            advance(260)
+            snap("77a-notification-shatter")
+            advance(1300)
+            assertEquals(4, com.aether.launcher.system.NotificationCenter.cards.value.size)
+            // Clear all: each one burns up in turn; the reminder that can't be cleared stays.
+            model.settings.value = LauncherSettings(cardLook = look.copy(exit = com.aether.launcher.data.CardExit.BURN))
+            advance(400)
+            compose.onNodeWithText("Clear all").performClick()
+            advance(650)
+            snap("77b-notification-burn")
+            advance(1600)
+            assertEquals(2, com.aether.launcher.system.NotificationCenter.cards.value.size)
+        } finally {
+            com.aether.launcher.system.NotificationCenter.clear()
+        }
+    }
+
+    @Test
+    fun notificationCardWaysToGo() {
+        val kinds = com.aether.launcher.data.CardExit.entries.filter { it != com.aether.launcher.data.CardExit.AUTO && it != com.aether.launcher.data.CardExit.FLING }
+        val card = cardPicture()
+        compose.setContent {
+            Column(Modifier.fillMaxSize().background(Color(0xFF15171F)).padding(8.dp)) {
+                kinds.forEach { kind ->
+                    BasicText(kind.label, style = TextStyle(color = Color.White, fontSize = 13.sp), modifier = Modifier.padding(top = 6.dp))
+                    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().weight(1f)) {
+                        // Three moments of each, early to late, each kept to its own square.
+                        momentsOf(kind).forEach { p ->
+                            androidx.compose.foundation.Canvas(Modifier.weight(1f).fillMaxSize().padding(3.dp).clipToBounds()) {
+                                val r = androidx.compose.ui.geometry.Rect(Offset(size.width * 0.08f, size.height * 0.3f), Size(size.width * 0.84f, size.height * 0.36f))
+                                drawBurst(CardBurst(kind, r, card, Color(0xFFFF6F9C), seed = 7), r, p)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        advance(100)
+        snap("78-notification-ways-to-go")
+    }
+
+    /** When to look at each way to go, as shares of its effect. */
+    private fun momentsOf(kind: com.aether.launcher.data.CardExit) = when (kind) {
+        com.aether.launcher.data.CardExit.SHATTER -> listOf(0.03f, 0.1f, 0.2f)
+        com.aether.launcher.data.CardExit.BURN -> listOf(0.25f, 0.5f, 0.75f)
+        com.aether.launcher.data.CardExit.POOF -> listOf(0.12f, 0.3f, 0.55f)
+        com.aether.launcher.data.CardExit.CONFETTI -> listOf(0.06f, 0.15f, 0.3f)
+        com.aether.launcher.data.CardExit.SPARKS -> listOf(0.15f, 0.4f, 0.7f)
+        else -> listOf(0.2f, 0.5f, 0.8f)
+    }
+
+    /** A sparkly card with an icon and lines of text, as the bursts would get it. */
+    private fun cardPicture(): androidx.compose.ui.graphics.ImageBitmap {
+        val img = androidx.compose.ui.graphics.ImageBitmap(360, 110)
+        androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(
+            androidx.compose.ui.unit.Density(2f),
+            androidx.compose.ui.unit.LayoutDirection.Ltr,
+            androidx.compose.ui.graphics.Canvas(img),
+            Size(360f, 110f),
+        ) {
+            drawSkin(com.aether.launcher.data.CardSkin.SPARKLE, Color(0xFFFF6F9C), 7)
+            drawCircle(Color.White.copy(alpha = 0.9f), 20f, Offset(44f, 55f))
+            val bar = androidx.compose.ui.geometry.CornerRadius(6f)
+            drawRoundRect(Color.White, Offset(80f, 30f), Size(130f, 13f), bar)
+            drawRoundRect(Color.White.copy(alpha = 0.75f), Offset(80f, 54f), Size(230f, 10f), bar)
+            drawRoundRect(Color.White.copy(alpha = 0.75f), Offset(80f, 72f), Size(180f, 10f), bar)
+        }
+        return img
+    }
+
+    @Test
+    fun cardLookPreviewPlaysAndComesBack() {
+        compose.setContent {
+            AetherLook(LauncherSettings()) {
+                Box(Modifier.fillMaxSize().background(Color(0xFF22252F)).padding(16.dp)) {
+                    CardLookPreview(
+                        com.aether.launcher.data.CardSkin.GLASS,
+                        Color(0xFF4F8DFF),
+                        com.aether.launcher.data.CardLook(exit = com.aether.launcher.data.CardExit.CONFETTI, glow = true),
+                    )
+                }
+            }
+        }
+        advance(1200)
+        compose.onNodeWithContentDescription("Notification from messages: Sam").assertExists()
+        compose.onNodeWithText("Play: swipe it away").performClick()
+        advance(300)
+        compose.onNodeWithText("Coming back…").assertExists()
+        advance(1600)
+        compose.onNodeWithText("Play: swipe it away").assertExists()
+        compose.onNodeWithContentDescription("Notification from messages: Sam").assertExists()
     }
 
     private fun saveGrid(name: String, tiles: List<Bitmap>, columns: Int) {

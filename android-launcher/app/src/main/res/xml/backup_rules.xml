@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Everything backs up as usual, except the keyboard's pinned copies and your GIF key. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="keyboard_private.xml" />
+</full-backup-content>
