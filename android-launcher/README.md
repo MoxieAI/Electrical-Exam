@@ -52,6 +52,12 @@ liquid-chrome board.
 |---|
 | ![](docs/settings-buddy.jpg) |
 
+**New in 0.15.1: other ways to say it**
+
+| Type a word: other ways to say it wait in the strip | Tap one and it takes your word's place | Fancier first: the advanced words lead |
+|---|---|---|
+| ![](docs/keyboard-other-ways.jpg) | ![](docs/keyboard-ways-swapped.jpg) | ![](docs/keyboard-fancier-ways.jpg) |
+
 **New in 0.15: GIFs from the internet, and notification cards you can style and set in motion**
 
 | GIFs from Tenor or GIPHY, with your own key | How to get a key, over your buddy's GIFs | Cards: rose, glowing, large text, round icons | Swiped away: it shatters | Clear all: they burn up |
@@ -232,6 +238,31 @@ Honk (the Molten clock) without their color layers; phones on Android 13+ show t
 full color.
 
 ## What's in it
+
+### New in 0.15.1: other ways to say it
+
+Type a word and finish it with a space, and Chrome Keys offers other ways to say it in the
+strip: **hello** offers hi, hey, hiya, howdy, greetings, salutations; **good** offers great,
+nice, solid, excellent, splendid, superb. Your word comes first, then ≈ and the others. Tap
+one and it takes your word's place. The one in your text is lit, and nothing moves, so you
+can try another or tap your word to go back. A comma or period after the word stays where it
+is, capitals carry over (Hello offers Hi), and a period typed next tucks in after the new
+word, like after a suggestion. The ✕ hides them until the next word.
+
+Under **Other ways to say it** in the keyboard's settings, pick:
+
+- **Everyday first:** the words people say most lead, the fancier ones after.
+- **Fancier first:** the smart setting. Advanced words (splendid, delighted, enormous) lead,
+  for when you want your writing to sound sharper.
+- **Off:** the toolbar stays after each word.
+
+About 1,170 words have other ways to say them. The most common ones were chosen by
+hand; the rest come from WordNet, Princeton's word database, kept only where a word's
+main meaning matches. It's all on your phone: nothing you type is looked up anywhere. They
+never show in password fields or wherever suggestions are off, and swear words are never
+offered.
+
+![](docs/keyboard-other-ways-setting.jpg)
 
 ### New in 0.15: GIFs from the internet, typing like the phone keyboard, and notification cards that move
 

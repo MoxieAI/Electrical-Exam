@@ -1,6 +1,7 @@
 package com.aether.launcher.ui.keyboard
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -25,13 +26,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -44,15 +53,16 @@ import androidx.compose.ui.unit.sp
 import com.aether.launcher.data.KeyboardSettings
 
 /**
- * The strip over the keys: suggestions while you type a word; otherwise the toolbar, laid out
- * like the phone keyboard's (every tool, stickers, GIFs, letter styles, settings, clipboard and
- * the mic); the letter style picker; or, while you search for an emoji, GIF or sticker, the
- * search and what it finds.
+ * The strip over the keys: suggestions while you type a word; other ways to say the word you
+ * just typed; otherwise the toolbar, laid out like the phone keyboard's (every tool, stickers,
+ * GIFs, letter styles, settings, clipboard and the mic); the letter style picker; or, while you
+ * search for an emoji, GIF or sticker, the search and what it finds.
  */
 @Composable
 internal fun KeyStrip(state: KeyboardState, typing: Typing, skin: KeySkin, height: Dp, onKeys: (KeyboardSettings) -> Unit) {
     Box(Modifier.fillMaxWidth().height(height)) {
         val erasing = state.erasing
+        val ways = state.ways
         when {
             erasing != null -> EraseStrip(erasing, skin)
             state.search != null -> SearchStrip(state, typing, skin)
@@ -61,6 +71,7 @@ internal fun KeyStrip(state: KeyboardState, typing: Typing, skin: KeySkin, heigh
                 typing.addEmoji(e)
                 rememberEmoji(state, e)
             }
+            ways != null -> WaysStrip(ways, skin, onSay = { typing.sayInstead(it) }) { typing.hideWays() }
             else -> Toolbar(state, typing, skin)
         }
     }
@@ -133,6 +144,86 @@ private fun Suggestions(list: List<Suggestion>, emoji: String?, skin: KeySkin, o
         }
     }
 }
+
+/**
+ * Other ways to say the word just typed: your word, then ≈ and the other ways. Tap one and it
+ * takes your word's place; the one in the text is lit, and your word stays first so you can go
+ * back. Nothing moves as you swap, so the one you tapped stays under your finger.
+ */
+@Composable
+private fun WaysStrip(ways: Ways, skin: KeySkin, onSay: (String) -> Unit, onHide: () -> Unit) {
+    val ink = skin.stripText
+    Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+        // A new word starts at the start, not where the last one was scrolled to.
+        key(ways.word) {
+            val scroll = rememberScrollState()
+            Row(
+                Modifier
+                    .weight(1f)
+                    .fadedEdges(scroll)
+                    .horizontalScroll(scroll)
+                    .padding(horizontal = 8.dp)
+                    .semantics { contentDescription = "Other ways to say ${ways.word}" },
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                WayChip("“${ways.word}”", ways.word, ways.shown == ways.word, skin, onSay)
+                BasicText("≈", modifier = Modifier.padding(horizontal = 2.dp), style = TextStyle(color = ink.copy(alpha = 0.6f), fontSize = 20.sp, fontWeight = FontWeight.Bold))
+                ways.options.forEach { way -> WayChip(way, way, way == ways.shown, skin, onSay) }
+            }
+        }
+        Box(
+            Modifier.size(40.dp).semantics { contentDescription = "Hide other ways" }.clickable(onClick = onHide),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.size(12.dp)) { drawClose(ink.copy(alpha = 0.7f)) }
+        }
+    }
+}
+
+/** One way to say it: lit when it's the one in the text. */
+@Composable
+private fun WayChip(label: String, way: String, on: Boolean, skin: KeySkin, onSay: (String) -> Unit) {
+    Box(
+        Modifier
+            .height(30.dp)
+            .clip(RoundedCornerShape(15.dp))
+            .background(if (on) skin.accent.copy(alpha = 0.35f) else skin.stripText.copy(alpha = 0.08f))
+            .semantics { contentDescription = if (on) "$way, in your text" else "Say $way instead" }
+            .clickable(enabled = !on) { onSay(way) }
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(
+            label,
+            maxLines = 1,
+            softWrap = false,
+            style = TextStyle(color = if (on) skin.accentText else skin.stripText, fontSize = 15.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, fontFamily = skin.family),
+        )
+    }
+}
+
+/** The ends of a scrolling row fade out where there's more to scroll to. */
+private fun Modifier.fadedEdges(scroll: ScrollState): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val fade = FADE.toPx().coerceAtMost(size.width / 2f)
+        if (fade <= 0f) return@drawWithContent
+        if (scroll.canScrollBackward) {
+            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), startX = 0f, endX = fade), size = Size(fade, size.height), blendMode = BlendMode.DstIn)
+        }
+        if (scroll.canScrollForward) {
+            drawRect(
+                Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - fade, endX = size.width),
+                topLeft = Offset(size.width - fade, 0f),
+                size = Size(fade, size.height),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+    }
+
+/** How wide the fade at a scrolling row's ends is. */
+private val FADE = 20.dp
 
 /** How recent a copy must be to be offered for pasting on the toolbar, ms. */
 private const val FRESH_CLIP = 60_000L

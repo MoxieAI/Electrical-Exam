@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.aether.launcher.data.KeyboardSettings
 import com.aether.launcher.data.LauncherSettings
+import com.aether.launcher.data.WordWays
 import java.io.File
 
 enum class ShiftState { OFF, ONCE, LOCK }
@@ -86,6 +87,12 @@ data class FieldKind(
 /** One word in the suggestion strip. [main] is what a space will type; [typed] is your own spelling. */
 data class Suggestion(val text: String, val main: Boolean = false, val typed: Boolean = false)
 
+/**
+ * Other ways to say [word], the word just typed: [options] in the order shown, and [shown], the
+ * one in the text now ([word] until you pick another).
+ */
+data class Ways(val word: String, val options: List<String>, val shown: String = word)
+
 /** Everything the keyboard shows about the field and what's being typed. */
 @Stable
 class KeyboardState {
@@ -154,6 +161,9 @@ class KeyboardState {
     /** An emoji for the word being typed, at the end of the strip; null when none fits. */
     var emojiHint by mutableStateOf<String?>(null)
 
+    /** Other ways to say the word just typed, in the strip in place of the toolbar; null when there are none. */
+    var ways by mutableStateOf<Ways?>(null)
+
     /**
      * Sliding left from delete: the words that go when you let go, shown in the strip; empty
      * while none are picked yet, null when you're not sliding.
@@ -195,6 +205,9 @@ class Typing(private val state: KeyboardState, private val editor: Editor) {
     /** The emoji for a word ("pizza" → 🍕), or null; set by the keyboard, which has the emoji. */
     var emojiFor: (String) -> String? = { null }
 
+    /** Other ways to say words, for the strip after a word; null until it's read. */
+    var thesaurus: Thesaurus? = null
+
     /** How many characters before the cursor are marked to go, sliding left from delete. */
     private var marked = 0
 
@@ -222,6 +235,15 @@ class Typing(private val state: KeyboardState, private val editor: Editor) {
     /** Text is selected: typing replaces it and backspace deletes it. */
     private var selecting = false
 
+    /** The last word finished, as typed or picked, for other ways to say it. */
+    private var said: String? = null
+
+    /** Other ways to say a word you swapped it for one of: kept, so you can swap again or back. */
+    private var held: Ways? = null
+
+    /** Other ways were waved off: not offered again until the next word. */
+    private var waysHidden = false
+
     /** Where our own edits put the cursor, oldest first, so reports of them aren't taken for a move. */
     private val expected = ArrayDeque<Int>()
     private var cursor = -1
@@ -240,6 +262,7 @@ class Typing(private val state: KeyboardState, private val editor: Editor) {
         lastWasSpace = false
         undo = null
         keep = null
+        forgetSaid()
         selecting = selStart != selEnd && selStart >= 0
         expected.clear()
         cursor = minOf(selStart, selEnd)
@@ -583,6 +606,7 @@ class Typing(private val state: KeyboardState, private val editor: Editor) {
         space = Space.NONE
         undo = null
         keep = null
+        forgetSaid()
         lastWasSpace = false
         selecting = selStart != selEnd
         expected.clear()
@@ -603,10 +627,39 @@ class Typing(private val state: KeyboardState, private val editor: Editor) {
             glided = false
         }
         undo = null
+        forgetSaid()
         space = Space.NONE
         expected.clear()
         cursor = -1
         editor.moveCursor(steps)
+        refresh()
+    }
+
+    /**
+     * Another way to say the word just typed, from the strip: it takes the word's place, and the
+     * punctuation and space after it stay. A bare space is then the keyboard's, like after a pick,
+     * so a period trades places with it. The other ways stay in the strip, with the word you typed
+     * first, so you can swap again or back.
+     */
+    fun sayInstead(way: String) {
+        val w = state.ways ?: return
+        if (way == w.shown || word.isNotEmpty() || way.isBlank()) return
+        val end = waysEnd(w.shown) ?: return
+        val tail = before.substring(before.length - end)
+        del(state.style.apply(w.shown).length + end)
+        put(state.style.apply(way) + tail)
+        if (end == 1) space = Space.AUTO
+        undo = null
+        keep = null
+        held = w.copy(shown = way)
+        refresh()
+        caps()
+    }
+
+    /** The other ways were waved off: the toolbar comes back until the next word. */
+    fun hideWays() {
+        waysHidden = true
+        held = null
         refresh()
     }
 
@@ -684,6 +737,7 @@ class Typing(private val state: KeyboardState, private val editor: Editor) {
     fun restyle() {
         speller?.blockRude = state.keys.blockRude
         glider?.blockRude = state.keys.blockRude
+        held = null
         if (word.isNotEmpty()) composeWord()
         refresh()
     }
@@ -706,6 +760,9 @@ class Typing(private val state: KeyboardState, private val editor: Editor) {
 
     private fun commitWord(text: String) {
         if (!state.private && !state.field.private && !state.field.incognito) onWord(text)
+        said = text
+        held = null
+        waysHidden = false
         val s = state.style.apply(text)
         editor.commit(s)
         moved(s.length - shown.length)
@@ -785,6 +842,7 @@ class Typing(private val state: KeyboardState, private val editor: Editor) {
     }
 
     private fun refresh() {
+        state.ways = if (word.isEmpty()) waysNow() else null
         val s = speller
         if (word.isEmpty() || s == null || !suggesting()) {
             state.suggestions = emptyList()
@@ -811,6 +869,47 @@ class Typing(private val state: KeyboardState, private val editor: Editor) {
         } else {
             listOfNotNull(others.getOrNull(0)?.let { Suggestion(it) }, Suggestion(typed, main = true, typed = true), others.getOrNull(1)?.let { Suggestion(it) })
         }
+    }
+
+    /**
+     * Other ways to say the word just finished, while the cursor is still right after it (and
+     * after a comma or a period and one space); null when there are none or they're off.
+     */
+    private fun waysNow(): Ways? {
+        val order = state.keys.ways
+        if (order == WordWays.OFF || !suggesting() || selecting || waysHidden) {
+            held = null
+            return null
+        }
+        held?.let { h ->
+            if (waysEnd(h.shown) != null) return h
+            held = null
+        }
+        val w = said ?: return null
+        if (waysEnd(w) == null) return null
+        val options = thesaurus?.ways(w, fancier = order == WordWays.FANCIER).orEmpty()
+        return if (options.isEmpty()) null else Ways(w, options)
+    }
+
+    /**
+     * How many characters follow [w] at the cursor: its space, or a mark and a space ("hello, "
+     * is 2); null when the text before the cursor doesn't end with [w] that way.
+     */
+    private fun waysEnd(w: String): Int? {
+        if (!before.endsWith(' ')) return null
+        val styled = state.style.apply(w)
+        val end = if (before.length >= 2 && before[before.length - 2] in WAYS_MARKS) 2 else 1
+        val start = before.length - end - styled.length
+        if (start < 0 || before.substring(start, before.length - end) != styled) return null
+        // A whole word: nothing that's part of a word right before it.
+        if (start > 0 && (before[start - 1].isLetterOrDigit() || before[start - 1] == '\'' || before[start - 1] == '’')) return null
+        return end
+    }
+
+    private fun forgetSaid() {
+        said = null
+        held = null
+        waysHidden = false
     }
 
     /** Capitals where the field wants them: a sentence start, every word, or everything. */
@@ -854,6 +953,9 @@ class Typing(private val state: KeyboardState, private val editor: Editor) {
 
         /** Punctuation that trades places with a space put after a picked word. */
         private val SWAPS = setOf(".", ",", "!", "?", ";", ":")
+
+        /** Marks a word can have after it and still be offered other ways to say it. */
+        private const val WAYS_MARKS = ".,!?;:"
 
         /** At the start of the text, after a new line, or after a sentence's end and a space. */
         fun sentenceStart(text: CharSequence): Boolean {

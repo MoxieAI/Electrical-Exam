@@ -660,8 +660,8 @@ class LauncherScreenshotTest {
         }
     }
 
-    /** Chrome Keys over a practice field, with the real word list when [words] is set. */
-    private fun chromeKeys(state: KeyboardState, kind: FieldKind, words: Boolean = false): PracticeField {
+    /** Chrome Keys over a practice field, with the real word list when [words] is set, and other ways to say words when [ways] is. */
+    private fun chromeKeys(state: KeyboardState, kind: FieldKind, words: Boolean = false, ways: Boolean = false): PracticeField {
         val field = PracticeField()
         val typing = Typing(state, field)
         if (words) {
@@ -669,6 +669,7 @@ class LauncherScreenshotTest {
             typing.speller = Speller(lexicon)
             typing.glider = GlideTyping(lexicon)
         }
+        if (ways) typing.thesaurus = com.aether.launcher.ui.keyboard.Thesaurus.read(File("src/main/assets/words/ways.txt").inputStream())
         typing.start("", 0, 0, kind)
         compose.setContent {
             AetherLook(state.settings) {
@@ -809,6 +810,12 @@ class LauncherScreenshotTest {
         assertEquals(com.aether.launcher.data.KeyShape.PILL, saved.shape)
         assertEquals(com.aether.launcher.data.KeyColors.CANDY, saved.colors)
         assertEquals(LetterStyle.SCRIPT, saved.letterStyle)
+        // Other ways to say it: fancier words first.
+        compose.onNodeWithText("Fancier first").reveal().performClick()
+        advance(300)
+        compose.onNodeWithText("Other ways to say it").assertExists()
+        snap("94c-keyboard-studio-other-ways")
+        assertEquals(com.aether.launcher.data.WordWays.FANCIER, com.aether.launcher.data.Prefs(context).keyboard().ways)
     }
 
     @Test
@@ -2486,6 +2493,43 @@ class LauncherScreenshotTest {
         val top = (full.height * 0.74f).toInt()
         val strip = Bitmap.createBitmap(full, 0, top, full.width, full.height - top)
         return Bitmap.createScaledBitmap(strip, strip.width / 2, strip.height / 2, true)
+    }
+
+    // 0.15.1: other ways to say the word you just typed.
+
+    @Test
+    fun chromeKeysOtherWaysToSayIt() {
+        val state = KeyboardState().apply { settings = Preset.ROSE_GOLD.applyTo(LauncherSettings()); enterLabel = "Send" }
+        val field = chromeKeys(state, FieldKind(), words = true, ways = true)
+        tapKeys("H", "e", "l", "l", "o", "Space")
+        advance(200)
+        assertEquals("Hello ", field.text)
+        // Other ways to say it wait in the strip, cased like the word.
+        compose.onNodeWithContentDescription("Other ways to say Hello").assertExists()
+        compose.onNodeWithContentDescription("Hello, in your text").assertExists()
+        snap("94-chrome-keys-other-ways")
+        compose.onNodeWithContentDescription("Say Hey instead").performClick()
+        advance(200)
+        assertEquals("Hey ", field.text)
+        // Your word stays first, so you can swap back.
+        compose.onNodeWithContentDescription("Say Hello instead").assertExists()
+        compose.onNodeWithContentDescription("Hey, in your text").assertExists()
+        snap("94a-chrome-keys-swapped")
+        // Hidden: the toolbar is back until the next word.
+        compose.onNodeWithContentDescription("Hide other ways").performClick()
+        advance(200)
+        compose.onNodeWithContentDescription("Keyboard settings").assertExists()
+        // Fancier first: the advanced words lead.
+        state.keys = state.keys.copy(ways = com.aether.launcher.data.WordWays.FANCIER)
+        tapKeys("i", "t", "Space", "w", "a", "s", "Space", "g", "o", "o", "d", "Space")
+        advance(200)
+        assertEquals("Hey it was good ", field.text)
+        compose.onNodeWithContentDescription("Say excellent instead").assertExists()
+        snap("94b-chrome-keys-fancier-ways")
+        compose.onNodeWithContentDescription("Say splendid instead").performClick()
+        advance(100)
+        tapKeys(".")
+        assertEquals("Hey it was splendid. ", field.text)
     }
 
     // 0.15: GIFs from the internet, and notification cards with looks, motion and ways to go.

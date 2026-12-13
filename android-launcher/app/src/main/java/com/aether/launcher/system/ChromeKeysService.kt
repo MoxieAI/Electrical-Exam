@@ -215,6 +215,7 @@ class ChromeKeysService : InputMethodService(), LifecycleOwner, SavedStateRegist
                 setLearned(prefs.keyboardWords())
             }
             typing.glider = GlideTyping(lexicon).apply { blockRude = state.keys.blockRude }
+            typing.thesaurus = Dictionary.ways
         }
     }
 

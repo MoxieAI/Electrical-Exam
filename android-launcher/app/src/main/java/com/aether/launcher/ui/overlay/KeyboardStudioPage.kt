@@ -82,6 +82,7 @@ import com.aether.launcher.data.Preset
 import com.aether.launcher.data.TextFont
 import com.aether.launcher.data.TouchFx
 import com.aether.launcher.data.TrailFx
+import com.aether.launcher.data.WordWays
 import com.aether.launcher.data.keysFor
 import com.aether.launcher.data.motionFor
 import com.aether.launcher.data.shuffled
@@ -169,6 +170,7 @@ fun KeyboardStudioPage(open: Boolean, settings: LauncherSettings, accent: Color,
         Dictionary.get(context) { lexicon ->
             typing.speller = Speller(lexicon).apply { setLearned(words) }
             typing.glider = GlideTyping(lexicon)
+            typing.thesaurus = Dictionary.ways
             typing.restyle()
         }
     }
@@ -395,6 +397,18 @@ fun KeyboardStudioPage(open: Boolean, settings: LauncherSettings, accent: Color,
             Section("TYPING")
             Toggle("Suggestions", "Words to pick from above the keys as you type", keys.suggestions, accent) { change(keys.copy(suggestions = it)) }
             Toggle("Emoji suggestions", "An emoji for the word you're typing, at the end of the strip: \"pizza\" offers 🍕", keys.emojiSuggest, accent) { change(keys.copy(emojiSuggest = it)) }
+            Spacer(Modifier.height(10.dp))
+            BasicText("Other ways to say it", style = StudioBody.themed)
+            Spacer(Modifier.height(2.dp))
+            BasicText(
+                "After you type a word, other ways to say it wait in the strip: \"hello\" offers hi, hey, greetings. Tap one to swap it in. Fancier first puts the more advanced words up front. All on your phone",
+                style = StudioHint.themed,
+            )
+            Spacer(Modifier.height(8.dp))
+            Chips {
+                WordWays.entries.forEach { w -> Chip(w.label, keys.ways == w, accent) { change(keys.copy(ways = w)) } }
+            }
+            Spacer(Modifier.height(10.dp))
             Toggle(
                 "Fix my typos",
                 "Clear misspellings are fixed when you finish the word. Backspace right after puts yours back and remembers it",

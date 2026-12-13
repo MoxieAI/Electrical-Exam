@@ -27,3 +27,32 @@ Built from:
 Changes: kept words of letters and one apostrophe, dropped common misspellings of much more
 common words and missing-apostrophe forms (so they get corrected), applied capitals, marked
 offensive words, cut to the 60,000 most common.
+
+# `ways.txt`: other ways to say a word
+
+`ways.txt` gives other ways to say about 1,200 words, everyday ways first and then fancier
+ones: `word<TAB>everyday,ways<TAB>fancier,ways`.
+
+- About 300 everyday words (hello, thanks, good, happy, love…) are written by hand for
+  Chrome Keys.
+- The rest come from **WordNet 3.0**: describing words and adverbs in their main use, the
+  words that share their meaning and, for describing words, those WordNet calls similar;
+  kept to single words in `en.txt` that are common enough to know, and never words about who
+  people are, their bodies or beliefs.
+
+WordNet 3.0 Copyright 2006 by Princeton University. All rights reserved.
+
+THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND PRINCETON UNIVERSITY MAKES NO
+REPRESENTATIONS OR WARRANTIES, EXPRESS OR IMPLIED. BY WAY OF EXAMPLE, BUT NOT LIMITATION,
+PRINCETON UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES OF MERCHANTABILITY OR FITNESS FOR
+ANY PARTICULAR PURPOSE OR THAT THE USE OF THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION
+WILL NOT INFRINGE ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR OTHER RIGHTS.
+
+The name of Princeton University or Princeton may not be used in advertising or publicity
+pertaining to distribution of the software and/or database. Title to copyright in this
+software, database and any associated documentation shall at all times remain with Princeton
+University and LICENSEE agrees to preserve same.
+
+WordNet: <https://wordnet.princeton.edu/>. Permission to use, copy, modify and distribute
+WordNet for any purpose and without fee or royalty is granted under its license, provided the
+notice above appears on all copies.

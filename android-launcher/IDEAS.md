@@ -3,7 +3,18 @@
 These ideas build on your *Chrome Launcher* idea book; I left out what it already covers.
 Each one is rated by how hard it is to build on top of this code.
 
-## Status: what's built (version 0.15.0)
+## Status: what's built (version 0.15.1)
+
+New in 0.15.1, other ways to say it:
+- **Done:**
+  - After a word, other ways to say it in the strip (hello: hi, hey, greetings…); tap to
+    swap, tap your word to go back; punctuation, capitals and letter styles carry over.
+  - Everyday first, Fancier first (advanced words lead) or Off, in the keyboard's settings.
+  - About 1,170 words: the common ones chosen by hand, the rest from WordNet (adjectives and
+    adverbs in their main sense), all on the phone.
+- **Next, if wanted:**
+  - Ways for the word being typed too, and for words you tap on in the text.
+  - Phrases ("a lot of" → many, plenty of).
 
 New in 0.15.0, GIFs from the internet, typing like the phone keyboard, and cards that move:
 - **Done:**

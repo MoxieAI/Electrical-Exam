@@ -116,6 +116,13 @@ enum class KeyBackdrop(val label: String) {
     BLACK("Black"),
 }
 
+/** Other ways to say a word, after you type it: none, everyday ones first, or fancier ones first. */
+enum class WordWays(val label: String) {
+    OFF("Off"),
+    EVERYDAY("Everyday first"),
+    FANCIER("Fancier first"),
+}
+
 /**
  * Everything about Chrome Keys you can change. Stored as one line of `name=value` pairs, so new
  * settings can be added without losing old ones.
@@ -170,6 +177,8 @@ data class KeyboardSettings(
     val clipboard: Boolean = true,
     /** An emoji for the word you're typing, at the end of the suggestion strip ("pizza" offers 🍕). */
     val emojiSuggest: Boolean = true,
+    /** Other ways to say the word you just typed, in the strip ("hello" offers hi, greetings…). */
+    val ways: WordWays = WordWays.EVERYDAY,
 ) {
     fun encode(): String = listOf(
         "shape" to shape.name, "colors" to colors.name, "backdrop" to backdrop.name, "font" to (font?.name ?: ""),
@@ -183,7 +192,8 @@ data class KeyboardSettings(
         "soundPack" to soundPack.name, "letterSize" to letterSize.toString(), "hand" to hand.name,
         "photoDim" to photoDim.toString(), "photoStamp" to photoStamp.toString(),
         "motion" to (motion?.name ?: ""), "living" to living.toString(), "lift" to lift.toString(),
-        "clipboard" to clipboard.toString(), "emojiSuggest" to emojiSuggest.toString(), "layout" to LAYOUT.toString(),
+        "clipboard" to clipboard.toString(), "emojiSuggest" to emojiSuggest.toString(), "ways" to ways.name,
+        "layout" to LAYOUT.toString(),
     ).joinToString(";") { (k, v) -> "$k=$v" }
 
     companion object {
@@ -243,6 +253,7 @@ data class KeyboardSettings(
                 lift = (m["lift"]?.toIntOrNull() ?: d.lift).coerceIn(0, MAX_LIFT),
                 clipboard = bool("clipboard", d.clipboard),
                 emojiSuggest = bool("emojiSuggest", d.emojiSuggest),
+                ways = enumOr(m["ways"], d.ways),
             )
         }
 

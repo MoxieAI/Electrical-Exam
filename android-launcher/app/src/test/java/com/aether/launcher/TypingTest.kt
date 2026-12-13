@@ -1,6 +1,7 @@
 package com.aether.launcher
 
 import com.aether.launcher.data.KeyboardSettings
+import com.aether.launcher.data.WordWays
 import com.aether.launcher.ui.keyboard.Caps
 import com.aether.launcher.ui.keyboard.FieldKind
 import com.aether.launcher.ui.keyboard.KeyboardState
@@ -9,10 +10,13 @@ import com.aether.launcher.ui.keyboard.Lexicon
 import com.aether.launcher.ui.keyboard.PracticeField
 import com.aether.launcher.ui.keyboard.ShiftState
 import com.aether.launcher.ui.keyboard.Speller
+import com.aether.launcher.ui.keyboard.Thesaurus
 import com.aether.launcher.ui.keyboard.Typing
+import com.aether.launcher.ui.keyboard.Ways
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Test
@@ -21,11 +25,13 @@ import org.junit.Test
 class TypingTest {
     companion object {
         lateinit var lexicon: Lexicon
+        lateinit var thesaurus: Thesaurus
 
         @BeforeClass
         @JvmStatic
         fun load() {
             lexicon = Lexicon.read(File("src/main/assets/words/en.txt").inputStream())
+            thesaurus = Thesaurus.read(File("src/main/assets/words/ways.txt").inputStream())
         }
     }
 
@@ -35,6 +41,7 @@ class TypingTest {
         val speller = Speller(lexicon)
         val typing = Typing(state, field).apply {
             speller = this@Rig.speller
+            thesaurus = TypingTest.thesaurus
             start(field.textBefore(100), field.cursor, field.cursor, kind)
         }
         var learned: List<String> = emptyList()
@@ -334,5 +341,156 @@ class TypingTest {
         hidden.typing.emojiFor = { "🍕" }
         hidden.type("pizza")
         assertEquals(null, hidden.state.emojiHint)
+    }
+
+    @Test
+    fun theThesaurusOffersEverydayOrFancierWays() {
+        assertTrue(thesaurus.size > 1000)
+        val hello = thesaurus.ways("hello", fancier = false)
+        assertEquals("hi", hello.first())
+        assertTrue(hello.containsAll(listOf("hey", "greetings")))
+        assertEquals("greetings", thesaurus.ways("hello", fancier = true).first())
+        assertEquals(listOf("Hi", "Hey"), thesaurus.ways("Hello", fancier = false, limit = 2))
+        assertEquals("HI", thesaurus.ways("HELLO", fancier = false).first())
+        assertTrue(thesaurus.ways("zorblax", fancier = false).isEmpty())
+        // Small words have nothing to swap.
+        listOf("the", "and", "i", "is", "to", "you", "it", "of", "a").forEach { assertTrue(it, thesaurus.ways(it, fancier = false).isEmpty()) }
+        val t = Thesaurus.of("glad\thappy,pleased,happy\tjubilant", "", "broken", "calm\t\tserene")
+        assertEquals(2, t.size)
+        assertEquals(listOf("happy", "pleased", "jubilant"), t.ways("glad", fancier = false))
+        assertEquals(listOf("jubilant", "happy"), t.ways("glad", fancier = true, limit = 2))
+        assertEquals(listOf("serene"), t.ways("calm", fancier = false))
+    }
+
+    @Test
+    fun theThesaurusFileIsClean() {
+        val lines = File("src/main/assets/words/ways.txt").readLines()
+        val heads = HashSet<String>()
+        lines.forEach { line ->
+            val parts = line.split('\t')
+            assertEquals(line, 3, parts.size)
+            val head = parts[0]
+            assertTrue(line, heads.add(head))
+            assertTrue(line, head.matches(Regex("[a-z]+")))
+            val ways = (parts[1].split(',') + parts[2].split(',')).filter { it.isNotEmpty() }
+            assertTrue(line, ways.isNotEmpty() && ways.size <= 10)
+            ways.forEach { w ->
+                assertTrue(line, w.matches(Regex("[a-z]+(?:[ '-][a-z]+)*")))
+                assertFalse(line, w == head)
+                // Nothing the keyboard counts as rude.
+                lexicon.find(w)?.let { assertFalse(line, lexicon.rude(it)) }
+            }
+        }
+    }
+
+    @Test
+    fun otherWaysToSayAWordWaitAfterIt() {
+        val r = Rig()
+        r.type("hel")
+        assertNull(r.state.ways)
+        r.type("lo ")
+        val ways = r.state.ways!!
+        assertEquals("hello", ways.word)
+        assertEquals("hi", ways.options.first())
+        assertTrue(r.state.suggestions.isEmpty())
+        r.typing.sayInstead("hi")
+        assertEquals("hi ", r.text)
+        // Still there, so you can swap again or back.
+        assertEquals(Ways("hello", ways.options, shown = "hi"), r.state.ways)
+        r.typing.sayInstead("greetings")
+        assertEquals("greetings ", r.text)
+        r.typing.sayInstead("hello")
+        assertEquals("hello ", r.text)
+        assertEquals("hello", r.state.ways!!.shown)
+        r.type("there")
+        assertNull(r.state.ways)
+        assertEquals("hello there", r.text)
+    }
+
+    @Test
+    fun otherWaysKeepThePunctuationAndSpacing() {
+        val r = Rig()
+        r.type("good, ")
+        assertEquals("good", r.state.ways!!.word)
+        r.typing.sayInstead("great")
+        assertEquals("great, ", r.text)
+        // Two spaces still make a period.
+        val p = Rig()
+        p.type("happy ")
+        p.typing.sayInstead("glad")
+        p.type(" ")
+        assertEquals("glad. ", p.text)
+        // A picked word's space still trades places with punctuation.
+        val k = Rig()
+        k.type("helo")
+        k.typing.pick(k.state.suggestions.first { it.text == "hello" })
+        k.typing.sayInstead("hey")
+        k.type(".")
+        assertEquals("hey. ", k.text)
+        // Backspace goes back into the new word.
+        val b = Rig()
+        b.type("sad ")
+        b.typing.sayInstead("down")
+        b.typing.backspace()
+        assertEquals("down", b.text)
+        assertNull(b.state.ways)
+        assertTrue(b.state.suggestions.isNotEmpty())
+    }
+
+    @Test
+    fun otherWaysFollowCapitalsAndLetterStyles() {
+        val r = Rig(FieldKind(caps = Caps.SENTENCES))
+        r.type("hello ")
+        assertEquals("Hello ", r.text)
+        assertEquals("Hi", r.state.ways!!.options.first())
+        r.typing.sayInstead("Greetings")
+        assertEquals("Greetings ", r.text)
+        assertEquals(ShiftState.OFF, r.state.shift)
+        val styled = Rig(keys = KeyboardSettings(letterStyle = LetterStyle.SCRIPT))
+        styled.type("big ")
+        assertEquals("big", styled.state.ways!!.word)
+        styled.typing.sayInstead("huge")
+        assertEquals(LetterStyle.SCRIPT.apply("huge") + " ", styled.text)
+        val fancy = Rig(keys = KeyboardSettings(ways = WordWays.FANCIER))
+        fancy.type("hello ")
+        assertEquals("greetings", fancy.state.ways!!.options.first())
+    }
+
+    @Test
+    fun otherWaysCanBeHiddenOrTurnedOff() {
+        val r = Rig()
+        r.type("nice ")
+        r.typing.hideWays()
+        assertNull(r.state.ways)
+        // Back for the next word.
+        r.type("happy ")
+        assertEquals("happy", r.state.ways!!.word)
+        // A tap elsewhere in the text, or a drag on the space bar, starts over.
+        r.typing.cursorMoved(0, 0)
+        assertNull(r.state.ways)
+        val drag = Rig()
+        drag.type("happy ")
+        drag.typing.moveCursor(-1)
+        assertNull(drag.state.ways)
+        val off = Rig(keys = KeyboardSettings(ways = WordWays.OFF))
+        off.type("hello ")
+        assertNull(off.state.ways)
+        val private = Rig(FieldKind(suggest = false, autocorrect = false, caps = Caps.NONE, private = true))
+        private.state.private = true
+        private.type("hello ")
+        assertNull(private.state.ways)
+        // Not after two spaces; after a period, yes.
+        val gap = Rig(keys = KeyboardSettings(doubleSpacePeriod = false))
+        gap.type("hello  ")
+        assertNull(gap.state.ways)
+        gap.typing.sayInstead("hi")
+        assertEquals("hello  ", gap.text)
+        val end = Rig()
+        end.type("hello  ")
+        assertEquals("hello. ", end.text)
+        end.typing.sayInstead("hey")
+        assertEquals("hey. ", end.text)
+        assertEquals(WordWays.FANCIER, KeyboardSettings.decode(KeyboardSettings(ways = WordWays.FANCIER).encode()).ways)
+        assertEquals(WordWays.EVERYDAY, KeyboardSettings.decode(null).ways)
     }
 }
