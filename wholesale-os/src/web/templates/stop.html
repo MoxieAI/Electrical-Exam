@@ -1,0 +1,4 @@
+{% extends "plain.html" %}
+{% block title %}Stop contact | {{ brand().company }}{% endblock %}
+{% block home %}/sell{% endblock %}
+{% block main %}{% if done %}<h1>You're off our lists.</h1><p>We won't call, text, email or mail you again.</p>{% else %}<h1>Stop hearing from us?</h1><p>This ends calls, texts, email and mail from {{ brand().company }}.</p><form method="post"><button class="main">Stop all contact</button></form>{% endif %}{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Deals{% endblock %}
+{% block main %}
+<h1>Deals</h1>
+<section class="sheet">{% if rows %}<ul class="rows">{% for d in rows %}<li class="{{ 'gone' if d.status == 'fell_through' }}"><a class="line" href="/deals/{{ d.id }}"><span><strong>{{ d.address }}</strong><br><small>{{ d.exit }}{% if d.status == "open" %}, closes {{ d.closes|when }}{% if d.open_checks %}, {{ d.open_checks }} checks open{% endif %}{% else %}, {{ d.status|words }}{% endif %}</small></span><span class="right"><strong>{{ d.fee|money }}</strong><br><small>fee</small></span></a></li>{% endfor %}</ul>{% else %}<p>No contracts yet. When a seller accepts, open the deal from their lead.</p>{% endif %}</section>
+{% endblock %}

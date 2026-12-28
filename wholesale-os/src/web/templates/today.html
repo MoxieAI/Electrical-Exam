@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Today{% endblock %}
+{% block main %}
+<div class="row"><h1>{{ today.strftime("%A, %B") }} {{ today.day }}</h1></div>
+{% if waiting %}{% set n = waiting[0] %}
+<section class="next">
+  <p class="quiet">Next call, {{ waiting|length }} left tonight</p>
+  <h2>{{ (n.name or "Owner")|title }}{% if n.kind == "agent" %}, listing agent{% endif %}</h2>
+  <p>{{ n.address }}{% if n.zip %}, {{ n.zip }}{% endif %}</p>
+  <p class="quiet">{{ n.why }}</p>
+  {% if n.sensitive %}<p>Probate lead. Go slowly and let them lead.</p>{% endif %}
+  <form method="post" action="/leads/{{ n.lead_id }}/call"><input type="hidden" name="contact_id" value="{{ n.contact_id }}">
+    <button class="go">Call {{ (n.name or "the owner").split()[0]|title }}</button></form>
+  <p class="wrap"><a href="/leads/{{ n.lead_id }}">Read the lead first</a></p>
+</section>
+{% else %}
+<section class="next">
+  <h2>{% if queue %}Tonight's calls are done{% else %}No calls lined up yet{% endif %}</h2>
+  <p class="quiet">{% if held and held.error %}{{ held.error }}{% elif queue %}Drive a street, or send an offer.{% else %}The list builds itself at 4 p.m. Add leads first, or build it now.{% endif %}</p>
+  <form method="post" action="/queue"><button class="go">Build tonight's list</button></form>
+</section>
+{% endif %}
+<section class="tally">
+  <div><b>{{ day.conversations }}</b> of {{ goals.conversations_per_day }} conversations<progress max="{{ goals.conversations_per_day }}" value="{{ day.conversations }}" aria-label="Conversations today"></progress></div>
+  <div><b>{{ day.offers }}</b> of {{ goals.offers_per_day }} offers<progress max="{{ goals.offers_per_day }}" value="{{ day.offers }}" aria-label="Offers today"></progress></div>
+</section>
+{% if drafts %}<p class="notice warn"><a href="/approvals">{{ drafts }} thing{{ "s" if drafts != 1 }} waiting for your OK</a></p>{% endif %}
+{% if due %}<section class="sheet"><h2>Closing dates</h2><ul class="rows">
+  {% for d in due %}<li><a class="line" href="/deals/{{ d.deal_id }}"><span><strong>{{ d.label }}</strong><br><small>{{ d.address }}</small></span><span class="right {% if d.due <= today.isoformat() %}bad{% endif %}">{{ d.due|when }}</span></a></li>{% endfor %}
+</ul></section>{% endif %}
+{% if alerts %}<section class="sheet"><div class="row"><h2>New</h2><form method="post" action="/alerts/seen"><button class="text">Clear</button></form></div><ul class="rows">
+  {% for a in alerts %}<li><a class="line" href="{{ a.link or '/' }}"><span>{{ a.text }}</span><small class="right">{{ a.at|when }}</small></a></li>{% endfor %}
+</ul></section>{% endif %}
+{% if queue|length > 1 %}<section class="sheet"><h2>Tonight's list</h2><ul class="rows">
+  {% for q in queue %}{% if not (waiting and q.lead_id == waiting[0].lead_id) %}<li class="{{ 'gone' if q.done_at }}"><a class="line" href="/leads/{{ q.lead_id }}"><span><strong>{{ q.address }}</strong><br><small>{{ "Done" if q.done_at else q.why }}</small></span><small class="right">{{ CHANNELS[q.channel] }}</small></a></li>{% endif %}{% endfor %}
+</ul></section>{% endif %}
+{% if problems.values()|sum %}<section class="sheet"><h2>What's holding leads back</h2><ul class="rows">
+  {% for text, n in problems.items() if n %}<li class="row"><span>{{ text }}</span><b>{{ n }}</b></li>{% endfor %}
+</ul><p><a href="/import">Fix these with a file</a></p></section>{% endif %}
+{% endblock %}

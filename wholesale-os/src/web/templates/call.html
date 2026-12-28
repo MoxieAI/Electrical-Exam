@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Call {{ lead.address }}{% endblock %}
+{% block main %}
+{% set first = (contact.name or "there").split()[0]|title %}
+{% if not allowed %}
+<h1>Don't call this one now</h1>
+<div class="notice stop"><ul>{% for r in reasons %}<li>{{ r|capitalize }}</li>{% endfor %}</ul></div>
+<p class="wrap"><a class="button" href="/">Back to the list</a><a class="button" href="/leads/{{ lead.id }}">Open the lead</a></p>
+{% else %}
+<section class="next">
+  <p class="quiet">{{ lead.address }}</p><h2>{{ (contact.name or "Owner")|title }}</h2>
+  {% if last %}<p class="quiet">Last time: {{ last.summary }}</p>{% endif %}
+  <p class="wrap"><a class="button go" href="tel:+1{{ contact.phone_enc|unlock }}">Dial {{ contact.phone_enc|phone }}</a></p>
+</section>
+<form method="post" action="/leads/{{ lead.id }}/log" class="stack" data-once>
+<input type="hidden" name="contact_id" value="{{ contact.id }}"><input type="hidden" name="next" value="1">
+{% macro level(p) %}<div class="levels" role="radiogroup" aria-label="{{ p }} strength">{% for t in ["Unknown","Weak","Some","Strong"] %}<label><input type="radio" name="{{ p }}" value="{{ loop.index0 }}" {{ "checked" if (lead[p] or 0) == loop.index0 }}><span>{{ t }}</span></label>{% endfor %}</div>
+<label><span class="hide">What they said about {{ p }}</span><input name="{{ p }}_said" value="{{ said.get(p, '') }}" placeholder="In their words"></label>{% endmacro %}
+<section class="sheet"><h2>{{ "Talk to the agent" if contact.kind == "agent" else "Talk it through" }}</h2>
+{% if contact.kind == "agent" %}<ol class="script">
+  <li><q>Hey {{ first }}, this is {{ brand().caller_name }}. I'm a local investor looking for houses that need work. I'm calling about {{ lead.address }}.</q></li>
+  <li><q>What's the seller's situation? What would help them most?</q>{{ level("motivation") }}</li>
+  <li><q>What does the house need?</q>{{ level("condition") }}</li>
+  <li><q>If I make an offer on it, would you want to represent me too?</q></li>
+  <li><q>Does the seller allow the contract to be assigned?</q> <small>If not, plan a double close.</small></li>
+  <li><q>What number gets it done, and how soon?</q>{{ level("price") }}{{ level("timeline") }}</li>
+</ol>{% else %}<ol class="script">
+  <li><q>Hey {{ first }}, this is {{ brand().caller_name }}, I'm a local investor here in Vegas. I'm calling about the house on {{ lead.address }}. Did I catch you at an OK time?</q></li>
+  <li><q>Would you consider an offer on it?</q></li>
+  <li><q>What's got you thinking about selling?</q> <small>Then stop talking.</small>{{ level("motivation") }}</li>
+  <li><q>Walk me through it. Roof, AC, panel, plumbing. What would you fix first?</q> <small>Ask about solar and the HOA too.</small>{{ level("condition") }}</li>
+  <li><q>If we agreed on everything, when would you want it done?</q>{{ level("timeline") }}</li>
+  <li><q>Here's how I work. Two-page agreement. I walk the house once. If it matches what you told me, we close at a title company on your date. I cover normal closing costs and there's no commission. I may bring in or assign it to another investor, and the price we agree on is still what you get.</q></li>
+  <li><q>Knowing all that, what number works for you?</q>{{ level("price") }}</li>
+</ol>
+<details><summary>When they push back</summary><ul class="rows">
+  <li><strong>"Too low."</strong> Ask what number works, then walk through sale price, repairs and costs.</li>
+  <li><strong>"Zillow says more."</strong> <q>It might be, fixed up and listed. I'm pricing it exactly how it sits.</q></li>
+  <li><strong>"I'll list it."</strong> Compare what they'd net. If listing wins, say so.</li>
+  <li><strong>"I need to think."</strong> <q>Totally fair. Which part?</q> Then set a day.</li>
+  <li><strong>"Are you a wholesaler?"</strong> <q>Yes, sometimes. Here's what that means for you.</q></li>
+  <li><strong>"How'd you get my number?"</strong> Tell the truth, offer to remove them, and do it.</li></ul></details>{% endif %}
+</section>
+<section class="sheet stack"><h2>What happened?</h2>
+  <div class="outcomes">{% for v, t in outcomes.items() %}<label><input type="radio" name="outcome" value="{{ v }}" required> {{ t }}</label>{% endfor %}</div>
+  <div class="fields"><label>Price they said <input name="asking" inputmode="numeric" value="{{ '%d' % lead.asking if lead.asking and contact.kind != 'agent' else '' }}"></label><label>Call back on <input type="date" name="callback"></label></div>
+  <label>Notes <textarea name="summary" rows="3" placeholder="What you'd want to remember next time"></textarea></label>
+  <button class="main">Save and go to the next call</button>
+</section></form>
+{% endif %}
+{% endblock %}

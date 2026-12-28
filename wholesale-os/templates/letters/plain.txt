@@ -1,0 +1,13 @@
+Hi {owner},
+
+My name is {caller}. I buy houses here in the Las Vegas valley, and I'm writing about {address}.
+
+If you've thought about selling, I can look at the house as it sits. No repairs, no cleaning, no commission to me, and we close at a title company on a date that works for you.
+
+I should be straight with you. I'm an investor, not a real estate agent, and my price will be lower than a fixed-up house would sell for. If you have time and the house is in good shape, listing it will likely net you more. I may also assign our agreement to another investor for a profit. The price we agree on is still what you get.
+
+If you'd like a number, call or text me at {phone} and mention {code}. If you're not interested, call or write and I won't contact you again.
+
+{caller}
+{company}
+{return_address}

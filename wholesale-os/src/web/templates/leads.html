@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Leads{% endblock %}
+{% block main %}
+<h1>Leads</h1>
+<form class="fields">
+  <label class="full"><span class="hide">Search</span><input type="search" name="q" value="{{ q }}" placeholder="Street, owner, zip or parcel"></label>
+  <label>Show <select name="status">{% for v, t in [("open","Open"),("","Everything"),("new","New"),("appointment","Appointments"),("offer_out","Offer out"),("contract","Under contract"),("closed","Closed"),("dead","Dead"),("stopped","Asked us to stop")] %}<option value="{{ v }}" {{ "selected" if v == status }}>{{ t }}</option>{% endfor %}</select></label>
+  <label>From <select name="channel"><option value="">Anywhere</option>{% for v, t in CHANNELS.items() %}<option value="{{ v }}" {{ "selected" if v == channel }}>{{ t }}</option>{% endfor %}</select></label>
+  <button class="full">Search</button>
+</form>
+<section class="sheet">
+  <details {{ "open" if not rows and not q }}><summary>Add a lead</summary>
+  <form method="post" class="fields" data-once>
+    <label class="full">Property address <input name="address" required autocomplete="off"></label>
+    <label>Zip <input name="zip" inputmode="numeric" maxlength="5"></label>
+    <label>Came from <select name="channel">{% for v, t in CHANNELS.items() %}<option value="{{ v }}">{{ t }}</option>{% endfor %}</select></label>
+    <label>Name <input name="name"></label>
+    <label>Phone <input name="phone" type="tel"></label>
+    <label class="tick full"><input type="checkbox" name="asked_us" value="1"> They contacted me and asked for a call</label>
+    <label class="tick full"><input type="checkbox" name="agent" value="1"> This is a listing agent's business number</label>
+    <button class="main full">Add lead</button>
+  </form></details>
+</section>
+<section class="sheet">
+{% if rows %}<ul class="rows">{% for r in rows %}
+  <li><a class="line" href="/leads/{{ r.id }}"><span><strong>{{ r.address or r.apn }}</strong><br><small>{{ r.owner or "Owner unknown" }}{% if r.reasons and r.reasons != "[]" %}<br>{% for s in r.reasons|loads %}{{ SIGNALS[s] }}{{ ", " if not loop.last }}{% endfor %}{% endif %}</small></span>
+  <span class="right">{% if r.grade in ("FIRE","HOT","SOLID") %}<span class="tag {{ r.grade }}">{{ r.grade|capitalize }}</span><br>{% endif %}<small>{{ r.points or 0 }} points</small></span></a></li>{% endfor %}</ul>
+{% else %}<p>No leads match. Drive a street, import a county list, or add one above.</p>{% endif %}
+</section>
+{% endblock %}

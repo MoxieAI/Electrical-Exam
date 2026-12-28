@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Mail batch{% endblock %}
+{% block main %}
+<div><p><a href="/approvals#mail">Back</a></p><h1>{{ batch.pieces }} {{ batch.letter }} letters</h1><p class="quiet">About {{ batch.est_cost|money }}. No owner gets more than one letter every four weeks.</p></div>
+{% if batch.status == "draft" %}<div class="wrap"><form method="post" action="/mail/{{ batch.id }}/approve" data-confirm="Approve this batch, about {{ batch.est_cost|money }}?"><button class="main">Approve batch</button></form><form method="post" action="/mail/{{ batch.id }}/cancel"><button>Cancel</button></form></div>
+{% elif batch.status == "dry_run" %}<p class="notice">Approved in dry run. No mailing file is made until dry run is off.</p>
+{% elif batch.status in ("approved","exported") %}<form method="post" action="/mail/{{ batch.id }}/file"><button class="main">Download the file for your mail house</button></form>{% endif %}
+<section class="sheet"><h2>What it says</h2><div class="prose">{% for para in sample.split("\n\n") %}<p>{% for line in para.split("\n") %}{{ line }}<br>{% endfor %}</p><br>{% endfor %}</div></section>
+<section class="sheet"><h2>Who gets it</h2><ul class="rows">{% for p in pieces %}<li class="row"><span>{{ p.name }}<br><small>{{ p.mailing_address }}</small></span><small class="right">{{ p.address }}<br>Code {{ p.code }}</small></li>{% endfor %}</ul></section>
+{% endblock %}

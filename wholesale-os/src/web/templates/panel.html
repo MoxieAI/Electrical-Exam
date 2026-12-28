@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Workers{% endblock %}
+{% block main %}
+<div><h1>The panel</h1><p class="quiet">27 workers. White handle up is on, yellow is waiting on setup, red has tripped.</p></div>
+<div class="panel"><div class="bus">{% for c in circuits %}<a class="breaker {{ c.state }}" href="#{{ c.id }}"><span><b>{{ c.n }}. {{ c.name }}</b><small>{{ {"on":c.when,"tripped":"Tripped","waiting":"Waiting on setup","idle":c.when}[c.state] }}</small></span><span class="lever" aria-hidden="true"></span></a>{% endfor %}</div></div>
+<section class="sheet"><h2>Panel schedule</h2><ul class="rows">{% for c in circuits %}<li id="{{ c.id }}" class="stack"><div class="row"><span><strong>{{ c.n }}. {{ c.name }}</strong><br><small>{{ c.what }}. {{ c.when }}.</small></span>{% if c.job %}<form method="post" action="/panel/{{ c.job }}" data-once><button>Run now</button></form>{% elif c.page %}<a class="button" href="{{ c.page }}">Open</a>{% endif %}</div>{% if c.at %}<p><small class="{{ 'bad' if c.state == 'tripped' }}">{{ c.at|when }}: {{ c.rows }} done.{% if c.note %} {{ c.note }}{% endif %}</small></p>{% endif %}</li>{% endfor %}</ul></section>
+<section class="sheet"><h2>Claude's desk</h2><p>{% if ai %}Connected. ${{ "%.2f"|format(spent) }} of ${{ cap }} used today.{% else %}Not connected. Add ANTHROPIC_API_KEY to turn these on.{% endif %}</p><ul class="rows">{% for id, t in thinkers.items() %}<li class="row"><span><strong>{{ t[0] }}</strong><br><small>{{ t[1] }}</small></span><small class="right">{{ "In Claude Code" if id in in_code else "In this app" }}</small></li>{% endfor %}</ul></section>
+{% endblock %}

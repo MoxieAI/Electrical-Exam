@@ -1,0 +1,11 @@
+.env
+.env.*
+.venv
+.git
+data
+backups
+tests
+*.pdf
+WHOLESALING_PLAYBOOK.md
+**/__pycache__
+.pytest_cache

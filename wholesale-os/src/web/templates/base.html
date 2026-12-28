@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}{{ brand().company }}{% endblock %}</title>
+<meta name="theme-color" content="#16302a">
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+<link rel="stylesheet" href="/static/app.css">
+<link rel="icon" href="/static/brand/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/brand/icon-192.png">
+<link rel="manifest" href="/static/manifest.webmanifest">
+</head>
+<body class="{% block body %}{% endblock %}">
+<header class="brandbar"><div>
+  <a href="{% block home %}/{% endblock %}">{% if brand().logo %}<img src="{{ brand().logo }}" alt="{{ brand().company }}">{% else %}{{ brand().company }}{% endif %}</a>
+  {% block corner %}{% if dry_run() %}<span class="dry">Dry run</span>{% endif %}{% endblock %}
+</div></header>
+{% block nav %}<nav class="tabs" aria-label="Main">
+  {% for url, name in [("/", "Today"), ("/leads", "Leads"), ("/drive", "Drive"), ("/approvals", "Approve"), ("/more", "More")] %}
+  <a href="{{ url }}" {% if path == url or (url != "/" and path.startswith(url)) or (url == "/more" and path.startswith(("/calc", "/deals", "/buyers", "/numbers", "/import", "/panel", "/setup"))) %}aria-current="page"{% endif %}>{{ name }}</a>
+  {% endfor %}
+</nav>{% endblock %}
+<main>{% block main %}{% endblock %}</main>
+<script src="/static/app.js" defer></script>
+</body>
+</html>

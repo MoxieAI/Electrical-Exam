@@ -1,0 +1,9 @@
+{% extends "plain.html" %}
+{% block title %}Privacy | {{ brand().company }}{% endblock %}
+{% block body %}sell{% endblock %}{% block home %}/sell{% endblock %}
+{% block main %}<div class="prose"><h1>Privacy policy</h1>
+<h2>What we collect</h2><p>What you give us: your name, phone, email, the property address and what you tell us about it. If you check the consent box we also save the wording you agreed to, the time, and your internet address, as proof of your choice. We also use public property records.</p>
+<h2>What we do with it</h2><p>We use it to talk with you about your property, prepare an offer, and close a sale with a title company. If you sign a contract, we share deal details with the title company and with the buyer or investor involved.</p>
+<h2>Text messages</h2><p>We do not sell or share your mobile number or your consent to receive texts with third parties for their marketing. Message frequency varies. Message and data rates may apply. Reply STOP to end texts, or HELP for help.</p>
+<h2>How we protect it</h2><p>Phone numbers, emails and call notes are encrypted where we store them. Services that carry our calls, texts and email process them for us. An AI assistant may help us summarize notes, with phone numbers and emails removed first.</p>
+<h2>Stop or delete</h2><p>Tell us to stop on any call, text or letter and we will stop all of them. To ask what we hold or have it deleted, write to {{ brand().company }}{% if brand().mailing_address %}, {{ brand().mailing_address }}{% endif %}{% if brand().phone %}, or call {{ brand().phone }}{% endif %}. We keep a record of stop requests so we can honor them.</p></div>{% endblock %}

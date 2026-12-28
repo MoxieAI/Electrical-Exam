@@ -1,0 +1,45 @@
+{% extends "plain.html" %}
+{% block title %}Sell your Las Vegas house as it sits | {{ brand().company }}{% endblock %}
+{% block robots %}<meta name="description" content="{{ brand().company }} buys houses in the Las Vegas valley as they sit. No repairs, no commission. We tell you when listing would net you more.">{% endblock %}
+{% block body %}sell{% endblock %}
+{% block home %}/sell{% endblock %}
+{% block corner %}{% if brand().phone %}<a href="tel:{{ brand().phone }}">{{ brand().phone }}</a>{% endif %}{% endblock %}
+{% block main %}
+{% if sent %}
+<div class="prose stack"><h1>We've got it.</h1><p class="lead">{{ brand().caller_name }} will call you back between 9 a.m. and 8 p.m. You don't need to clean, fix or prepare anything.</p></div>
+{% else %}
+<section class="hero"><div><h1>Sell the house as it sits.</h1>
+  <p class="lead">We're local investors who buy houses across the Las Vegas valley. Leave the repairs, the garage and the yard. You pick the closing date.</p></div>
+  <svg class="house" viewBox="0 0 560 330" role="img" aria-label="Line drawing of a Las Vegas stucco house with a worn roof, an old AC unit, a full garage and a dry yard, each labelled">
+    <g fill="none" stroke="#16302a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#fff" d="M70 270V160h420v110z"/><path fill="#d9e2dd" d="M50 162 150 88h260l100 74z"/>
+      <path stroke-width="1.5" d="M92 142h376M118 122h324M140 104h280M170 90l-22 72M230 88l-10 74M290 88v74M350 88l10 74M400 88l24 74"/>
+      <path fill="#ffc629" d="M330 110l38-3 4 27-40 3z"/>
+      <path fill="#f1f5f3" d="M95 270v-76h150v76z"/><path d="M95 213h150M95 232h150M95 251h150"/>
+      <path fill="#1c5a47" d="M290 270v-78h44v78z"/><circle cx="325" cy="233" r="2"/><path fill="#d9e2dd" d="M375 192h80v44h-80z"/><path d="M415 192v44M375 214h80"/>
+      <path fill="#fff" d="M500 270v-42h44v42z"/><circle cx="522" cy="249" r="13"/><path d="M522 236v26M509 249h26"/>
+      <path d="M20 270h525"/><path stroke-width="2" d="M300 288l5-9 5 9M345 292l5-9 5 9M395 288l5-9 5 9M440 293l5-9 5 9M265 293l5-9 5 9"/>
+      <path stroke-width="1.5" d="M345 104V44M170 200v-12M522 224V62M400 296v8"/>
+    </g>
+    <text x="352" y="34" text-anchor="end">Roof on its last few summers</text><text x="550" y="52" text-anchor="end">AC from 1998</text>
+    <text x="170" y="183" text-anchor="middle">Garage still full</text><text x="400" y="322" text-anchor="middle">Yard gave up. Leave it.</text>
+  </svg></section>
+<section class="ask stack" id="ask"><h2>Tell us about the house</h2>
+  {% if error %}<p class="notice stop" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="/sell" class="fields" data-once>
+    <label class="full">Property address <input name="address" required autocomplete="street-address" value="{{ form.address }}"></label>
+    <label>Zip <input name="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" value="{{ form.zip }}"></label><label>Your name <input name="name" required autocomplete="name" value="{{ form.name }}"></label>
+    <label>Phone <input name="phone" type="tel" required autocomplete="tel" value="{{ form.phone }}"></label><label>Email, if you like <input name="email" type="email" autocomplete="email" value="{{ form.email }}"></label>
+    <label class="full">What's going on with it? <textarea name="situation" rows="3">{{ form.situation }}</textarea></label>
+    <label class="hide" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+    <label class="tick full"><input type="checkbox" name="consent" value="yes"> <span>Optional: {{ consent }}</span></label>
+    <button class="go full">Ask for a call back</button>
+    <p class="full"><small>By sending this you're asking us to call you about this property. See our <a href="/privacy">privacy policy</a> and <a href="/terms">terms</a>.</small></p></form></section>
+<section><h2>What you give up, and what you skip</h2><div class="scroll"><table><thead><tr><th></th><th>Sell to us</th><th>List with an agent</th></tr></thead><tbody>
+  <tr><th>Price</th><td>Lower. We price in the repairs and our profit.</td><td>Usually higher, if the house shows well</td></tr><tr><th>Repairs</th><td>None</td><td>Often some, before or after inspection</td></tr>
+  <tr><th>Showings</th><td>One walkthrough</td><td>As many as it takes</td></tr><tr><th>Commission</th><td>None to us</td><td>Agreed with your agent</td></tr><tr><th>Closing</th><td>Your date, at a title company</td><td>When a buyer's loan is ready</td></tr></tbody></table></div>
+  <p class="lead">If the house is in good shape and you have a few months, listing it will probably net you more. We'll tell you when we think so.</p></section>
+<section><h2>How it goes</h2><ol class="steps"><li><strong>We call and listen.</strong> What the house needs, what you need, and when.</li><li><strong>We look at it once.</strong> As it is, no cleaning.</li><li><strong>You get a price in writing.</strong> Take it to family, an agent or an attorney. There's no charge and no pressure.</li><li><strong>You close on your date.</strong> A title company handles the money and paperwork.</li></ol></section>
+{% endif %}
+<footer class="legal stack"><p>{{ brand().company }} is a real estate investor, not a licensed broker or agent, and does not represent sellers. We buy as a principal and may assign our purchase contract to another investor for a profit. If your home is in foreclosure, talk with an attorney or a HUD-approved housing counselor before signing anything. We never charge to stop a foreclosure.</p><p><a href="/privacy">Privacy</a> &nbsp; <a href="/terms">Terms</a></p></footer>
+{% endblock %}

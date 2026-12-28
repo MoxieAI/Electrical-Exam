@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Drive{% endblock %}
+{% block main %}
+<div><h1>Tag a house</h1><p class="quiet">{{ week }} of 25 this week. Pull over first.</p></div>
+{% if saved %}<p class="notice" role="status">Saved. <a href="/leads/{{ saved }}">Open the lead</a>, or tag the next one.</p>{% endif %}
+<form method="post" enctype="multipart/form-data" class="sheet stack" data-once>
+  <label>House number and street <input name="address" required autocomplete="off" placeholder="4821 E Harmon Ave"></label>
+  <label>Zip <input name="zip" inputmode="numeric" maxlength="5"></label>
+  <label>Photo <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
+  <div><label class="tick"><input type="checkbox" name="vacant" value="1"> Looks vacant</label><label class="tick"><input type="checkbox" name="worst" value="1"> Worst house on the street</label></div>
+  <label>What you see <input name="note" placeholder="Dead lawn, tarp on roof, scorched meter"></label>
+  <input type="hidden" name="lat" id="lat"><input type="hidden" name="lng" id="lng">
+  <p class="wrap"><button type="button" id="locate">Add my location</button><small id="where"></small></p>
+  <button class="go">Save this house</button>
+</form>
+<p><small>Only what anyone can see from the street. Nothing from a customer's job.</small></p>
+{% endblock %}

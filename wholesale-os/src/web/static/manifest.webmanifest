@@ -1,0 +1,2 @@
+{"name": "Moxie Family Capital", "short_name": "Moxie", "start_url": "/", "display": "standalone", "background_color": "#e6ebe8", "theme_color": "#16302a",
+ "icons": [{"src": "/static/brand/icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "/static/brand/icon.svg", "sizes": "any", "type": "image/svg+xml"}]}

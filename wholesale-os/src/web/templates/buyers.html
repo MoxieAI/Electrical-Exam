@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% import "_buyer_fields.html" as f %}
+{% block title %}Buyers{% endblock %}
+{% block main %}
+<div><h1>Cash buyers</h1><p class="quiet">{{ rows|selectattr("interviewed_at")|list|length }} interviewed, {{ rows|selectattr("funds_verified_at")|list|length }} with proof of funds. Build this before you need it.</p></div>
+<section class="sheet"><details {{ "open" if not rows }}><summary>Add a buyer</summary><form method="post" class="stack">{{ f.fields() }}<button class="main">Save buyer</button></form></details></section>
+{% if rows %}<section class="sheet"><ul class="rows">{% for b in rows %}<li><a class="line" href="/buyers/{{ b.id }}"><span><strong>{{ b.entity or b.person }}</strong><br><small>{{ (b.zips|loads or [])|join(", ") or "Zips unknown" }}{% if b.price_max %}, up to {{ b.price_max|money }}{% endif %}{% if not b.interviewed_at %}. Not interviewed yet{% endif %}</small></span><span class="tag {{ 'ok' if b.grade == 'A' }}">{{ b.grade }}</span></a></li>{% endfor %}</ul></section>
+{% else %}<p>Import recorded deeds under <a href="/import">Lists</a> to find companies that bought two or more houses this year.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,46 @@
+# Money and safety settings. Secrets go in .env, never here.
+dry_run: true          # true = nothing leaves this machine. Only the owner changes this.
+
+brand:
+  company: Moxie Family Capital
+  caller_name: Moxie                 # how you introduce yourself on calls
+  mailing_address: ""                # required before any email or mail can go out
+  phone: ""                          # your business line, shown on letters and the seller page
+  logo: ""                          # put the file in src/web/static/brand/ and set /static/brand/your-logo.svg
+
+market: {county: Clark, state: NV, tz: America/Los_Angeles, zips: []}
+open_states: [NV]                    # other states stay locked until an attorney clears them
+buy_box: {types: [single_family, townhome, small_multifamily], condos: manual_review_only}
+
+fees: {minimum: 15000, target: 20000, hunt: 35000}
+buyer_model: {profit: 0.12, selling: 0.08, holding: 0.03}
+# Blueprint's starting guess at what local flippers pay, by ARV. Replaced per zip once you have deed data.
+buyer_ceiling_tiers: [[250000, 0.70], [400000, 0.74], [600000, 0.76], [null, 0.78]]
+landlord_model: {rate: 0.0725, dscr: 1.15, ltv: 0.75, refi_costs: 7500}
+double_close: {funding_pct: 0.015, title_each: 1500, recording_each: 42}
+repair_contingency: 0.12
+
+comps: {radius_mi: 0.5, days: 90, max_days: 180, sqft_tolerance: 0.15, year_tolerance: 10, min_comps: 3}
+calibration: {min_flips: 5, max_hold_days: 540}
+in_person_if_fee_over: 20000
+followup_days: [0, 1, 3, 7, 14, 30]
+then_every_days: 30
+
+caps: {skip_trace_usd_per_day: 5, skip_trace_usd_per_hit: 0.10, ai_usd_per_day: 3, ai_usd_per_run: 0.25, mail_pieces_per_week: 125, mail_usd_per_piece: 0.75}
+nightly_call_queue: 20
+auto_open_points: 40                 # a stacked house at or above this becomes a lead
+stale_listing: {min_days: 45, limit: 500, requests_per_month: 45}   # the free RentCast tier is 50
+goals: {conversations_per_day: 5, offers_per_day: 5, offers_per_week: 25}
+kpi_targets: {cost_per_closing: 6500, avg_fee: 25000, fallout: 0.25, days_to_close: 30, minutes_to_first_attempt: 1}
+
+buyer_first_look_hours: 24
+buyer_deposit: 5000
+inspection_days: 14
+closing_split: {tax: 0.30, marketing: 0.20, reserve: 0.10, owner: 0.40}
+
+code_violations:
+  service: https://services1.arcgis.com/F1v0ufATbBQScMtY/ArcGIS/rest/services/Code_Enforcement_Open_Data/FeatureServer/0
+  stale_after_days: 45
+  fields: {}                         # fill in only if the loader cannot match the column names itself
+
+scout_queue: [Sean Terry, Tom Krol, Chris Jefferson, Carlos Reyes, Antonio Edwards, Josiah Grimes, Chris Rood, Nathan Payne]

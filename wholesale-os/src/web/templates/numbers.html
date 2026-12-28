@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Numbers{% endblock %}
+{% block main %}
+<h1>Numbers</h1>
+{% if change %}<section class="notice stack"><p><strong>One change this week:</strong> {{ change.one_change }}</p><p><small>{{ change.because }} Check it by: {{ change.measure_by }}</small></p></section>{% endif %}
+<section class="sheet scroll"><table><thead><tr><th>Activity</th><th class="num">7 days</th><th class="num">30 days</th></tr></thead><tbody>
+{% for k, t in [("leads","New leads"),("dials","Dials"),("conversations","Conversations"),("offers","Offers presented"),("contracts","Contracts"),("closings","Closings")] %}<tr><td>{{ t }}</td><td class="num">{{ week[k] }}</td><td class="num">{{ month[k] }}</td></tr>{% endfor %}
+{% for k, t in [("spend","Spent"),("revenue","Fees earned"),("cost_per_contract","Cost per contract")] %}<tr><td>{{ t }}</td><td class="num">{{ week[k]|money }}</td><td class="num">{{ month[k]|money }}</td></tr>{% endfor %}</tbody></table></section>
+<section class="sheet"><h2>Against the target</h2><ul class="rows">
+  <li class="row"><span>Offers this week<br><small>Target {{ goals.offers_per_week }}</small></span><strong>{{ week.offers }}</strong></li>
+  <li class="row"><span>Average fee, 30 days<br><small>Target {{ targets.avg_fee|money }}</small></span><strong>{{ month.avg_fee|money }}</strong></li>
+  <li class="row"><span>Cost per closing<br><small>Under {{ targets.cost_per_closing|money }}</small></span><strong>{{ month.cost_per_closing|money }}</strong></li>
+  <li class="row"><span>Contracts that fell through<br><small>Under {{ "%d"|format(targets.fallout * 100) }}%</small></span><strong>{{ "%d%%"|format(month.fallout * 100) if month.fallout is not none else "-" }}</strong></li>
+  <li class="row"><span>Days from contract to close<br><small>Under {{ targets.days_to_close }}</small></span><strong>{{ "%d"|format(month.days_to_close) if month.days_to_close is not none else "-" }}</strong></li>
+  <li class="row"><span>Minutes to call back a new seller<br><small>Every minute counts</small></span><strong>{{ "%d"|format(month.minutes_to_first_attempt) if month.minutes_to_first_attempt is not none else "-" }}</strong></li></ul></section>
+<section class="sheet"><h2>By channel, last six months</h2>{% if channels %}<div class="scroll"><table><thead><tr><th>Channel</th><th class="num">Leads</th><th class="num">Contracts</th><th class="num">Spent</th><th class="num">Per contract</th></tr></thead><tbody>{% for c in channels %}<tr><td>{{ c.channel }}</td><td class="num">{{ c.leads }}</td><td class="num">{{ c.contracts }}</td><td class="num">{{ c.spend|money }}</td><td class="num">{{ c.cost_per_contract|money }}</td></tr>{% endfor %}</tbody></table></div><p><small>Give a paid channel six months before you drop it.</small></p>{% else %}<p>Nothing to compare yet.</p>{% endif %}</section>
+<section class="sheet" id="spend"><h2>Money out</h2><form method="post" action="/spend" class="fields"><label>For <select name="channel">{% for v, t in CHANNELS.items() %}<option value="{{ v }}">{{ t }}</option>{% endfor %}<option value="software">Software</option><option value="legal">Legal</option><option value="other">Other</option></select></label><label>Amount <input name="amount" inputmode="decimal" required></label><label>Date <input type="date" name="spent_at" value="{{ today }}"></label><label>Note <input name="note"></label><button class="full">Save</button></form>
+{% if spend %}<ul class="rows">{% for s in spend %}<li class="row"><span>{{ CHANNELS.get(s.channel, s.channel|words|capitalize) }}<br><small>{{ s.spent_at|when }} {{ s.note or "" }}</small></span><strong>{{ s.amount|money }}</strong></li>{% endfor %}</ul>{% endif %}</section>
+{% endblock %}

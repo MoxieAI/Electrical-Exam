@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% import "_result.html" as calc with context %}
+{% block title %}Quick numbers{% endblock %}
+{% block main %}
+<div><h1>Quick numbers</h1><p class="quiet">For a house you're standing in front of. Nothing here is saved.</p></div>
+<section class="sheet"><form method="post" class="stack">{{ calc.fields(inputs) }}<button class="main">Run the numbers</button></form></section>
+{% if result %}<section class="sheet stack">{{ calc.show(result, inputs) }}</section>{% endif %}
+{% endblock %}
