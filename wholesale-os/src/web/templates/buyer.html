@@ -1,9 +1,0 @@
-{% extends "base.html" %}
-{% import "_buyer_fields.html" as f %}
-{% block title %}{{ b.entity or b.person }}{% endblock %}
-{% block main %}
-<div><p><a href="/buyers">All buyers</a></p><h1>{{ b.entity or b.person }}</h1><p class="wrap"><span class="tag {{ 'ok' if b.grade == 'A' }}">Grade {{ b.grade }}</span><span class="tag">{{ b.closed_with_us or 0 }} closed with us</span>{% if b.fell_through %}<span class="tag stop">{{ b.fell_through }} fell through</span>{% endif %}</p></div>
-{% if contacts %}<section class="sheet"><h2>Contact</h2><ul class="rows">{% for c in contacts %}<li class="row"><span>{{ c.name }}</span><span class="right">{{ c.phone_enc|phone }}<br><small>{{ c.email_enc|unlock or "" }}</small></span></li>{% endfor %}</ul></section>{% endif %}
-<section class="sheet"><h2>Buy box</h2><form method="post" class="stack">{{ f.fields(b) }}<button class="main">Save buyer</button></form></section>
-{% if seen %}<section class="sheet"><h2>Deals shown</h2><ul class="rows">{% for r in seen %}<li><a class="line" href="/deals/{{ r.deal_id }}"><span>{{ r.address }}</span><small class="right">{{ r.tier }}</small></a></li>{% endfor %}</ul></section>{% endif %}
-{% endblock %}

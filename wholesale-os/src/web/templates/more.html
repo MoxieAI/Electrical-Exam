@@ -1,6 +1,0 @@
-{% extends "base.html" %}
-{% block title %}More{% endblock %}
-{% block main %}
-<h1>More</h1>
-<section class="sheet"><ul class="rows">{% for url, t, d in [("/calc","Quick numbers","Work out an offer without saving it"),("/deals","Deals","Contracts, closing dates, wire safety"),("/buyers","Buyers","Who buys what, and who is for real"),("/numbers","Numbers","Conversations, offers, cost per contract"),("/import","Lists","County files, skip trace, do-not-call"),("/panel","The panel","Every worker, on or tripped"),("/setup","Setup","Connections, attorney approvals, the gate log"),("/sell","Your seller page","What homeowners see")] %}<li><a class="line" href="{{ url }}"><span><strong>{{ t }}</strong><br><small>{{ d }}</small></span></a></li>{% endfor %}</ul></section>
-{% endblock %}
